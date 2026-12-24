@@ -25,7 +25,7 @@ public class SupportTickets extends AbstractComponent {
 	@FindBy(xpath = "//h1[normalize-space()='Helpdesk' or normalize-space()='Support & Suggestions' or normalize-space()='Support Tickets'] | //header//h1[contains(.,'Helpdesk') or contains(.,'Support')]")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Create ticket') or contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket') or normalize-space()='Raise']")
 	private WebElement raiseTicketButton;
 
 	@FindBy(xpath = "//button[contains(.,'Active')]")
@@ -64,7 +64,7 @@ public class SupportTickets extends AbstractComponent {
 
 	@StepName("Click Raise / New Ticket")
 	public void clickRaiseTicket() {
-		By raiseBtnBy = By.xpath("//button[contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]");
+		By raiseBtnBy = By.xpath("//button[contains(normalize-space(),'Create ticket') or contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket') or normalize-space()='Raise']");
 		waitUtils.waitForClickable(raiseBtnBy);
 		List<WebElement> btns = driver.findElements(raiseBtnBy);
 		if (!btns.isEmpty()) {

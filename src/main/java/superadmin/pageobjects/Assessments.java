@@ -43,7 +43,7 @@ public class Assessments extends AbstractComponent {
 	@FindBy(xpath = "//h1[contains(text(),'Assessments')]")
 	private WebElement pageTitle;
 
-	@FindBy(xpath = "//button[contains(.,'Create Assessment')]")
+	@FindBy(xpath = "//button[contains(.,'Create Assessment') or contains(@aria-label,'Create assessment') or normalize-space()='Create']")
 	private WebElement createAssessmentButton;
 
 	// KPI Cards
@@ -134,7 +134,7 @@ public class Assessments extends AbstractComponent {
 	@FindBy(xpath = "//form//button[contains(.,'All Topics') or contains(.,'Topic')] | //form//select[.//option[contains(text(),'All Topics')]]")
 	private WebElement questionTopicFilterSelect;
 
-	@FindBy(xpath = "//form//button[contains(text(),'Cancel')]")
+	@FindBy(xpath = "//form//button[contains(normalize-space(),'Cancel')] | //button[contains(normalize-space(),'Cancel')]")
 	private WebElement formCancelButton;
 
 	@FindBy(xpath = "//form//button[@type='submit' or contains(text(),'Create Assessment') or contains(text(),'Update Assessment')]")

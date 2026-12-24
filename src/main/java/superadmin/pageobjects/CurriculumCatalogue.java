@@ -47,7 +47,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//button[@title='Refresh curriculum list' or (contains(.,'Refresh') and not(contains(.,'Revert')))]")
 	private WebElement refreshButton;
 
-	@FindBy(xpath = "//button[contains(.,'Create Curriculum')]")
+	@FindBy(xpath = "//button[contains(.,'Create Curriculum') or contains(@aria-label,'Create curriculum') or normalize-space()='Create']")
 	private WebElement createCurriculumButton;
 
 	// Search & Filters
@@ -153,7 +153,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//input[contains(@placeholder,'2999')]")
 	private WebElement priceInput;
 
-	@FindBy(xpath = "//form//button[contains(text(),'Cancel')]")
+	@FindBy(xpath = "//form//button[contains(normalize-space(),'Cancel')] | //button[contains(normalize-space(),'Cancel')]")
 	private WebElement formCancelButton;
 
 	@FindBy(xpath = "//form//button[@type='submit' or contains(text(),'Create Curriculum') or contains(text(),'Update Curriculum')]")

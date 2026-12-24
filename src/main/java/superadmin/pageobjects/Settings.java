@@ -114,6 +114,17 @@ public class Settings extends AbstractComponent {
 		waitUtils.waitForUrlContains("/super-admin/settings");
 	}
 
+	@StepName("Open Platform Section in Super Admin Settings")
+	public void openPlatformSection() {
+		By platformBy = By.xpath("//nav//a[contains(normalize-space(),'Platform')] | //nav//button[contains(normalize-space(),'Platform')] | //a[contains(@href,'/super-admin/settings/platform')]");
+		List<WebElement> items = driver.findElements(platformBy);
+		if (!items.isEmpty()) {
+			waitUtils.scrollIntoView(items.get(0));
+			clickUsingJS(items.get(0));
+			waitUtils.waitUntil(d -> !d.findElements(By.xpath("//*[self::h2 or self::h3][contains(.,'Security') or contains(.,'General') or contains(.,'Notifications')]")).isEmpty(), 5);
+		}
+	}
+
 	@StepName("Open Privacy & Data Retention Section")
 	public void openDataRetentionPanel() {
 		By btnBy = By.xpath("//button[contains(normalize-space(),'Data retention') or contains(normalize-space(),'Data Retention') or contains(normalize-space(),'Advanced')]");

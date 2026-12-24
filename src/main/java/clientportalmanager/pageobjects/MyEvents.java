@@ -25,10 +25,10 @@ public class MyEvents extends AbstractComponent {
 	@FindBy(xpath = "//h1[contains(.,'Event') or contains(.,'Session')] | //header//h1")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//button[normalize-space()='Events']")
+	@FindBy(xpath = "//main//button[@role='tab' and (normalize-space()='Events' or normalize-space()='My Events')] | (//main//button[normalize-space()='Events' or normalize-space()='My Events'])[1]")
 	private WebElement eventsTab;
 
-	@FindBy(xpath = "//button[normalize-space()='Results']")
+	@FindBy(xpath = "//main//button[@role='tab' and normalize-space()='Results'] | (//main//button[normalize-space()='Results'])[1]")
 	private WebElement resultsTab;
 
 	@FindBy(xpath = "//input[contains(@placeholder,'Search') or contains(@placeholder,'search')]")
@@ -99,7 +99,7 @@ public class MyEvents extends AbstractComponent {
 
 	@StepName("Click Create Event")
 	public void clickCreateEvent() {
-		By createBtnBy = By.xpath("//button[contains(normalize-space(),'Create Event')]");
+		By createBtnBy = By.xpath("//button[normalize-space()='Create' or contains(@aria-label,'Create event') or contains(normalize-space(),'Create Event') or contains(normalize-space(),'Create event')]");
 		WebElement btn = waitUtils.waitForVisibility(createBtnBy);
 		waitUtils.waitForClickable(btn);
 		try {

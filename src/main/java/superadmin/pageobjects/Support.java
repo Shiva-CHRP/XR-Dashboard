@@ -106,7 +106,7 @@ public class Support extends AbstractComponent {
 	// 5. TICKET DETAIL VIEW LOCATORS (/super-admin/support/:id)
 	// =========================================================================
 
-	@FindBy(xpath = "//a[contains(.,'Back to Support') or .//svg[contains(@class,'lucide-arrow-left')]]")
+	@FindBy(xpath = "//a[@href='/super-admin/support'] | //a[contains(.,'Back to Support') or .//svg[contains(@class,'lucide-arrow-left')]] | //button[contains(.,'Back')]")
 	private WebElement backToSupportLink;
 
 	@FindBy(xpath = "//h1[contains(@class,'text-lg') or contains(@class,'font-bold')]")

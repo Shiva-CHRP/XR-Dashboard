@@ -426,7 +426,7 @@ public class ClientDeploymentSanityTest extends ClientBaseTest {
 	// =========================================================================
 
 	@Test(priority = 27, dependsOnMethods = {"Verify_Overview_Dashboard"})
-	@TestInfo(module = "Sanity - Settings", description = "Verify Client Portal Settings All Tabs (Portal Customization, Advanced Settings, Account, Notifications, Security)", priority = "High")
+	@TestInfo(module = "Sanity - Settings", description = "Verify Client Portal Settings Tabs (Portal Customisation, Advanced Settings, Sync Sharing, Security & Email, Notifications)", priority = "High")
 	public void Verify_Client_Settings_All_Tabs() {
 		settings.clickSettings();
 		softAssert.assertTrue(settings.isSettingsPageLoaded(), "Settings page heading should be visible");
@@ -437,14 +437,14 @@ public class ClientDeploymentSanityTest extends ClientBaseTest {
 		settings.switchToAdvancedSettingsTab();
 		softAssert.assertTrue(settings.isSettingsPageLoaded(), "Advanced Settings tab should be selectable");
 
-		settings.switchToAccountTab();
-		softAssert.assertTrue(settings.isSettingsPageLoaded(), "Account tab should be selectable");
+		settings.switchToSyncSharingTab();
+		softAssert.assertTrue(settings.isSettingsPageLoaded(), "Sync Sharing tab should be selectable");
+
+		settings.switchToSecurityTab();
+		softAssert.assertTrue(settings.isSettingsPageLoaded(), "Security & Email tab should be selectable");
 
 		settings.switchToNotificationsTab();
 		softAssert.assertTrue(settings.isSettingsPageLoaded(), "Notifications tab should be selectable");
-
-		settings.switchToSecurityTab();
-		softAssert.assertTrue(settings.isSettingsPageLoaded(), "Security tab should be selectable");
 
 		softAssert.assertAll();
 	}
@@ -499,6 +499,24 @@ public class ClientDeploymentSanityTest extends ClientBaseTest {
 		profilePrivacyPage.openProfileViaAccountPill();
 		softAssert.assertTrue(profilePrivacyPage.isPageLoaded(), "Unified Profile & Privacy page should load");
 
+		softAssert.assertAll();
+	}
+
+	// =========================================================================
+	// 13. SIGN OUT & PUBLIC CERTIFICATE VERIFICATION ROUTE SANITY
+	// =========================================================================
+
+	@Test(priority = 30, dependsOnMethods = {"Verify_Client_Login_And_Authenticate"})
+	@TestInfo(module = "Sanity - Public Certificate Verify", description = "Sign out and verify unauthenticated /verify-certificate/:id public route renders safely", priority = "High")
+	public void Verify_SignOut_And_Public_Certificate_Verify_Route() {
+		overview.signOutFromClientPortal();
+		softAssert.assertTrue(waitUtils.waitForUrlContains("/login", 5), "User should return to /login after sign-out");
+
+		String verifyBase = ConfigReader.getClientUrl().replaceAll("/+$", "").replaceAll("/login$", "");
+		certificateVerifyPage.openVerifyUrl(verifyBase + "/verify-certificate/SANITY-CHECK-NON-EXISTENT");
+		softAssert.assertTrue(
+				certificateVerifyPage.isCertificateNotFoundDisplayed() || certificateVerifyPage.isRetryErrorDisplayed(),
+				"Public certificate verify route should render clean not-found/offline state without redirecting to login");
 		softAssert.assertAll();
 	}
 }

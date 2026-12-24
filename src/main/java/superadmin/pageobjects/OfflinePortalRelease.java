@@ -40,7 +40,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 	@FindBy(xpath = "//a[@href='/super-admin/offline-releases']")
 	private WebElement offlineReleaseLink;
 
-	@FindBy(xpath = "//h1[contains(text(),'Offline Portal Releases') or contains(text(),'Offline Portal APK Releases')]")
+	@FindBy(xpath = "//h1[contains(text(),'Offline Portal Releases') or contains(text(),'Offline Portal APK Releases') or contains(text(),'Screen Casting Releases')]")
 	private WebElement pageTitle;
 
 	@FindBy(xpath = "//*[@id='release-tab-exe'] | //button[@role='tab' and contains(.,'EXE')]")
@@ -78,7 +78,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 	// 3. UPLOAD RELEASE MODAL LOCATORS
 	// =========================================================================
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal') or @role='dialog']//h3[contains(text(),'Upload Offline Portal Release')]")
+	@FindBy(xpath = "//div[contains(@class,'TitanModal') or @role='dialog']//*[self::h2 or self::h3][contains(.,'Upload')]")
 	private WebElement uploadModalTitle;
 
 	@FindBy(xpath = "//div[contains(@class,'TitanModal') or @role='dialog']//input[contains(@class,'font-mono') or @placeholder='2.0.0']")
@@ -109,7 +109,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 	@FindBy(xpath = "//div[contains(@class,'TitanModal') or @role='dialog']//button[contains(.,'Copy') or contains(.,'Copied')]")
 	private WebElement copyNotesButton;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal') or @role='dialog']//button[normalize-space()='Close']")
+	@FindBy(xpath = "//div[contains(@class,'TitanModal') or @role='dialog']//button[normalize-space()='Close' or @aria-label='Close' or normalize-space()='Done' or normalize-space()='Cancel']")
 	private WebElement closeNotesButton;
 
 
@@ -291,10 +291,16 @@ public class OfflinePortalRelease extends AbstractComponent {
 
 	@StepName("Open Upload Release Modal")
 	public void openUploadReleaseModal() {
+		closeDialogIfOpen();
 		waitUtils.waitForClickable(uploadReleaseButton);
-		uploadReleaseButton.click();
-		waitUtils.waitForVisibility(uploadModalTitle);
+		try {
+			uploadReleaseButton.click();
+		} catch (Exception e) {
+			clickUsingJS(uploadReleaseButton);
 		}
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+		waitUtils.waitForVisibility(uploadModalTitle);
+	}
 
 	@StepName("Enter Release Version: {0	}")
 	public void enterVersion(String version) {

@@ -23,7 +23,7 @@ public class TrainerMyEvents extends AbstractComponent {
 	@FindBy(xpath = "//h1[contains(.,'Event') or contains(.,'Session')] | //header//h1")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//button[normalize-space()='Events']")
+	@FindBy(xpath = "//button[normalize-space()='My Events' or normalize-space()='Events']")
 	private WebElement eventsTab;
 
 	@FindBy(xpath = "//button[normalize-space()='Results']")

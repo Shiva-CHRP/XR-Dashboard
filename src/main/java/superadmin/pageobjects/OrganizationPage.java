@@ -245,7 +245,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//p[contains(text(),'Favicon')]/ancestor::div[contains(@class,'flex-1')][1]//input[@type='file']")
 	private WebElement favicon;
 
-	@FindBy(xpath = "//button[contains(text(),'Cancel')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Cancel')]")
 	private WebElement cancelButton;
 
 	@FindBy(xpath = "//button[contains(text(),'Create Organization') or contains(text(),'Create Organisation')]")
@@ -319,10 +319,10 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//button[normalize-space()='Billing']")
 	private WebElement billingTab;
 
-	@FindBy(xpath = "//button[contains(.,'Create Admin')]")
+	@FindBy(xpath = "//button[contains(.,'Create Admin') or contains(@aria-label,'Create Admin') or contains(@aria-label,'Create admin') or normalize-space()='Create']")
 	private WebElement createAdminButton;
 
-	@FindBy(xpath = "//button[contains(.,'Assign Modules')]")
+	@FindBy(xpath = "//button[contains(.,'Assign Modules') or contains(@aria-label,'Assign') or normalize-space()='Assign']")
 	private WebElement assignModulesButton;
 
 	// =========================================================================
@@ -1388,7 +1388,7 @@ public class OrganizationPage extends AbstractComponent {
 
 	public boolean isAssignedModulesTabLoaded() {
 		try {
-			return waitUtils.waitUntil(d -> !d.findElements(By.xpath("//button[contains(.,'Assign Modules')] | //*[contains(text(),'No modules assigned yet')] | //*[contains(text(),'Simulation Type')]")).isEmpty());
+			return waitUtils.waitUntil(d -> !d.findElements(By.xpath("//button[contains(.,'Assign Modules') or contains(@aria-label,'Assign') or normalize-space()='Assign'] | //*[contains(text(),'No modules assigned yet')] | //*[contains(text(),'Simulation Type')]")).isEmpty());
 		} catch (Exception e) {
 			return false;
 		}

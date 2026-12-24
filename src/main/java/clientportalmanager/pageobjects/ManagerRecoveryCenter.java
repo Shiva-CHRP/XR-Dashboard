@@ -33,8 +33,7 @@ public class ManagerRecoveryCenter extends AbstractComponent {
 
 	@StepName("Click Manager Recovery Center")
 	public void clickManagerRecoveryCenter() {
-		waitUtils.waitForClickable(recoveryCenterButton);
-		recoveryCenterButton.click();
+		navigateToClientRoute(recoveryCenterButton, "recovery");
 	}
 
 	@StepName("Verify Manager Recovery Center Page is Loaded")

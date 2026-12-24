@@ -17,6 +17,7 @@
     <test name="ClientPortal Post-Deployment Sanity" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="clientportaladmin.tests.ClientDeploymentSanityTest"/>
+            <class name="clientportalmanager.tests.ClientMultiRoleSanityTest"/>
         </classes>
     </test>
 

@@ -47,6 +47,20 @@ public class ELearningPage extends AbstractComponent {
 
 	@StepName("Switch to LRS (xAPI) Tab")
 	public void switchToLrsTab() {
+		By lrsBtnBy = By.xpath("//button[contains(normalize-space(),'Learning record store') or contains(normalize-space(),'LRS')]");
+		List<WebElement> btns = driver.findElements(lrsBtnBy);
+		if (!btns.isEmpty()) {
+			waitUtils.scrollIntoView(btns.get(0));
+			waitUtils.waitForClickable(btns.get(0));
+			try {
+				btns.get(0).click();
+			} catch (Exception e) {
+				clickUsingJS(btns.get(0));
+			}
+			waitUtils.waitUntil(d -> d.getCurrentUrl().contains("tab=lrs")
+					|| !d.findElements(By.xpath("//h1[contains(normalize-space(),'Learning record store') or contains(normalize-space(),'LRS')]")).isEmpty(), 5);
+			return;
+		}
 		selectTabByLabel("LRS");
 	}
 

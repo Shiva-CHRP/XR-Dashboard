@@ -34,6 +34,23 @@ public class OrganizationRbac extends AbstractComponent {
 
 	@StepName("Switch Organization RBAC Tab: {0}")
 	public void selectRbacTab(String tabLabel) {
+		String key = tabLabel.trim().toLowerCase();
+		By idTabBy = By.id("rbac-tab-" + key);
+		List<WebElement> byId = driver.findElements(idTabBy);
+		if (!byId.isEmpty()) {
+			waitUtils.scrollIntoView(byId.get(0));
+			waitUtils.waitForClickable(byId.get(0));
+			clickUsingJS(byId.get(0));
+			return;
+		}
+		By lowerTabBy = By.xpath(
+				"//button[@role='tab' and contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + key.replace("'", "") + "')]");
+		List<WebElement> matches = driver.findElements(lowerTabBy);
+		if (!matches.isEmpty()) {
+			waitUtils.scrollIntoView(matches.get(0));
+			clickUsingJS(matches.get(0));
+			return;
+		}
 		selectTabByLabel(tabLabel);
 	}
 

@@ -36,7 +36,7 @@ public class Settings extends AbstractComponent {
 	@FindBy(xpath = "//nav//button[contains(.,'Notifications')] | (//button[contains(.,'Notifications')])[last()]")
 	private WebElement notificationsTab;
 
-	@FindBy(xpath = "//nav//button[contains(.,'Security')] | (//button[contains(.,'Security')])[last()]")
+	@FindBy(xpath = "//nav//button[contains(.,'Security & Email')] | (//button[contains(.,'Security & Email')])[last()] | //nav//button[contains(.,'Security')] | (//button[contains(.,'Security')])[last()]")
 	private WebElement securityTab;
 
 	@StepName("Click Settings from Sidebar")

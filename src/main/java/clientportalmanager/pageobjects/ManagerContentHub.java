@@ -31,8 +31,7 @@ public class ManagerContentHub extends AbstractComponent {
 
 	@StepName("Click Manager Content Hub")
 	public void clickManagerContentHub() {
-		waitUtils.waitForClickable(contentHubButton);
-		contentHubButton.click();
+		navigateToClientRoute(contentHubButton, "my-modules");
 	}
 
 	@StepName("Verify Manager Content Hub Page is Loaded")

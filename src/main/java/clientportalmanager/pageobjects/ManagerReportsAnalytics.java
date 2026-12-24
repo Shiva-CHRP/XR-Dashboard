@@ -38,8 +38,7 @@ public class ManagerReportsAnalytics extends AbstractComponent {
 
 	@StepName("Click Manager Reports & Analytics")
 	public void clickManagerReports() {
-		waitUtils.waitForClickable(reportsButton);
-		reportsButton.click();
+		navigateToClientRoute(reportsButton, "reports");
 	}
 
 	@StepName("Verify Manager Reports & Analytics Page is Loaded")

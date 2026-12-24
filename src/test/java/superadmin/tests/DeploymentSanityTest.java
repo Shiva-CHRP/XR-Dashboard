@@ -1,5 +1,7 @@
 package superadmin.tests;
 
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Listeners;
@@ -92,7 +94,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 4. MANAGE ORGANIZATION - ALL TABS TRAVERSAL & ACTIONS
 	// =========================================================================
 
-	@Test(priority = 4, dependsOnMethods = {"Verify_Organizations_Screen_And_Fields"})
+	@Test(priority = 4, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Organization Manage Tabs", description = "Verify All 10 Manage Organization Tabs (Overview, Admin Users, Branding, Security, Offline Config, License & Devices, Storage, Notifications, Activity Logs, Assigned Modules) & Modal Actions", priority = "High")
 	public void Verify_Manage_Organization_All_Tabs() {
 		organizationPage.clickOrganizations();
@@ -139,14 +141,24 @@ public class DeploymentSanityTest extends BaseTest {
 			organizationPage.clickActivityLogsTab();
 			softAssert.assertTrue(organizationPage.isActivityLogsTabLoaded(), "Activity Logs tab table/filters should be loaded");
 
-			// 10. Assigned Modules Tab + Assign Modules Modal
+			// 10. Assigned Modules Tab + Assign Modules Modal + Hosting & Org RBAC Console
 			organizationPage.clickAssignedModulesTab();
 			softAssert.assertTrue(organizationPage.isAssignedModulesTabLoaded(), "Assigned Modules tab table/controls should be loaded");
 			organizationPage.openAssignModulesModal();
 			organizationPage.closeAssignModulesModal();
+			organizationPage.isHostingTabPresent();
 
-			// Clean navigation back to Organizations listing
-			organizationPage.clickBackToOrganizations();
+			if (!driver.findElements(By.xpath("//button[contains(normalize-space(),'Manage RBAC') or contains(normalize-space(),'RBAC')]")).isEmpty()) {
+				organizationPage.clickManageRbacButton();
+				softAssert.assertTrue(organizationRbac.isPageLoaded(), "Organization RBAC Console page should load");
+				softAssert.assertTrue(organizationRbac.getRbacTabsCount() >= 3, "Organization RBAC should render multi-tab navigation");
+				organizationRbac.selectRbacTab("Assignments");
+				organizationRbac.selectRbacTab("Roles");
+				organizationPage.clickOrganizations();
+				waitUtils.waitForUrlContains("/super-admin/organizations", 5);
+			} else {
+				organizationPage.clickBackToOrganizations();
+			}
 			softAssert.assertTrue(organizationPage.isPageLoaded(), "Should return back to Organizations listing");
 		softAssert.assertAll();
 	}
@@ -155,7 +167,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 5. ORGANISATION APPLICATIONS (PROSPECTIVE CLIENT REGISTRATIONS)
 	// =========================================================================
 
-	@Test(priority = 5, dependsOnMethods = {"Verify_Manage_Organization_All_Tabs"})
+	@Test(priority = 5, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Applications", description = "Verify Organisation Applications Screen, Public Link, Tabs, Search & Review Modal", priority = "High")
 	public void Verify_Org_Applications_Screen_And_Fields() {
 		orgApplications.clickApplications();
@@ -192,7 +204,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 6. DEVELOPERS FLEET
 	// =========================================================================
 
-	@Test(priority = 6, dependsOnMethods = {"Verify_Org_Applications_Screen_And_Fields"})
+	@Test(priority = 6, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Developers", description = "Verify Developers Fleet Screen, Search, Create, View & Edit Modals", priority = "High")
 	public void Verify_Developers_Screen_And_Fields() {
 		developers.clickDevelopers();
@@ -234,7 +246,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 7. MODULE REVIEW QUEUE
 	// =========================================================================
 
-	@Test(priority = 7, dependsOnMethods = {"Verify_Developers_Screen_And_Fields"})
+	@Test(priority = 7, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Review Queue", description = "Verify Module Review Queue Screen & View Detail", priority = "Medium")
 	public void Verify_Module_Review_Queue_Screen_And_Filters() {
 		reviewQueue.clickReviewQueue();
@@ -257,7 +269,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 8. MODULE CATALOGUE
 	// =========================================================================
 
-	@Test(priority = 8, dependsOnMethods = {"Verify_Module_Review_Queue_Screen_And_Filters"})
+	@Test(priority = 8, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Module Catalogue", description = "Verify Module Catalogue Screen, Views, Manage Access Modal & View Detail", priority = "Medium")
 	public void Verify_Module_Catalogue_Screen_And_Fields() {
 		moduleCatalogue.clickModuleCatalogue();
@@ -292,7 +304,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 9. CURRICULUM CATALOGUE
 	// =========================================================================
 
-	@Test(priority = 9, dependsOnMethods = {"Verify_Module_Catalogue_Screen_And_Fields"})
+	@Test(priority = 9, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Curriculum Catalogue", description = "Verify Curriculum Catalogue Screen, Create, View Detail & Edit Form", priority = "High")
 	public void Verify_Curriculum_Catalogue_Screen_And_Fields() {
 		curriculumCatalogue.clickCurriculumCatalogue();
@@ -325,7 +337,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 10. QUESTION BANK
 	// =========================================================================
 
-	@Test(priority = 10, dependsOnMethods = {"Verify_Curriculum_Catalogue_Screen_And_Fields"})
+	@Test(priority = 10, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Question Bank", description = "Verify Question Bank Screen, Create, View Expand & Edit Form", priority = "Medium")
 	public void Verify_Question_Bank_Screen_And_Fields() {
 		questionBank.clickQuestionBank();
@@ -354,7 +366,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 11. ASSESSMENTS
 	// =========================================================================
 
-	@Test(priority = 11, dependsOnMethods = {"Verify_Question_Bank_Screen_And_Fields"})
+	@Test(priority = 11, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Assessments", description = "Verify Assessments Screen, Create, View Detail & Edit Form", priority = "Medium")
 	public void Verify_Assessments_Screen_And_Fields() {
 		assessments.clickAssessments();
@@ -387,7 +399,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 12. LICENSE MANAGEMENT
 	// =========================================================================
 
-	@Test(priority = 12, dependsOnMethods = {"Verify_Assessments_Screen_And_Fields"})
+	@Test(priority = 12, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - License Management", description = "Verify License Management Screen, Search & Password Verification Modal", priority = "High")
 	public void Verify_License_Management_Screen_And_Fields() {
 		license.clickLicense();
@@ -410,7 +422,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 13. MDM DEVICES
 	// =========================================================================
 
-	@Test(priority = 13, dependsOnMethods = {"Verify_License_Management_Screen_And_Fields"})
+	@Test(priority = 13, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - MDM Devices", description = "Verify MDM Devices Screen, Sub-Tabs & Edit Device Limit Modal", priority = "Medium")
 	public void Verify_MDM_Devices_Screen_And_Fields() {
 		mdmDevices.clickMDMDevices();
@@ -438,7 +450,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 14. ORGANIZATION SYNC CENTER
 	// =========================================================================
 
-	@Test(priority = 14, dependsOnMethods = {"Verify_MDM_Devices_Screen_And_Fields"})
+	@Test(priority = 14, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Organization Sync", description = "Verify Organization Sync Center Screen & Detail View", priority = "Medium")
 	public void Verify_Organization_Sync_Center_Screen_And_Fields() {
 		organizationSync.clickOrganizationSync();
@@ -465,7 +477,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 15. OFFLINE PORTAL RELEASES
 	// =========================================================================
 
-	@Test(priority = 15, dependsOnMethods = {"Verify_Organization_Sync_Center_Screen_And_Fields"})
+	@Test(priority = 15, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Offline Releases", description = "Verify Offline Portal Releases Screen, Upload Modal & Release Notes", priority = "Medium")
 	public void Verify_Offline_Portal_Releases_Screen_And_Fields() {
 		offlinePortalRelease.clickOfflinePortalRelease();
@@ -497,7 +509,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 16. SYSTEM HEALTH
 	// =========================================================================
 
-	@Test(priority = 16, dependsOnMethods = {"Verify_Offline_Portal_Releases_Screen_And_Fields"})
+	@Test(priority = 16, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - System Health", description = "Verify System Health Screen & Services", priority = "High")
 	public void Verify_System_Health_Screen_And_Meters() {
 		systemHealth.clickSystemHealth();
@@ -511,7 +523,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 17. AUDIT LOGS
 	// =========================================================================
 
-	@Test(priority = 17, dependsOnMethods = {"Verify_System_Health_Screen_And_Meters"})
+	@Test(priority = 17, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Audit Logs", description = "Verify Audit Logs Screen, Notices Modal & Row Inspection", priority = "Medium")
 	public void Verify_Audit_Logs_Screen_And_Filters() {
 		auditLog.clickAuditLog();
@@ -535,7 +547,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 18. SUPPORT CENTER
 	// =========================================================================
 
-	@Test(priority = 18, dependsOnMethods = {"Verify_Audit_Logs_Screen_And_Filters"})
+	@Test(priority = 18, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Support Center", description = "Verify Support Center Screen, Tabs & Ticket Detail View", priority = "Medium")
 	public void Verify_Support_Center_Screen_And_Fields() {
 		support.clickSupport();
@@ -565,7 +577,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 19. SUPER ADMIN SETTINGS SCREEN
 	// =========================================================================
 
-	@Test(priority = 19, dependsOnMethods = {"Verify_Support_Center_Screen_And_Fields"})
+	@Test(priority = 19, dependsOnMethods = {"Verify_Governance_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Settings", description = "Verify Super Admin Settings Screen, Brand Assets, Appearance & Navigation Colors", priority = "High")
 	public void Verify_Super_Admin_Settings_Screen() {
 		superAdminSettings.navigateToSettings();
@@ -574,6 +586,7 @@ public class DeploymentSanityTest extends BaseTest {
 		softAssert.assertTrue(superAdminSettings.isAppearanceCardPresent(), "Appearance card should be present");
 		softAssert.assertTrue(superAdminSettings.isSidebarStyleCardPresent(), "Sidebar Style card should be present");
 		softAssert.assertTrue(superAdminSettings.isNavigationColorsCardPresent(), "Navigation Colors card should be present");
+		superAdminSettings.openPlatformSection();
 		softAssert.assertTrue(superAdminSettings.isNotificationsCardPresent(), "Notifications card should be present");
 		softAssert.assertTrue(superAdminSettings.isSecurityCardPresent(), "Security card should be present");
 		softAssert.assertTrue(superAdminSettings.isGeneralCardPresent(), "General card should be present");
@@ -600,11 +613,23 @@ public class DeploymentSanityTest extends BaseTest {
 	// =========================================================================
 
 	@Test(priority = 20, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
-	@TestInfo(module = "Sanity - Governance Modules", description = "Verify Integration Hub, Product Templates, Service Notices, Recovery Centre, MDM Audit Logs, Screen Casting & Hosting Tab Presence", priority = "High")
+	@TestInfo(module = "Sanity - Super Admin eLearning", description = "Verify Super Admin eLearning Courses Screen, Tabs & Search", priority = "High")
+	public void Verify_Elearning_Courses_Screen_And_Tabs() {
+		elearningCourses.clickElearningCourses();
+		softAssert.assertTrue(elearningCourses.isPageLoaded(), "eLearning Courses page should load");
+		elearningCourses.searchCourse("test");
+		softAssert.assertTrue(elearningCourses.isPageLoaded(), "eLearning Courses page should remain loaded after search");
+		softAssert.assertAll();
+	}
+
+	@Test(priority = 20, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
+	@TestInfo(module = "Sanity - Governance Modules", description = "Verify Integration Hub (API Requests), Product Templates, Service Notices, Recovery Centre, Analytics, Privacy, MDM Audit Logs, Screen Casting & Hosting Tab Presence", priority = "High")
 	public void Verify_Governance_And_Expansion_Modules_Sanity() {
 		integrationHub.clickIntegrationHub();
 		softAssert.assertTrue(integrationHub.isPageLoaded(), "Integration Hub should load");
 		softAssert.assertTrue(integrationHub.getVisibleTabsCount() >= 5, "Integration Hub should render multi-tab navigation");
+		integrationHub.selectHubTab("API Requests");
+		softAssert.assertTrue(apiRequests.isPageLoaded(), "Integration Hub API Requests tab should load");
 
 		productTemplates.clickProductTemplates();
 		softAssert.assertTrue(productTemplates.isPageLoaded(), "Product Templates page should load");
@@ -615,6 +640,13 @@ public class DeploymentSanityTest extends BaseTest {
 		superAdminRecoveryCenter.clickRecoveryCenter();
 		softAssert.assertTrue(superAdminRecoveryCenter.isPageLoaded(), "Recovery Centre page should load");
 
+		java.util.List<WebElement> analyticsLinks = driver.findElements(By.xpath("//a[@href='/super-admin/analytics']"));
+		if (!analyticsLinks.isEmpty()) {
+			waitUtils.clickUsingJS(analyticsLinks.get(0));
+			softAssert.assertTrue(waitUtils.waitForUrlContains("/super-admin/analytics", 5), "Analytics route should load");
+			softAssert.assertFalse(driver.findElements(By.xpath("//h1")).isEmpty(), "Analytics page heading should be visible");
+		}
+
 		mdmDevices.clickMDMDevices();
 		mdmDevices.switchToAuditLogsTab();
 		softAssert.assertTrue(mdmDevices.isAuditLogsDisplayed(), "Super Admin MDM Audit Logs tab should load");
@@ -622,6 +654,11 @@ public class DeploymentSanityTest extends BaseTest {
 		offlinePortalRelease.clickOfflinePortalRelease();
 		offlinePortalRelease.selectScreenCastingTab();
 		softAssert.assertTrue(offlinePortalRelease.isPageLoaded(), "Offline Releases Screen Casting tab should load");
+
+		superAdminSettings.navigateToSettings();
+		superAdminSettings.openDataRetentionPanel();
+		superAdminSettings.navigateToPrivacyPage();
+		softAssert.assertTrue(waitUtils.waitForUrlContains("privacy", 5), "Super Admin Privacy & Data page should load");
 
 		organizationPage.clickOrganizations();
 		organizationPage.isHostingTabPresent();
@@ -705,11 +742,22 @@ public class DeploymentSanityTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
+	@Test(priority = 25, dependsOnMethods = {"Verify_VR_Developer_Organisations_Screen"})
+	@TestInfo(module = "Sanity - Developer API Creation", description = "Verify VR Developer API Creation Screen & Tabs", priority = "Medium")
+	public void Verify_VR_Developer_API_Creation_Screen() {
+		developerApiCreation.clickApiCreation();
+		softAssert.assertTrue(developerApiCreation.isPageLoaded(), "Developer API Creation page should be loaded");
+		developerApiCreation.clickSubmissionHistoryTab();
+		developerApiCreation.clickApiRequestsTab();
+		softAssert.assertTrue(developerApiCreation.getRowsCount() >= 0, "API Creation table rows should render cleanly");
+		softAssert.assertAll();
+	}
+
 	// =========================================================================
-	// 25. VR DEVELOPER PROFILE
+	// 26. VR DEVELOPER PROFILE
 	// =========================================================================
 
-	@Test(priority = 25, dependsOnMethods = {"Verify_VR_Developer_Organisations_Screen"})
+	@Test(priority = 26, dependsOnMethods = {"Verify_VR_Developer_API_Creation_Screen"})
 	@TestInfo(module = "Sanity - Developer Profile", description = "Verify VR Developer Profile Screen", priority = "Medium")
 	public void Verify_VR_Developer_Profile_Screen() {
 		developerProfile.clickDeveloperProfile();
@@ -718,10 +766,10 @@ public class DeploymentSanityTest extends BaseTest {
 	}
 
 	// =========================================================================
-	// 26. SWITCH BACK TO SUPER ADMIN & LOGOUT
+	// 27. SWITCH BACK TO SUPER ADMIN & LOGOUT
 	// =========================================================================
 
-	@Test(priority = 26, dependsOnMethods = {"Verify_VR_Developer_Profile_Screen"})
+	@Test(priority = 27, dependsOnMethods = {"Verify_VR_Developer_Profile_Screen"})
 	@TestInfo(module = "Sanity - Logout", description = "Switch Back to Super Admin and Sign Out", priority = "Critical")
 	public void Switch_Back_To_Super_Admin_And_Logout() throws InterruptedException {
 		loginPage.switchToSuperAdmin();

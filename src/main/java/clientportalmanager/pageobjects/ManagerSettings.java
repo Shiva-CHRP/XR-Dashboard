@@ -24,7 +24,7 @@ public class ManagerSettings extends AbstractComponent {
 	@FindBy(xpath = "//button[normalize-space()='Account'] | //nav//button[contains(.,'Account')]")
 	private WebElement accountTab;
 
-	@FindBy(xpath = "//button[normalize-space()='Notifications'] | //nav//button[contains(.,'Notifications')]")
+	@FindBy(xpath = "//nav//button[contains(.,'Notifications')] | (//button[normalize-space()='Notifications'])[last()]")
 	private WebElement notificationsTab;
 
 	@FindBy(xpath = "//button[normalize-space()='Security'] | //nav//button[contains(.,'Security')]")
