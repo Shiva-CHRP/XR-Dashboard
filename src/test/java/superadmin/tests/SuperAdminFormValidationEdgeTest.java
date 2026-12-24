@@ -45,7 +45,7 @@ public class SuperAdminFormValidationEdgeTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, dependsOnMethods = {"login_As_SuperAdmin"})
+	@Test(priority = 3)
 	@TestInfo(module = "Form Validation Edge Cases", description = "Verify Add Organization Modal Cancel cleanly dismisses dirty state", priority = "High")
 	public void verify_Add_Organization_Modal_Cancel_Clears_State() {
 		organizationPage.clickAddOrganization();

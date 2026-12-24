@@ -51,10 +51,22 @@ public class ClientLogin extends AbstractComponent {
 	public void enterOrganisationCode(String organisationCodeValue) {
 		waitUtils.waitForVisibility(organisationCode);
 		try {
-			organisationCode.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
+			organisationCode.click();
+			String existing = organisationCode.getAttribute("value");
+			if (existing != null && !existing.isEmpty()) {
+				organisationCode.clear();
+			}
 		} catch (Exception ignored) {
 		}
 		organisationCode.sendKeys(organisationCodeValue);
+		try {
+			String typed = organisationCode.getAttribute("value");
+			if (typed == null || typed.trim().isEmpty()) {
+				organisationCode.click();
+				organisationCode.sendKeys(organisationCodeValue);
+			}
+		} catch (Exception ignored) {
+		}
 	}
 
 	@StepName("Click Continue")
@@ -128,6 +140,22 @@ public class ClientLogin extends AbstractComponent {
 		}
 	}
 
+	private boolean isAuthenticatedPath(String url) {
+		if (url == null || url.isEmpty()) {
+			return false;
+		}
+		try {
+			String path = java.net.URI.create(url).getPath();
+			if (path == null || path.contains("/login") || path.contains("/verify-certificate")) {
+				return false;
+			}
+			return path.contains("/dashboard") || path.contains("/admin")
+					|| path.contains("/manager") || path.contains("/trainer");
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	@StepName("Login to Client Application with Credentials")
 	public void loginToClient(String orgCode, String email, String passwordValue) {
 		proceedToCredentialsStep(orgCode);
@@ -139,10 +167,12 @@ public class ClientLogin extends AbstractComponent {
 				if (isSessionLimitReached()) {
 					handleSessionLimitIfPresent();
 				}
+				if (!d.findElements(org.openqa.selenium.By.xpath("//div[@role='dialog']//h2[contains(normalize-space(),'Device Not Registered') or contains(normalize-space(),'Waiting for Admin Approval') or contains(normalize-space(),'Request Not Approved')]")).isEmpty()) {
+					return true;
+				}
 				return !d.findElements(org.openqa.selenium.By.xpath("//aside//button")).isEmpty()
-						|| d.getCurrentUrl().contains("dashboard")
-						|| d.getCurrentUrl().contains("admin");
-			}, 20);
+						|| isAuthenticatedPath(d.getCurrentUrl());
+			}, 15);
 		} catch (Exception ignored) {
 		}
 	}
@@ -196,6 +226,52 @@ public class ClientLogin extends AbstractComponent {
 			organisationCode.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 		} catch (Exception ignored) {
 		}
+	}
+
+	@StepName("Check if Device Registration Modal is Displayed")
+	public boolean isDeviceRegistrationModalDisplayed() {
+		return !driver.findElements(By.xpath("//div[@role='dialog']//h2[contains(normalize-space(),'Device Not Registered') or contains(normalize-space(),'Waiting for Admin Approval') or contains(normalize-space(),'Request Not Approved')]")).isEmpty();
+	}
+
+	@StepName("Capture Device ID from Registration Modal")
+	public String getModalDeviceId() {
+		java.util.List<WebElement> codes = driver.findElements(By.xpath("//div[@role='dialog']//code"));
+		if (!codes.isEmpty()) {
+			return codes.get(0).getText().trim();
+		}
+		return "";
+	}
+
+	@StepName("Submit Device Registration Request if Prompted")
+	public String submitDeviceRegistrationRequest() {
+		String deviceId = getModalDeviceId();
+		By sendBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Send Registration Request') or contains(.,'Send a New Request')]");
+		java.util.List<WebElement> sendBtns = driver.findElements(sendBtnBy);
+		if (!sendBtns.isEmpty() && sendBtns.get(0).isDisplayed()) {
+			waitUtils.scrollIntoView(sendBtns.get(0));
+			waitUtils.waitForClickable(sendBtns.get(0));
+			try {
+				sendBtns.get(0).click();
+			} catch (Exception e) {
+				clickUsingJS(sendBtns.get(0));
+			}
+			waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']//button[contains(.,'Check Approval Status') or contains(.,'Continue to Login')]")).isEmpty(), 10);
+		}
+		By dismissBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Not now' or contains(.,'Continue to Login')]");
+		java.util.List<WebElement> dismissBtns = driver.findElements(dismissBtnBy);
+		if (!dismissBtns.isEmpty()) {
+			waitUtils.waitForClickable(dismissBtns.get(0));
+			try {
+				dismissBtns.get(0).click();
+			} catch (Exception e) {
+				clickUsingJS(dismissBtns.get(0));
+			}
+			try {
+				waitUtils.waitUntil(d -> d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+			} catch (Exception ignored) {
+			}
+		}
+		return deviceId;
 	}
 
 	@StepName("Clear Credentials")

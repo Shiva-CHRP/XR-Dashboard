@@ -40,7 +40,7 @@ public class SuperAdminSearchAndFilterEdgeTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, dependsOnMethods = {"login_As_SuperAdmin"})
+	@Test(priority = 3)
 	@TestInfo(module = "Search Edge Cases", description = "Verify Organization Search with Special Characters and SQL injection string", priority = "High")
 	public void verify_Organization_Search_Special_Characters() {
 		organizationPage.searchOrganization("!@#$%^&*()'<script>");
@@ -50,7 +50,7 @@ public class SuperAdminSearchAndFilterEdgeTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, dependsOnMethods = {"login_As_SuperAdmin"})
+	@Test(priority = 4)
 	@TestInfo(module = "Search Edge Cases", description = "Verify Organization Search Clear Restores Data List", priority = "Medium")
 	public void verify_Organization_Search_Clear_Restores_Data() {
 		int initialCount = organizationPage.getTableRowCount();
@@ -62,7 +62,7 @@ public class SuperAdminSearchAndFilterEdgeTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 5, dependsOnMethods = {"login_As_SuperAdmin"})
+	@Test(priority = 5)
 	@TestInfo(module = "Search Edge Cases", description = "Verify Module Catalogue Search with Non-Existent Query", priority = "High")
 	public void verify_Module_Catalogue_Non_Existent_Search() {
 		moduleCatalogue.clickModuleCatalogue();
@@ -73,7 +73,7 @@ public class SuperAdminSearchAndFilterEdgeTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 6, dependsOnMethods = {"login_As_SuperAdmin"})
+	@Test(priority = 6)
 	@TestInfo(module = "Search Edge Cases", description = "Verify Curriculum Catalogue Search with Non-Existent Query", priority = "High")
 	public void verify_Curriculum_Catalogue_Non_Existent_Search() {
 		curriculumCatalogue.clickCurriculumCatalogue();

@@ -37,10 +37,35 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 	}
 
 	@Test(priority = 2)
-	@TestInfo(module = "Catalogue", description = "Navigate to Curriculum Catalogue", priority = "High")
+	@TestInfo(module = "Catalogue", description = "Curriculum Catalogue CRUD: Create, Edit, and Delete with Sonner Toast Verification", priority = "Critical")
 	public void navigate_To_Curriculum_Catalogue() {
 		curriculumCatalogue.clickCurriculumCatalogue();
 		Assert.assertTrue(curriculumCatalogue.isPageLoaded(), "Curriculum Catalogue page should be loaded");
+
+		String currTitle = "AutoCrud_Curriculum_" + System.currentTimeMillis();
+		curriculumCatalogue.clickCreateCurriculum();
+		curriculumCatalogue.createCurriculum(
+				currTitle,
+				"Automated CRUD lifecycle verification curriculum",
+				"Safety",
+				"1",
+				"30",
+				java.util.Arrays.asList("auto", "safety"),
+				false,
+				"");
+		curriculumCatalogue.searchCurriculum(currTitle);
+		Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(currTitle), "Created curriculum must appear in catalogue");
+
+		String updatedCurrTitle = currTitle + "_Edited";
+		curriculumCatalogue.openCurriculumEdit(currTitle);
+		curriculumCatalogue.enterTitle(updatedCurrTitle);
+		curriculumCatalogue.submitForm();
+		curriculumCatalogue.searchCurriculum(updatedCurrTitle);
+		Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(updatedCurrTitle), "Updated curriculum must appear in catalogue");
+
+		curriculumCatalogue.triggerDeleteCurriculum(updatedCurrTitle);
+		curriculumCatalogue.confirmDeleteCurriculum();
+		curriculumCatalogue.clearAllFilters();
 	}
 
 	@Test(priority = 3)

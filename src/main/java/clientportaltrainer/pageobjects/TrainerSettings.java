@@ -26,13 +26,13 @@ public class TrainerSettings extends AbstractComponent {
 	@FindBy(xpath = "//button[normalize-space()='Offline Enrollment'] | //nav//button[contains(.,'Offline Enrollment')]")
 	private WebElement offlineEnrollmentTab;
 
-	@FindBy(xpath = "//button[normalize-space()='Account'] | //nav//button[contains(.,'Account')]")
+	@FindBy(xpath = "//nav//button[normalize-space()='Account']")
 	private WebElement accountTab;
 
-	@FindBy(xpath = "//button[normalize-space()='Notifications'] | //nav//button[contains(.,'Notifications')]")
+	@FindBy(xpath = "//nav//button[normalize-space()='Notifications']")
 	private WebElement notificationsTab;
 
-	@FindBy(xpath = "//button[normalize-space()='Security'] | //nav//button[contains(.,'Security')]")
+	@FindBy(xpath = "//nav//button[normalize-space()='Security']")
 	private WebElement securityTab;
 
 	@StepName("Click Trainer Settings")
@@ -46,26 +46,32 @@ public class TrainerSettings extends AbstractComponent {
 				|| !driver.findElements(By.xpath("//h1[contains(.,'Settings')] | //header//h1")).isEmpty();
 	}
 
-	@StepName("Switch to Offline Enrollment Tab")
+	/**
+	 * @deprecated OfflineEnrollmentSettings.jsx was removed from the Client Portal Settings UI in Stage 3.
+	 */
+	@Deprecated
+	@StepName("Switch to Offline Enrollment Tab (Deprecated - Removed in UI)")
 	public void clickOfflineEnrollmentTab() {
-		waitUtils.waitForClickable(offlineEnrollmentTab);
-		offlineEnrollmentTab.click();
+		// No-op safe guard if called by legacy tests; Trainer Settings now only exposes Account, Notifications, Security
 	}
 
 	@StepName("Switch to Account Tab")
 	public void clickAccountTab() {
+		waitUtils.scrollIntoView(accountTab);
 		waitUtils.waitForClickable(accountTab);
 		accountTab.click();
 	}
 
 	@StepName("Switch to Notifications Tab")
 	public void clickNotificationsTab() {
+		waitUtils.scrollIntoView(notificationsTab);
 		waitUtils.waitForClickable(notificationsTab);
 		notificationsTab.click();
 	}
 
 	@StepName("Switch to Security Tab")
 	public void clickSecurityTab() {
+		waitUtils.scrollIntoView(securityTab);
 		waitUtils.waitForClickable(securityTab);
 		securityTab.click();
 	}
@@ -73,8 +79,9 @@ public class TrainerSettings extends AbstractComponent {
 	@StepName("Save Account Settings with Toast Verification")
 	public ToastResponse saveAccountSettings() {
 		clickAccountTab();
-		By saveBtnBy = By.xpath("//button[contains(normalize-space(),'Save Changes') or contains(normalize-space(),'Save')]");
+		By saveBtnBy = By.xpath("//main//button[contains(normalize-space(),'Save Changes')]");
 		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
+		waitUtils.scrollIntoView(saveBtn);
 		waitUtils.waitForClickable(saveBtn);
 		try {
 			saveBtn.click();

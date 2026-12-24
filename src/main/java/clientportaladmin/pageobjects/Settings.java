@@ -21,7 +21,7 @@ public class Settings extends AbstractComponent {
 	@FindBy(xpath = "//h1[normalize-space()='Settings'] | //header//h1[contains(.,'Settings')]")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//nav//button[contains(.,'Portal Customization')] | (//button[contains(.,'Portal Customization')])[last()]")
+	@FindBy(xpath = "//nav//button[contains(.,'Portal Customisation') or contains(.,'Portal Customization')] | (//button[contains(.,'Portal Customisation') or contains(.,'Portal Customization')])[last()]")
 	private WebElement portalCustomizationTab;
 
 	@FindBy(xpath = "//nav//button[contains(.,'Advanced Settings')] | (//button[contains(.,'Advanced Settings')])[last()]")

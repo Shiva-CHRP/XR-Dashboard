@@ -42,7 +42,7 @@ public class ClientFormValidationEdgeTest extends ClientBaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, dependsOnMethods = {"login_As_ClientAdmin"})
+	@Test(priority = 3)
 	@TestInfo(module = "Client Form Validation", description = "Verify Add User modal clean dismissal without dirty state persistence", priority = "High")
 	public void verify_Add_User_Modal_Cancel_Clears_State() {
 		users.clickUsers();
@@ -56,7 +56,7 @@ public class ClientFormValidationEdgeTest extends ClientBaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, dependsOnMethods = {"login_As_ClientAdmin"})
+	@Test(priority = 4)
 	@TestInfo(module = "Client Form Validation", description = "Verify Add User modal Internal and Contractor employee type selection", priority = "Medium")
 	public void verify_Add_User_Modal_Employee_Type_Toggle() {
 		users.clickUsers();

@@ -106,7 +106,7 @@ public class SystemHealth extends AbstractComponent {
 	@FindBy(xpath = "//h2[contains(text(),'Platform Metrics')]")
 	private WebElement platformMetricsHeading;
 
-	@FindBy(xpath = "//div[contains(@class,'group/kpi')]")
+	@FindBy(xpath = "//h2[contains(text(),'Platform Metrics')]/ancestor::div[1]/following-sibling::div//div[contains(@class,'border') and .//p[@data-kpi-value]] | //div[contains(@class,'group/kpi')]")
 	private List<WebElement> platformMetricCards;
 
 
@@ -514,7 +514,7 @@ public class SystemHealth extends AbstractComponent {
 	@StepName("Get Platform Metric Value: {0}")
 	public String getPlatformMetricValue(String label) {
 		try {
-			By locator = By.xpath("//div[contains(@class,'group/kpi') and .//span[normalize-space()='" + label + "']]//p[contains(@class,'text-xl')]");
+			By locator = By.xpath("//div[(contains(@class,'group/kpi') or .//p[@data-kpi-value]) and .//span[normalize-space()='" + label + "']]//p[contains(@class,'text-xl') or @data-kpi-value]");
 			WebElement el = waitUtils.waitForVisibility(locator);
 			return el.getText().trim();
 		} catch (Exception e) {
@@ -524,7 +524,7 @@ public class SystemHealth extends AbstractComponent {
 
 	@StepName("Click Platform Metric KPI Card: {0}")
 	public void clickPlatformMetric(String label) {
-		By locator = By.xpath("//div[contains(@class,'group/kpi') and .//span[normalize-space()='" + label + "']]");
+		By locator = By.xpath("//div[(contains(@class,'group/kpi') or .//p[@data-kpi-value]) and .//span[normalize-space()='" + label + "']]");
 		WebElement el = waitUtils.waitForVisibility(locator);
 		waitUtils.waitForClickable(el);
 		try {

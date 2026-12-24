@@ -1,12 +1,12 @@
 package superadmin.reports;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DashboardBuilder {
-	private static Map<String, Integer> passedMap = new HashMap<>();
-    private static Map<String, Integer> failedMap = new HashMap<>();
-    private static Map<String, Integer> tagCount = new HashMap<>();
+	private static Map<String, Integer> passedMap = new ConcurrentHashMap<>();
+    private static Map<String, Integer> failedMap = new ConcurrentHashMap<>();
+    private static Map<String, Integer> tagCount = new ConcurrentHashMap<>();
     
     static {
         passedMap.put("Smoke", 0);

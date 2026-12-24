@@ -10,6 +10,10 @@ import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
 import superadmin.utils.ToastResponse;
 
+/**
+ * @deprecated Designate Trainer was removed from the Manager sidebar navigation in Stage 3; replaced by inline session trainer selection and Trainer Performance.
+ */
+@Deprecated
 public class DesignateTrainer extends AbstractComponent {
 
 	public DesignateTrainer(WebDriver driver) {

@@ -12,6 +12,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
+import superadmin.utils.ToastResponse;
 
 /**
  * ModuleCatalogue Page Object
@@ -74,10 +75,13 @@ public class ModuleCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Clear filters') or contains(.,'Clear all')]")
 	private WebElement clearFiltersButton;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Module Types')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[@aria-haspopup='listbox'][1] | //select[.//option[contains(text(),'All Module Types')]]")
 	private WebElement moduleTypeSelect;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Organisations')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Internal Labels') or contains(.,'Internal Label')]")
+	private WebElement internalLabelSelect;
+
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Organisations') or contains(.,'Organisation')] | //select[.//option[contains(text(),'All Organisations')]]")
 	private WebElement organisationSelect;
 
 	@FindBy(xpath = "//button[@aria-label='Grid view']")
@@ -363,15 +367,19 @@ public class ModuleCatalogue extends AbstractComponent {
 
 	@StepName("Filter by Module Type: {0}")
 	public void filterByModuleType(String moduleType) {
-		waitUtils.waitForVisibility(moduleTypeSelect);
-		selectByVisibleText(moduleTypeSelect, moduleType);
+		selectDropdownOption(moduleTypeSelect, moduleType);
+		waitForTableOrCardsToLoad();
+	}
+
+	@StepName("Filter by Internal Label: {0}")
+	public void filterByInternalLabel(String internalLabel) {
+		selectDropdownOption(internalLabelSelect, internalLabel);
 		waitForTableOrCardsToLoad();
 	}
 
 	@StepName("Filter by Organisation: {0}")
 	public void filterByOrganisation(String orgName) {
-		waitUtils.waitForVisibility(organisationSelect);
-		selectByVisibleText(organisationSelect, orgName);
+		selectDropdownOption(organisationSelect, orgName);
 		waitForTableOrCardsToLoad();
 	}
 
@@ -1070,5 +1078,33 @@ public class ModuleCatalogue extends AbstractComponent {
 	@StepName("Cancel Manage Access Modal (Alias)")
 	public void cancelManageAccessModal() {
 		cancelAccessModal();
+	}
+
+	@StepName("Open Edit Internal Label Modal for Module: {0}")
+	public ToastResponse editInternalLabel(String moduleName, String labelText) {
+		searchModule(moduleName);
+		By menuOrLabelBtnBy = By.xpath("//button[@title='Edit internal label' or @aria-label='Edit internal label' or contains(normalize-space(),'Edit Internal Label')]");
+		List<WebElement> directBtns = driver.findElements(menuOrLabelBtnBy);
+		if (directBtns.isEmpty()) {
+			By rowMenuBy = By.xpath("//table//tbody//tr[1]//button[@aria-haspopup='menu' or .//*[local-name()='svg' and contains(@class,'lucide-more')]] | //div[contains(@class,'rounded-xl')][.//h3[contains(.,'" + moduleName + "')]]//button[@aria-haspopup='menu' or .//*[local-name()='svg' and contains(@class,'lucide-more')]]");
+			WebElement menuBtn = waitUtils.waitForVisibility(rowMenuBy);
+			waitUtils.waitForClickable(menuBtn);
+			menuBtn.click();
+			WebElement labelMenu = waitUtils.waitForVisibility(By.xpath("//button[contains(normalize-space(),'Edit Internal Label')] | //div[@role='menuitem' and contains(normalize-space(),'Edit Internal Label')]"));
+			labelMenu.click();
+		} else {
+			waitUtils.waitForClickable(directBtns.get(0));
+			directBtns.get(0).click();
+		}
+		WebElement labelInput = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'TitanModal') or @role='dialog']//input"));
+		labelInput.clear();
+		if (labelText != null && !labelText.isEmpty()) {
+			labelInput.sendKeys(labelText);
+		}
+		WebElement saveBtn = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'TitanModal') or @role='dialog']//button[normalize-space()='Save' or contains(normalize-space(),'Save')]"));
+		saveBtn.click();
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 }

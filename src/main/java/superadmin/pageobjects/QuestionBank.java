@@ -29,7 +29,7 @@ public class QuestionBank extends AbstractComponent {
 	public QuestionBank(WebDriver driver) {
 		super(driver);
 		PageFactory.initElements(driver, this);
-	}
+		}
 
 	// =========================================================================
 	// 1. SIDEBAR & LISTING LOCATORS
@@ -44,14 +44,17 @@ public class QuestionBank extends AbstractComponent {
 	@FindBy(xpath = "//button[@title='Refresh question bank' or (contains(.,'Refresh') and not(contains(.,'Revert')))]")
 	private WebElement refreshButton;
 
-	@FindBy(xpath = "//button[contains(.,'Create Question')]")
+	@FindBy(xpath = "//button[contains(@aria-label,'Create') or contains(.,'Create Question') or normalize-space()='Create']")
 	private WebElement createQuestionButton;
+
+	@FindBy(xpath = "//button[contains(@aria-label,'Bulk') or contains(normalize-space(),'Bulk') or contains(normalize-space(),'Import')]")
+	private WebElement bulkUploadButton;
 
 	// FilterBar
 	@FindBy(xpath = "//input[contains(@placeholder,'Search by question text')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Topics')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Topics') or contains(.,'Topic')] | //select[.//option[contains(text(),'All Topics')]]")
 	private WebElement topicFilterSelect;
 
 	@FindBy(xpath = "//button[contains(.,'Clear Filters') or contains(@title,'Clear all filters')]")
@@ -90,7 +93,7 @@ public class QuestionBank extends AbstractComponent {
 	@FindBy(xpath = "//textarea[contains(@placeholder,'Enter the question')]")
 	private WebElement questionTextInput;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'Select a topic')]]")
+	@FindBy(xpath = "//button[@aria-haspopup='listbox'][.//span[contains(text(),'Select a topic') or contains(text(),'Topic')]] | //select[.//option[contains(text(),'Select a topic')]]")
 	private WebElement formTopicSelect;
 
 	@FindBy(xpath = "//textarea[contains(@placeholder,'Explanation text')]")
@@ -112,63 +115,62 @@ public class QuestionBank extends AbstractComponent {
 		waitUtils.waitForClickable(questionBankLink);
 		try {
 			questionBankLink.click();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			clickUsingJS(questionBankLink);
-		}
+			}
 		waitUtils.waitForVisibility(pageTitle);
-	}
+		}
 
 	@StepName("Check if Question Bank Page is Loaded")
 	public boolean isPageLoaded() {
 		try {
 			waitUtils.waitForVisibility(pageTitle);
 			return pageTitle.isDisplayed();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
 	@StepName("Click Refresh Button")
 	public void clickRefresh() {
 		waitUtils.waitForClickable(refreshButton);
 		refreshButton.click();
 		waitForLoadingToComplete();
-	}
+		}
 
 	@StepName("Click Create Question Button")
 	public void clickCreateQuestion() {
 		waitUtils.waitForClickable(createQuestionButton);
 		createQuestionButton.click();
 		waitUtils.waitForVisibility(formPageTitle);
-	}
+		}
 
 	public void waitForLoadingToComplete() {
 		try {
 			By loader = By.xpath("//div[contains(@class,'animate-spin') or contains(@class,'PageLoader')]");
 			waitUtils.waitForInvisibility(loader);
-		} catch (Exception ignored) {}
-	}
+			} catch (Exception ignored) {	}
+		}
 
 	// =========================================================================
 	// ACTION METHODS: Search & Filters
 	// =========================================================================
 
-	@StepName("Search Questions: {0}")
+	@StepName("Search Questions: {0	}")
 	public void searchQuestions(String query) {
 		waitUtils.waitForVisibility(searchInput);
 		searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 		if (query != null && !query.isEmpty()) {
 			searchInput.sendKeys(query, org.openqa.selenium.Keys.ENTER);
+			}
+		waitForLoadingToComplete();
 		}
-		waitForLoadingToComplete();
-	}
 
-	@StepName("Filter Questions by Topic: {0}")
+	@StepName("Filter Questions by Topic: {0	}")
 	public void filterByTopic(String topicName) {
-		waitUtils.waitForVisibility(topicFilterSelect);
-		selectByVisibleText(topicFilterSelect, topicName);
+		selectDropdownOption(topicFilterSelect, topicName);
 		waitForLoadingToComplete();
-	}
+		}
 
 	@StepName("Clear All Filters")
 	public void clearAllFilters() {
@@ -177,30 +179,30 @@ public class QuestionBank extends AbstractComponent {
 				waitUtils.waitForClickable(clearFiltersButton);
 				clearFiltersButton.click();
 				waitForLoadingToComplete();
-			}
-		} catch (Exception e) {
+				}
+			} catch (Exception e) {
 			try {
 				searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE, org.openqa.selenium.Keys.ENTER);
 				waitForLoadingToComplete();
-			} catch (Exception ignored) {}
+				} catch (Exception ignored) {	}
+			}
 		}
-	}
 
 	@StepName("Get Questions Count Summary Text")
 	public String getQuestionsCountText() {
 		try {
 			waitUtils.waitForVisibility(questionsCountLabel);
 			return questionsCountLabel.getText().trim();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return "";
+			}
 		}
-	}
 
 	@StepName("Toggle Expand / Compress All Questions")
 	public void toggleExpandAll() {
 		waitUtils.waitForClickable(toggleExpandAllButton);
 		toggleExpandAllButton.click();
-	}
+		}
 
 	// =========================================================================
 	// ACTION METHODS: Question Cards Listing
@@ -214,45 +216,45 @@ public class QuestionBank extends AbstractComponent {
 		for (WebElement el : els) {
 			try {
 				texts.add(el.getText().trim());
-			} catch (Exception ignored) {}
-		}
+				} catch (Exception ignored) {	}
+			}
 		return texts;
-	}
+		}
 
-	@StepName("Check if Question with Text is Present: {0}")
+	@StepName("Check if Question with Text is Present: {0	}")
 	public boolean isQuestionPresent(String questionText) {
 		return getDisplayedQuestionTexts().stream()
 				.anyMatch(t -> t.equalsIgnoreCase(questionText) || t.contains(questionText));
-	}
+		}
 
 	public WebElement findQuestionCard(String questionText) {
 		By cardLocator = By.xpath("//div[contains(@class,'space-y-6')]//div[contains(@class,'flex flex-col gap-2.5')]/div[.//p[contains(text(),'" + questionText + "')]]");
 		return waitUtils.waitForVisibility(cardLocator);
-	}
+		}
 
-	@StepName("Expand / Collapse Question Card: {0}")
+	@StepName("Expand / Collapse Question Card: {0	}")
 	public void toggleQuestionCard(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement clickArea = card.findElement(By.xpath(".//div[@role='button']"));
 		waitUtils.waitForClickable(clickArea);
 		clickArea.click();
-	}
+		}
 
-	@StepName("Get Correct Answer Pill for Question: {0}")
+	@StepName("Get Correct Answer Pill for Question: {0	}")
 	public String getCorrectAnswerBadge(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement badge = card.findElement(By.xpath(".//span[contains(@title,'Correct answer')]"));
 		return badge.getText().trim();
-	}
+		}
 
-	@StepName("Click Edit Question: {0}")
+	@StepName("Click Edit Question: {0	}")
 	public void clickEditQuestion(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement editBtn = card.findElement(By.xpath(".//button[@aria-label='Edit' or @title='Edit']"));
 		waitUtils.waitForClickable(editBtn);
 		editBtn.click();
 		waitUtils.waitForVisibility(formPageTitle);
-	}
+		}
 
 	@StepName("Click Edit First Question")
 	public boolean clickEditFirstQuestion() {
@@ -268,20 +270,20 @@ public class QuestionBank extends AbstractComponent {
 			clickUsingJS(editBtn);
 			waitUtils.waitForVisibility(formPageTitle);
 			return true;
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
 	@StepName("Check if Question Form Page is Loaded")
 	public boolean isFormPageLoaded() {
 		try {
 			waitUtils.waitForVisibility(formPageTitle);
 			return formPageTitle.isDisplayed();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
 	@StepName("Expand First Question")
 	public boolean expandFirstQuestion() {
@@ -296,19 +298,19 @@ public class QuestionBank extends AbstractComponent {
 			waitUtils.waitForClickable(clickArea);
 			clickUsingJS(clickArea);
 			return true;
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
-	@StepName("Trigger Delete Question: {0}")
+	@StepName("Trigger Delete Question: {0	}")
 	public void triggerDeleteQuestion(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement deleteBtn = card.findElement(By.xpath(".//button[@aria-label='Delete' or @title='Delete']"));
 		waitUtils.waitForClickable(deleteBtn);
 		deleteBtn.click();
 		waitUtils.waitForVisibility(deleteModalTitle);
-	}
+		}
 
 	@StepName("Confirm Delete Question")
 	public void confirmDeleteQuestion() {
@@ -316,7 +318,7 @@ public class QuestionBank extends AbstractComponent {
 		confirmDeleteButton.click();
 		waitUtils.waitForInvisibility(deleteModalTitle);
 		waitForLoadingToComplete();
-	}
+		}
 
 	@StepName("Confirm Delete Question with Toast Verification")
 	public ToastResponse confirmDeleteQuestionWithToast() {
@@ -325,17 +327,17 @@ public class QuestionBank extends AbstractComponent {
 		ToastResponse toast = toastUtils.captureToast();
 		try {
 			waitUtils.waitForInvisibility(deleteModalTitle);
-		} catch (Exception ignored) {}
+			} catch (Exception ignored) {	}
 		waitForLoadingToComplete();
 		return toast;
-	}
+		}
 
 	@StepName("Cancel Delete Question")
 	public void cancelDeleteQuestion() {
 		waitUtils.waitForClickable(cancelDeleteButton);
 		cancelDeleteButton.click();
 		waitUtils.waitForInvisibility(deleteModalTitle);
-	}
+		}
 
 	// =========================================================================
 	// ACTION METHODS: Question Form (Create / Edit)
@@ -346,67 +348,107 @@ public class QuestionBank extends AbstractComponent {
 		try {
 			waitUtils.waitForVisibility(formPageTitle);
 			return formPageTitle.isDisplayed();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
 	@StepName("Click Back to Question Bank from Form")
 	public void clickBackToQuestionBank() {
 		waitUtils.waitForClickable(backToQuestionBankButton);
 		backToQuestionBankButton.click();
 		waitUtils.waitForVisibility(pageTitle);
-	}
+		}
 
-	@StepName("Enter Question Text: {0}")
+	@StepName("Enter Question Text: {0	}")
 	public void enterQuestionText(String text) {
 		waitUtils.waitForVisibility(questionTextInput);
 		questionTextInput.clear();
 		questionTextInput.sendKeys(text);
-	}
+		}
 
-	@StepName("Select Topic in Form: {0}")
+	@StepName("Select Topic in Form: {0	}")
 	public void selectTopic(String topicName) {
-		waitUtils.waitForVisibility(formTopicSelect);
-		selectByVisibleText(formTopicSelect, topicName);
+		waitUtils.scrollIntoView(formTopicSelect);
+		waitUtils.waitForClickable(formTopicSelect);
+		try {
+			formTopicSelect.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(formTopicSelect);
+		}
+		String safe = topicName.replace("'", "");
+		By targetOptionBy = By.xpath(
+				"//button[@role='option' and not(contains(normalize-space(),'Select a topic')) and contains(normalize-space(),'" + safe + "')] | " +
+				"//div[@role='option' and not(contains(normalize-space(),'Select a topic')) and contains(normalize-space(),'" + safe + "')]");
+		List<WebElement> matches = driver.findElements(targetOptionBy);
+		if (!matches.isEmpty()) {
+			clickUsingJS(matches.get(0));
+			return;
+		}
+		By anyRealOptionBy = By.xpath(
+				"//button[@role='option' and not(contains(normalize-space(),'Select a topic'))] | " +
+				"//div[@role='option' and not(contains(normalize-space(),'Select a topic'))]");
+		List<WebElement> existing = driver.findElements(anyRealOptionBy);
+		if (!existing.isEmpty()) {
+			clickUsingJS(existing.get(0));
+			return;
+		}
+		By addRowBtnBy = By.xpath("//div[contains(@class,'sticky')]//button[contains(normalize-space(),'Add') or .//*[local-name()='svg']]");
+		WebElement addBtn = waitUtils.waitForVisibility(addRowBtnBy);
+		try {
+			addBtn.click();
+		} catch (Exception e) {
+			clickUsingJS(addBtn);
+		}
+		By newOptInputBy = By.xpath("//div[contains(@class,'sticky')]//input");
+		WebElement newOptInput = waitUtils.waitForVisibility(newOptInputBy);
+		clearAndType(newOptInput, topicName);
+		By saveOptBtnBy = By.xpath("(//div[contains(@class,'sticky')]//button)[1]");
+		WebElement saveBtn = waitUtils.waitForVisibility(saveOptBtnBy);
+		try {
+			saveBtn.click();
+		} catch (Exception e) {
+			clickUsingJS(saveBtn);
+		}
+		waitUtils.waitUntil(d -> !formTopicSelect.getText().contains("Select a topic"), 8);
 	}
 
-	@StepName("Set Option {0} Text: {1}")
+	@StepName("Set Option {0	} Text: {1	}")
 	public void setOptionText(String label, String optionText) {
 		By inputLocator = By.xpath("//input[contains(@placeholder,'Option " + label + " text')]");
 		WebElement input = waitUtils.waitForVisibility(inputLocator);
 		input.clear();
 		input.sendKeys(optionText);
-	}
+		}
 
-	@StepName("Select Correct Answer Radio: {0}")
+	@StepName("Select Correct Answer Radio: {0	}")
 	public void selectCorrectAnswer(String label) {
 		By radioLocator = By.xpath("//input[@type='radio' and @value='" + label + "']");
 		WebElement radio = driver.findElement(radioLocator);
 		if (!radio.isSelected()) {
 			try {
 				radio.click();
-			} catch (Exception e) {
+				} catch (Exception e) {
 				clickUsingJS(radio);
+				}
 			}
 		}
-	}
 
-	@StepName("Enter Explanation: {0}")
+	@StepName("Enter Explanation: {0	}")
 	public void enterExplanation(String explanation) {
 		if (explanation != null) {
 			waitUtils.waitForVisibility(explanationTextInput);
 			explanationTextInput.clear();
 			explanationTextInput.sendKeys(explanation);
+			}
 		}
-	}
 
 	@StepName("Submit Question Form")
 	public void submitForm() {
 		waitUtils.waitForClickable(formSubmitButton);
 		formSubmitButton.click();
 		waitUtils.waitForVisibility(pageTitle);
-	}
+		}
 
 	@StepName("Submit Question Form with Toast Verification")
 	public ToastResponse submitFormWithToast() {
@@ -415,15 +457,42 @@ public class QuestionBank extends AbstractComponent {
 		ToastResponse toast = toastUtils.captureToast();
 		try {
 			waitUtils.waitForVisibility(pageTitle);
-		} catch (Exception ignored) {}
+			} catch (Exception ignored) {	}
 		return toast;
-	}
+		}
 
 	@StepName("Cancel Question Form")
 	public void cancelForm() {
-		waitUtils.waitForClickable(formCancelButton);
-		formCancelButton.click();
+		List<WebElement> cancels = driver.findElements(By.xpath("//form//button[contains(normalize-space(),'Cancel')]"));
+		if (!cancels.isEmpty() && cancels.get(0).isDisplayed()) {
+			waitUtils.waitForClickable(cancels.get(0));
+			clickUsingJS(cancels.get(0));
+		} else {
+			waitUtils.waitForClickable(backToQuestionBankButton);
+			clickUsingJS(backToQuestionBankButton);
+		}
 		waitUtils.waitForVisibility(pageTitle);
+		}
+
+	@StepName("Attempt Duplicate Question Creation and Return Inline Error")
+	public String attemptDuplicateQuestion(String text, String topic, String optA, String optB, String optC, String optD, String correctLabel) {
+		enterQuestionText(text);
+		selectTopic(topic);
+		setOptionText("A", optA);
+		setOptionText("B", optB);
+		setOptionText("C", optC);
+		setOptionText("D", optD);
+		selectCorrectAnswer(correctLabel);
+		waitUtils.waitForClickable(formSubmitButton);
+		formSubmitButton.click();
+		By dupErrBy = By.xpath("//*[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'already exists') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'duplicate')]");
+		WebElement errEl = waitUtils.waitUntil(d -> {
+			for (WebElement e : d.findElements(dupErrBy)) {
+				if (e.isDisplayed() && !e.getText().trim().isEmpty()) return e;
+			}
+			return null;
+		}, 10);
+		return errEl.getText().trim();
 	}
 
 	@StepName("Complete Create Question Flow")
@@ -437,9 +506,9 @@ public class QuestionBank extends AbstractComponent {
 		selectCorrectAnswer(correctLabel);
 		if (explanation != null) {
 			enterExplanation(explanation);
-		}
+			}
 		submitForm();
-	}
+		}
 
 	@StepName("Complete Create Question Flow with Toast Verification")
 	public ToastResponse createQuestionWithToast(String text, String topic, String optA, String optB, String optC, String optD, String correctLabel, String explanation) {
@@ -452,7 +521,24 @@ public class QuestionBank extends AbstractComponent {
 		selectCorrectAnswer(correctLabel);
 		if (explanation != null) {
 			enterExplanation(explanation);
-		}
+			}
 		return submitFormWithToast();
+		}
+	@StepName("Open Question Bank Bulk Upload Modal (.csv / .docx)")
+	public void openBulkUploadModal() {
+		waitUtils.waitForClickable(bulkUploadButton);
+		try {
+			bulkUploadButton.click();
+		} catch (Exception e) {
+			clickUsingJS(bulkUploadButton);
+		}
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+	}
+
+	@StepName("Upload Question Bank Bulk File (.csv / .docx): {0}")
+	public void selectBulkUploadFile(String absoluteFilePath) {
+		By fileInputBy = By.xpath("//div[@role='dialog']//input[@type='file']");
+		WebElement input = waitUtils.waitForVisibility(fileInputBy);
+		input.sendKeys(absoluteFilePath);
 	}
 }

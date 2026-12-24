@@ -12,7 +12,8 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
-    <suiteXmlFile>src/test/resources/deployment-sanity.xml</suiteXmlFile>
+    <suiteXmlFile>src/test/resources/suites/sanity-all.xml</suiteXmlFile>
+    <ignoreTestFailures>false</ignoreTestFailures>
   </properties>
 
   <dependencies>
@@ -150,12 +151,69 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <testFailureIgnore>true</testFailureIgnore>
+          <testFailureIgnore>${ignoreTestFailures}</testFailureIgnore>
           <suiteXmlFiles>
             <suiteXmlFile>${suiteXmlFile}</suiteXmlFile>
           </suiteXmlFiles>
+          <properties>
+            <property>
+              <name>listener</name>
+              <value>superadmin.listener.Listener</value>
+            </property>
+          </properties>
         </configuration>
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <id>smoke</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/smoke-all.xml</suiteXmlFile>
+      </properties>
+    </profile>
+    <profile>
+      <id>sanity</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/sanity-all.xml</suiteXmlFile>
+      </properties>
+    </profile>
+    <profile>
+      <id>regression</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/regression-all.xml</suiteXmlFile>
+      </properties>
+    </profile>
+    <profile>
+      <id>negative-edge</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/negative-edge-all.xml</suiteXmlFile>
+      </properties>
+    </profile>
+    <profile>
+      <id>e2e</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/e2e-all.xml</suiteXmlFile>
+      </properties>
+    </profile>
+    <profile>
+      <id>api</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/api-all.xml</suiteXmlFile>
+      </properties>
+    </profile>
+    <profile>
+      <id>api-smoke</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/api-smoke.xml</suiteXmlFile>
+      </properties>
+    </profile>
+    <profile>
+      <id>api-regression</id>
+      <properties>
+        <suiteXmlFile>src/test/resources/suites/api-regression.xml</suiteXmlFile>
+      </properties>
+    </profile>
+  </profiles>
 </project>

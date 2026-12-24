@@ -87,6 +87,13 @@ public class ExtentReportNG {
     }
 
     /**
+     * Returns the active ExtentSpark HTML file path on disk.
+     */
+    public static java.nio.file.Path getReportFilePath() {
+        return java.nio.file.Paths.get("test-output/ExtentReport.html").toAbsolutePath().normalize();
+    }
+
+    /**
      * Returns the name of the currently active theme ("dark" or "light").
      * @return Active theme name.
      */

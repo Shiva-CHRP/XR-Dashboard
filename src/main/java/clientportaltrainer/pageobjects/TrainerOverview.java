@@ -36,9 +36,15 @@ public class TrainerOverview extends AbstractComponent {
 
 	@StepName("Verify Trainer Overview Page is Loaded")
 	public boolean isTrainerOverviewPageLoaded() {
-		return waitUtils.waitForUrlContains("dashboard", 3)
-				|| waitUtils.waitForUrlContains("overview", 3)
-				|| !driver.findElements(org.openqa.selenium.By.xpath("//aside//button[.//span[normalize-space()='Overview'] or .//span[normalize-space()='Dashboard']]")).isEmpty();
+		try {
+			return waitUtils.waitUntil(d -> {
+				String url = d.getCurrentUrl();
+				return url != null && !url.contains("/login")
+						&& !d.findElements(org.openqa.selenium.By.xpath("//aside//button[.//span[normalize-space()='Overview'] or .//span[normalize-space()='Dashboard']]")).isEmpty();
+			}, 5);
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@StepName("Click View All Events Button")

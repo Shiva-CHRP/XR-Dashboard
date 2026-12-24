@@ -25,10 +25,10 @@ public class RoleAssignment extends AbstractComponent {
 	@FindBy(xpath = "//h1[contains(.,'Role Assignment') or contains(.,'Roles')] | //header//h1")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//input[contains(@placeholder,'Search') or contains(@placeholder,'search')]")
+	@FindBy(xpath = "//main//input[contains(translate(@placeholder,'SEARCH','search'),'search')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//table//tbody//tr")
+	@FindBy(xpath = "//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")
 	private List<WebElement> userRoleRows;
 
 	@FindBy(xpath = "//button[contains(.,'All') and not(contains(.,'Roles'))]")
@@ -55,20 +55,19 @@ public class RoleAssignment extends AbstractComponent {
 
 	@StepName("Search Role Assignment")
 	public void searchRoleAssignment(String query) {
-		waitUtils.waitForVisibility(searchInput);
-		searchInput.clear();
-		searchInput.sendKeys(query);
+		clearAndType(searchInput, query);
+		waitForTableSearchSettle(query);
 	}
 
 	@StepName("Get User Role Rows Count")
 	public int getUserRoleRowsCount() {
-		return userRoleRows.size();
+		return driver.findElements(By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")).size();
 	}
 
 	@StepName("Switch Role Tab")
 	public void switchRoleTab(String tabName) {
 		String lower = tabName.toLowerCase().trim();
-		By tabBy = By.xpath("//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + lower + "')]");
+		By tabBy = By.xpath("//main//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + lower + "')]");
 		List<WebElement> tabs = driver.findElements(tabBy);
 		if (!tabs.isEmpty()) {
 			waitUtils.scrollIntoView(tabs.get(0));
@@ -83,23 +82,7 @@ public class RoleAssignment extends AbstractComponent {
 	@StepName("Assign Role to User")
 	public ToastResponse assignRoleToUser(String userSearch, String targetRole) {
 		searchRoleAssignment(userSearch);
-		By actionMenuBy = By.xpath("//table//tbody//tr[1]//button[.//svg or @aria-haspopup='menu']");
-		WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
-		waitUtils.waitForClickable(actionMenu);
-		try {
-			actionMenu.click();
-		} catch (Exception e) {
-			clickUsingJS(actionMenu);
-		}
-
-		By editItemBy = By.xpath("//div[@role='menuitem' and contains(.,'Edit')]");
-		WebElement editItem = waitUtils.waitForVisibility(editItemBy);
-		waitUtils.waitForClickable(editItem);
-		try {
-			editItem.click();
-		} catch (Exception e) {
-			clickUsingJS(editItem);
-		}
+		clickFirstRowMenuItem(By.xpath("//div[@role='menuitem' and contains(.,'Edit')]"));
 
 		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
 
@@ -126,5 +109,10 @@ public class RoleAssignment extends AbstractComponent {
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;
+	}
+
+	@StepName("Revoke Role from User: {0} ({1})")
+	public ToastResponse revokeUserRole(String userSearch, String targetRole) {
+		return assignRoleToUser(userSearch, targetRole);
 	}
 }

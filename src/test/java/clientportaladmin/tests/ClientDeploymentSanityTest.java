@@ -266,16 +266,21 @@ public class ClientDeploymentSanityTest extends ClientBaseTest {
 	public void Verify_Certificates_Screen() {
 		certificates.clickCertificates();
 		softAssert.assertTrue(certificates.isCertificatesPageLoaded(), "Certificates page heading should be loaded");
+		certificates.switchSourceTab("online");
+		certificates.switchSourceTab("offline");
+		certificates.switchSourceTab("all");
 		certificates.searchCertificates("test");
 		softAssert.assertTrue(certificates.isCertificatesPageLoaded(), "Certificates page should remain functional after search");
 		softAssert.assertAll();
 	}
 
 	@Test(priority = 18, dependsOnMethods = {"Verify_Overview_Dashboard"})
-	@TestInfo(module = "Sanity - Certificate Templates", description = "Verify Certificate Templates Screen and Cards", priority = "Medium")
+	@TestInfo(module = "Sanity - Certificate Templates", description = "Verify Certificate Templates Screen, Built-in/Custom Tabs and Cards", priority = "Medium")
 	public void Verify_Certificate_Templates_Screen() {
 		certificateTemplates.clickCertificateTemplates();
 		softAssert.assertTrue(certificateTemplates.isCertificateTemplatesLoaded(), "Certificate Templates page should be loaded");
+		certificateTemplates.clickCustomTemplatesTab();
+		certificateTemplates.clickBuiltInTemplatesTab();
 		int count = certificateTemplates.getTemplateCardsCount();
 		softAssert.assertTrue(count >= 0, "Template cards count should be non-negative");
 		softAssert.assertAll();
@@ -325,6 +330,9 @@ public class ClientDeploymentSanityTest extends ClientBaseTest {
 	public void Verify_Trainers_Screen() {
 		trainers.clickTrainers();
 		softAssert.assertTrue(trainers.isTrainersPageLoaded(), "Trainers page heading should be loaded");
+		trainers.clickPerformanceTab();
+		softAssert.assertTrue(trainers.isTrainersPageLoaded(), "Trainer Performance subtab should be loaded");
+		trainers.clickRosterTab();
 		trainers.searchTrainers("test");
 		softAssert.assertTrue(trainers.isTrainersPageLoaded(), "Trainers page should remain functional after search");
 		softAssert.assertAll();
@@ -456,6 +464,40 @@ public class ClientDeploymentSanityTest extends ClientBaseTest {
 
 		duplicateConflicts.switchToOpenTab();
 		softAssert.assertTrue(duplicateConflicts.isDuplicateConflictsPageLoaded(), "Open tab should remain functional");
+
+		softAssert.assertAll();
+	}
+
+	// =========================================================================
+	// 12. CLIENT MODULES, TABS & PROFILE PRIVACY SANITY
+	// =========================================================================
+
+	@Test(priority = 29, dependsOnMethods = {"Verify_Overview_Dashboard"})
+	@TestInfo(module = "Sanity - Client Modules", description = "Verify Documents, Media, eLearning/LRS, Training Record, Certificate Validity, MDM Audit Logs & Unified Profile", priority = "High")
+	public void Verify_Client_Portal_Modules_Sanity() {
+		documentsPage.clickDocuments();
+		softAssert.assertTrue(documentsPage.isPageLoaded(), "Documents page should load");
+
+		mediaPage.clickMedia();
+		softAssert.assertTrue(mediaPage.isPageLoaded(), "Media Library page should load");
+
+		eLearningPage.clickELearning();
+		softAssert.assertTrue(eLearningPage.isPageLoaded(), "eLearning page should load");
+		eLearningPage.switchToLrsTab();
+
+		trainingRecordPage.clickTrainingRecord();
+		softAssert.assertTrue(trainingRecordPage.isPageLoaded(), "Training Record page should load");
+
+		certificates.clickCertificates();
+		certificates.openValidityPanel();
+		softAssert.assertTrue(certificates.isValidityPanelLoaded(), "Certificate Validity configuration panel should load");
+
+		clientMdmDevices.clickMDMDevices();
+		clientMdmDevices.switchToAuditLogsTab();
+		softAssert.assertTrue(clientMdmDevices.isAuditLogsLoaded(), "Client MDM Device Audit Logs tab should load");
+
+		profilePrivacyPage.openProfileViaAccountPill();
+		softAssert.assertTrue(profilePrivacyPage.isPageLoaded(), "Unified Profile & Privacy page should load");
 
 		softAssert.assertAll();
 	}

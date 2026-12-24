@@ -19,7 +19,7 @@ public class MyEvents extends AbstractComponent {
 		PageFactory.initElements(driver, this);
 	}
 
-	@FindBy(xpath = "//aside[contains(@class,'lg:flex')]//button[.//span[normalize-space()='Events'] or .//span[normalize-space()='Sessions'] or .//span[normalize-space()='My Events']] | //button[.//span[normalize-space()='Events'] or .//span[normalize-space()='Sessions'] or .//span[normalize-space()='My Events']]")
+	@FindBy(xpath = "//aside[contains(@class,'lg:flex')]//button[not(contains(@class,'justify-between')) and .//span[normalize-space()='My Events' or normalize-space()='Events' or normalize-space()='Sessions']] | //aside//button[not(contains(@class,'justify-between')) and .//span[normalize-space()='My Events' or normalize-space()='Events' or normalize-space()='Sessions']]")
 	private WebElement myEventsButton;
 
 	@FindBy(xpath = "//h1[contains(.,'Event') or contains(.,'Session')] | //header//h1")
@@ -37,19 +37,32 @@ public class MyEvents extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(normalize-space(),'Create Event')]")
 	private WebElement createEventButton;
 
-	@FindBy(xpath = "//table//tbody//tr")
+	@FindBy(xpath = "//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")
 	private List<WebElement> eventRows;
 
 	@StepName("Click Manager My Events")
 	public void clickManagerMyEvents() {
-		navigateToClientRoute(myEventsButton, "sessions");
+		try {
+			WebElement btn = driver.findElement(By.xpath("//aside[contains(@class,'lg:flex')]//button[not(contains(@class,'justify-between')) and .//span[normalize-space()='My Events' or normalize-space()='Events' or normalize-space()='Sessions']] | //aside//button[not(contains(@class,'justify-between')) and contains(.,'My Events')]"));
+			waitUtils.scrollIntoView(btn);
+			waitUtils.clickUsingJS(btn);
+		} catch (Exception e) {
+			navigateToClientRoute(myEventsButton, "sessions");
+		}
+		waitUtils.waitForUrlContains("sessions", 8);
 	}
 
 	@StepName("Verify My Events Page is Loaded")
 	public boolean isMyEventsPageLoaded() {
-		return waitUtils.waitForUrlContains("sessions", 2)
-				|| waitUtils.waitForUrlContains("events", 2)
-				|| !driver.findElements(By.xpath("//h1[contains(.,'Event') or contains(.,'Session')] | //header//h1")).isEmpty();
+		try {
+			return waitUtils.waitUntil(d -> {
+				String url = d.getCurrentUrl();
+				return (url != null && (url.contains("sessions") || url.contains("events")))
+						|| !d.findElements(By.xpath("//main//h1[contains(.,'Event') or contains(.,'Session')]")).isEmpty();
+			}, 8);
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@StepName("Switch to Events Tab")
@@ -66,19 +79,21 @@ public class MyEvents extends AbstractComponent {
 
 	@StepName("Search Events")
 	public void searchEvents(String query) {
-		waitUtils.waitForVisibility(searchInput);
-		searchInput.clear();
-		searchInput.sendKeys(query);
+		clearAndType(searchInput, query);
+		try {
+			waitUtils.waitUntil(d -> !d.findElements(By.xpath("//table//tbody//tr")).isEmpty(), 3);
+		} catch (Exception ignored) {
+		}
 	}
 
 	@StepName("Get Event Rows Count")
 	public int getEventRowsCount() {
-		return eventRows.size();
+		return driver.findElements(By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")).size();
 	}
 
 	@StepName("Is Empty Table State Displayed")
 	public boolean isEmptyTableStateDisplayed() {
-		return !driver.findElements(By.xpath("//td[contains(.,'No') or contains(.,'found') or @colSpan] | //div[contains(.,'No') and contains(.,'found')]")).isEmpty()
+		return !driver.findElements(By.xpath("//td[contains(.,'No') or contains(.,'found') or @colSpan or @colspan] | //div[contains(.,'No') and contains(.,'found')]")).isEmpty()
 				|| getEventRowsCount() == 0;
 	}
 
@@ -114,7 +129,14 @@ public class MyEvents extends AbstractComponent {
 	@StepName("Manager Cancel Event with Reason")
 	public ToastResponse cancelEvent(String eventName, String reason) {
 		searchEvents(eventName);
-		By actionMenuBy = By.xpath("//table//tbody//tr[1]//button[.//svg or @aria-haspopup='menu']");
+		if (getEventRowsCount() == 0) {
+			return null;
+		}
+		By actionMenuBy = By.xpath("//table//tbody//tr[count(td) > 1][1]//button[.//svg or @aria-haspopup='menu']");
+		List<WebElement> menus = driver.findElements(actionMenuBy);
+		if (menus.isEmpty()) {
+			return null;
+		}
 		WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
 		waitUtils.waitForClickable(actionMenu);
 		try {
@@ -157,7 +179,10 @@ public class MyEvents extends AbstractComponent {
 	@StepName("Manager Delete Event")
 	public ToastResponse deleteEvent(String eventName) {
 		searchEvents(eventName);
-		By actionMenuBy = By.xpath("//table//tbody//tr[1]//button[.//svg or @aria-haspopup='menu']");
+		if (getEventRowsCount() == 0) {
+			return null;
+		}
+		By actionMenuBy = By.xpath("//table//tbody//tr[count(td) > 1][1]//button[.//svg or @aria-haspopup='menu']");
 		WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
 		waitUtils.waitForClickable(actionMenu);
 		try {
@@ -184,6 +209,53 @@ public class MyEvents extends AbstractComponent {
 			clickUsingJS(confirmBtn);
 		}
 
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Manager Create Event/Session: {0}")
+	public ToastResponse createEvent(String eventName, String location) {
+		clickCreateEvent();
+		waitUtils.waitUntil(d -> isCreateEventPageLoaded(), 6);
+		WebElement nameInput = waitUtils.waitForVisibility(By.xpath(
+				"(//input[not(@type='date') and not(@type='time') and not(@type='checkbox') and not(@type='search')])[1]"));
+		clearAndType(nameInput, eventName);
+		List<WebElement> inputs = driver.findElements(By.xpath("//input[not(@type='date') and not(@type='time') and not(@type='checkbox') and not(@type='search')]"));
+		if (inputs.size() >= 2 && location != null) {
+			clearAndType(inputs.get(1), location);
+		}
+		WebElement submitBtn = waitUtils.waitForVisibility(By.xpath(
+				"//button[@type='submit' or contains(normalize-space(),'Create') or contains(normalize-space(),'Publish') or normalize-space()='Save']"));
+		waitUtils.scrollIntoView(submitBtn);
+		clickUsingJS(submitBtn);
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Manager View Event Detail via Row Menu: {0}")
+	public boolean viewEvent(String eventName) {
+		searchEvents(eventName);
+		String safe = eventName.replace("'", "");
+		By menuBtnBy = By.xpath("//table//tbody//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[@aria-haspopup='menu' or .//svg]");
+		clickMenuTriggerAndSelect(menuBtnBy, "View");
+		boolean loaded = waitUtils.waitForUrlContains("sessions/", 6);
+		clickManagerMyEvents();
+		return loaded;
+	}
+
+	@StepName("Manager Edit Event/Session: {0} -> {1}")
+	public ToastResponse editEvent(String currentName, String updatedName) {
+		searchEvents(currentName);
+		By actionMenuBy = By.xpath("//table//tbody//tr[count(td) > 1][1]//button[@aria-haspopup='menu' or .//svg]");
+		clickMenuTriggerAndSelect(actionMenuBy, "Edit");
+		waitUtils.waitForUrlContains("/edit", 8);
+		WebElement nameInput = waitUtils.waitForVisibility(By.xpath(
+				"(//main//input[not(@type='date') and not(@type='time') and not(@type='checkbox') and not(@type='search')])[1]"));
+		clearAndType(nameInput, updatedName);
+		WebElement saveBtn = waitUtils.waitForVisibility(By.xpath("//button[contains(normalize-space(),'Save as Draft') or @type='submit' or normalize-space()='Save' or contains(normalize-space(),'Update')]"));
+		clickUsingJS(saveBtn);
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;

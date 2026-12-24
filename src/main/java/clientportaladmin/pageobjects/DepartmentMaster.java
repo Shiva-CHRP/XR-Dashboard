@@ -48,9 +48,8 @@ public class DepartmentMaster extends AbstractComponent {
 
 	@StepName("Search Department")
 	public void searchDepartment(String query) {
-		waitUtils.waitForVisibility(searchInput);
-		searchInput.clear();
-		searchInput.sendKeys(query);
+		clearAndType(searchInput, query);
+		waitForTableSearchSettle(query);
 	}
 
 	@StepName("Search Master Records")
@@ -92,6 +91,11 @@ public class DepartmentMaster extends AbstractComponent {
 	@StepName("Toggle Department Status (Deactivate/Reactivate)")
 	public ToastResponse toggleStatus(String name) {
 		return performToggleMasterStatus(name);
+	}
+
+	@StepName("Attempt Duplicate Department Creation: {0}")
+	public ToastResponse attemptDuplicateDepartment(String existingName, String description) {
+		return attemptCreateDuplicateMaster(existingName, description);
 	}
 
 	@StepName("Delete Department Master Record")

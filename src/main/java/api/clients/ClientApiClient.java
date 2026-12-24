@@ -54,4 +54,53 @@ public class ClientApiClient {
             .when()
                 .get(ApiEndpoints.CLIENT_DESIGNATIONS);
     }
+
+    public Response getMyCapabilities() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_ME_CAPABILITIES);
+    }
+
+    public Response getAdminRbacOverview() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_ADMIN_RBAC_OVERVIEW);
+    }
+
+    public Response getCertificateValidity() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_ADMIN_CERT_VALIDITY);
+    }
+
+    public Response getDocuments() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_ADMIN_DOCUMENTS);
+    }
+
+    public Response getMedia() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_MEDIA);
+    }
+
+    public Response getTrainingRecord() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_ADMIN_TRAINING_RECORD);
+    }
+
+    public Response getClientHelpdeskTickets() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_TICKETS_V2);
+    }
 }

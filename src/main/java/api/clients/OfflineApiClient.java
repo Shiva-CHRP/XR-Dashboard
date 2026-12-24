@@ -29,4 +29,32 @@ public class OfflineApiClient {
             .when()
                 .get(ApiEndpoints.OFFLINE_DEVICE_STATUS);
     }
+
+    public Response getDevLabModules() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.OFFLINE_DEVLAB_MODULES);
+    }
+
+    public Response getExeTrainingModules() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.OFFLINE_TRAINING_EXE_MODULES);
+    }
+
+    public Response getApkTrainingModules() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.OFFLINE_TRAINING_APK_MODULES);
+    }
+
+    public Response getDeviceRecoveryKeys() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.OFFLINE_DEVICE_RECOVERY_KEYS);
+    }
 }

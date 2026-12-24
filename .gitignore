@@ -1,16 +1,16 @@
 # Maven
-target/
+/target/
 
 # TestNG
-test-output/
+/test-output/
 
 # Reports
-reports/
+/reports/
 allure-results/
 allure-report/
 
 # Logs
-logs/
+/logs/
 *.log
 
 # IDE

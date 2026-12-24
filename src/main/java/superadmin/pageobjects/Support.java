@@ -39,7 +39,7 @@ public class Support extends AbstractComponent {
 	@FindBy(xpath = "//a[@href='/super-admin/support']")
 	private WebElement supportLink;
 
-	@FindBy(xpath = "//h1[contains(text(),'Support')]")
+	@FindBy(xpath = "//h1[contains(text(),'Helpdesk') or contains(text(),'Support')]")
 	private WebElement pageTitle;
 
 	@FindBy(xpath = "//button[contains(.,'Refresh') or @aria-label='Refresh tickets']")
@@ -71,7 +71,7 @@ public class Support extends AbstractComponent {
 	@FindBy(xpath = "//button[normalize-space()='Resolved' or contains(.,'Resolved')]")
 	private WebElement resolvedTabButton;
 
-	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'Organization') or contains(.,'All Organizations')]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'Organisation') or contains(.,'Organization') or contains(.,'All Organisations') or contains(.,'All Organizations')]")
 	private WebElement organizationFilterDropdown;
 
 	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'Category') or contains(.,'All Categories')]")

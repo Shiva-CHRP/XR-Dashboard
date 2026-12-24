@@ -28,10 +28,10 @@ public class ManagerAssignCurriculums extends AbstractComponent {
 	@FindBy(xpath = "//input[contains(@placeholder,'Search Trainers') or contains(@placeholder,'Search')]")
 	private WebElement trainerSearchInput;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'Assign Curricul') or contains(normalize-space(),'Assign')]")
+	@FindBy(xpath = "//main//button[contains(normalize-space(),'Assign Curricul') or contains(normalize-space(),'Assign')]")
 	private WebElement assignButton;
 
-	@FindBy(xpath = "//button[.//div[contains(@class,'rounded-full')]]")
+	@FindBy(xpath = "//main//button[.//div[contains(@class,'rounded-full')]]")
 	private List<WebElement> trainerItems;
 
 	@StepName("Click Manager Assign Curriculums")

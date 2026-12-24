@@ -20,6 +20,7 @@ public abstract class ApiBaseTest {
     protected UserApiClient userClient;
     protected LicenseApiClient licenseClient;
     protected ClientApiClient clientApiClient;
+    protected LearningApiClient learningClient;
     protected NotificationApiClient notificationClient;
     protected CloudSyncApiClient cloudSyncClient;
     protected OfflineApiClient offlineClient;
@@ -36,6 +37,7 @@ public abstract class ApiBaseTest {
         this.userClient = new UserApiClient();
         this.licenseClient = new LicenseApiClient();
         this.clientApiClient = new ClientApiClient();
+        this.learningClient = new LearningApiClient();
         this.notificationClient = new NotificationApiClient();
         this.cloudSyncClient = new CloudSyncApiClient();
         this.offlineClient = new OfflineApiClient();

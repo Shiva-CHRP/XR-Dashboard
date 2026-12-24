@@ -31,7 +31,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 	public OfflinePortalRelease(WebDriver driver) {
 		super(driver);
 		PageFactory.initElements(driver, this);
-	}
+		}
 
 	// =========================================================================
 	// 1. SIDEBAR & HEADER LOCATORS
@@ -49,13 +49,16 @@ public class OfflinePortalRelease extends AbstractComponent {
 	@FindBy(xpath = "//*[@id='release-tab-apk'] | //button[@role='tab' and contains(.,'APK')]")
 	private WebElement apkTab;
 
+	@FindBy(xpath = "//*[@id='release-tab-screen-casting'] | //button[@role='tab' and contains(.,'Screen Casting')]")
+	private WebElement screenCastingTab;
+
 	@FindBy(xpath = "//span[contains(text(),'Deployment:')]")
 	private WebElement deploymentEnvironmentBadge;
 
 	@FindBy(xpath = "//button[contains(.,'Refresh')]")
 	private WebElement refreshButton;
 
-	@FindBy(xpath = "//button[contains(.,'Upload Release') or contains(.,'Upload APK Release')]")
+	@FindBy(xpath = "//button[contains(@aria-label,'Upload') or contains(.,'Upload Release') or contains(.,'Upload APK Release') or normalize-space()='Upload']")
 	private WebElement uploadReleaseButton;
 
 	// =========================================================================
@@ -119,43 +122,43 @@ public class OfflinePortalRelease extends AbstractComponent {
 		waitUtils.waitForClickable(offlineReleaseLink);
 		try {
 			offlineReleaseLink.click();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			clickUsingJS(offlineReleaseLink);
-		}
+			}
 		waitUtils.waitForVisibility(pageTitle);
-	}
+		}
 
 	@StepName("Check if Offline Releases Page is Loaded")
 	public boolean isPageLoaded() {
 		try {
 			waitUtils.waitForVisibility(pageTitle);
 			return pageTitle.isDisplayed();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
 	@StepName("Get Page Title Text")
 	public String getPageTitle() {
 		waitUtils.waitForVisibility(pageTitle);
 		return pageTitle.getText().trim();
-	}
+		}
 
 	@StepName("Get Deployment Environment Label")
 	public String getDeploymentEnvironment() {
 		try {
 			waitUtils.waitForVisibility(deploymentEnvironmentBadge);
 			return deploymentEnvironmentBadge.getText().replace("Deployment:", "").trim();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return "";
+			}
 		}
-	}
 
 	@StepName("Click Refresh Button")
 	public void clickRefresh() {
 		waitUtils.waitForClickable(refreshButton);
 		refreshButton.click();
-	}
+		}
 
 
 	// =========================================================================
@@ -165,78 +168,78 @@ public class OfflinePortalRelease extends AbstractComponent {
 	@StepName("Get Total Number of Displayed Releases")
 	public int getReleasesCount() {
 		return releaseTableRows.size();
-	}
+		}
 
 	private WebElement getRow(int rowIndex) {
 		if (rowIndex < 1 || rowIndex > releaseTableRows.size()) {
 			throw new IndexOutOfBoundsException("Row index " + rowIndex + " out of bounds for releases count " + releaseTableRows.size());
-		}
+			}
 		return releaseTableRows.get(rowIndex - 1);
-	}
+		}
 
-	@StepName("Get Release Version of Row {0}")
+	@StepName("Get Release Version of Row {0	}")
 	public String getReleaseVersion(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement versionEl = row.findElement(By.xpath("./td[1]//span[contains(@class,'font-mono')] | ./td[1]"));
 		return versionEl.getText().trim();
-	}
+		}
 
-	@StepName("Get Release Description of Row {0}")
+	@StepName("Get Release Description of Row {0	}")
 	public String getReleaseDescription(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement descEl = row.findElement(By.xpath("./td[2]"));
 		return descEl.getText().trim();
-	}
+		}
 
-	@StepName("Get Release Status of Row {0}")
+	@StepName("Get Release Status of Row {0	}")
 	public String getReleaseStatus(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement statusEl = row.findElement(By.xpath("./td[3]//span[contains(@class,'rounded-full') or text()]"));
 		return statusEl.getText().trim();
-	}
+		}
 
-	@StepName("Get Release File Size of Row {0}")
+	@StepName("Get Release File Size of Row {0	}")
 	public String getReleaseFileSize(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement sizeEl = row.findElement(By.xpath("./td[4]"));
 		return sizeEl.getText().trim();
-	}
+		}
 
-	@StepName("Get Release Upload Date of Row {0}")
+	@StepName("Get Release Upload Date of Row {0	}")
 	public String getReleaseUploadDate(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement dateEl = row.findElement(By.xpath("./td[5]"));
 		return dateEl.getText().trim();
-	}
+		}
 
 
 	// =========================================================================
 	// 7. ACTION METHODS: Row Actions (Activate, Download, Delete, Notes)
 	// =========================================================================
 
-	@StepName("Activate Release at Row {0}")
+	@StepName("Activate Release at Row {0	}")
 	public void activateRelease(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement activateBtn = row.findElement(By.xpath(".//button[contains(.,'Activate')]"));
 		waitUtils.waitForClickable(activateBtn);
 		activateBtn.click();
-	}
+		}
 
-	@StepName("Activate Release at Row {0} with Toast Verification")
+	@StepName("Activate Release at Row {0	} with Toast Verification")
 	public ToastResponse activateReleaseWithToast(int rowIndex) {
 		activateRelease(rowIndex);
 		return toastUtils.captureToast();
-	}
+		}
 
-	@StepName("Download Release at Row {0}")
+	@StepName("Download Release at Row {0	}")
 	public void downloadRelease(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement downloadBtn = row.findElement(By.xpath(".//button[.//svg[contains(@class,'lucide-download')]]"));
 		waitUtils.waitForClickable(downloadBtn);
 		downloadBtn.click();
-	}
+		}
 
-	@StepName("Delete Release at Row {0}")
+	@StepName("Delete Release at Row {0	}")
 	public void deleteRelease(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement deleteBtn = row.findElement(By.xpath(".//button[.//svg[contains(@class,'lucide-trash-2')]]"));
@@ -245,41 +248,41 @@ public class OfflinePortalRelease extends AbstractComponent {
 		// Handle native confirm dialog if present
 		try {
 			driver.switchTo().alert().accept();
-		} catch (Exception ignored) {
+			} catch (Exception ignored) {
+			}
 		}
-	}
 
-	@StepName("Delete Release at Row {0} with Toast Verification")
+	@StepName("Delete Release at Row {0	} with Toast Verification")
 	public ToastResponse deleteReleaseWithToast(int rowIndex) {
 		deleteRelease(rowIndex);
 		return toastUtils.captureToast();
-	}
+		}
 
-	@StepName("Open Full Description for Row {0}")
+	@StepName("Open Full Description for Row {0	}")
 	public void openFullDescription(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement viewBtn = row.findElement(By.xpath(".//button[contains(.,'View full description')]"));
 		waitUtils.waitForClickable(viewBtn);
 		viewBtn.click();
 		waitUtils.waitForVisibility(releaseNotesModalTitle);
-	}
+		}
 
 	@StepName("Get Full Release Notes from Modal")
 	public String getModalReleaseNotes() {
 		try {
 			waitUtils.waitForVisibility(releaseNotesContent);
 			return releaseNotesContent.getText().trim();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return "";
+			}
 		}
-	}
 
 	@StepName("Close Release Notes Modal")
 	public void closeReleaseNotesModal() {
 		waitUtils.waitForClickable(closeNotesButton);
 		closeNotesButton.click();
 		waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
-	}
+		}
 
 
 	// =========================================================================
@@ -291,65 +294,65 @@ public class OfflinePortalRelease extends AbstractComponent {
 		waitUtils.waitForClickable(uploadReleaseButton);
 		uploadReleaseButton.click();
 		waitUtils.waitForVisibility(uploadModalTitle);
-	}
+		}
 
-	@StepName("Enter Release Version: {0}")
+	@StepName("Enter Release Version: {0	}")
 	public void enterVersion(String version) {
 		waitUtils.waitForVisibility(versionInput);
 		versionInput.clear();
 		versionInput.sendKeys(version);
-	}
+		}
 
-	@StepName("Enter Release Description: {0}")
+	@StepName("Enter Release Description: {0	}")
 	public void enterDescription(String description) {
 		waitUtils.waitForVisibility(descriptionTextarea);
 		descriptionTextarea.clear();
 		descriptionTextarea.sendKeys(description);
-	}
+		}
 
-	@StepName("Upload Exe File: {0}")
+	@StepName("Upload Exe File: {0	}")
 	public void uploadExeFile(String absoluteFilePath) {
 		fileInput.sendKeys(absoluteFilePath);
-	}
+		}
 
 	@StepName("Click Modal Upload Button")
 	public void clickModalUpload() {
 		waitUtils.waitForClickable(modalUploadButton);
 		modalUploadButton.click();
-	}
+		}
 
-	@StepName("Upload Offline Portal Release with Version: {0}, Description: {1}, File: {2}")
+	@StepName("Upload Offline Portal Release with Version: {0	}, Description: {1	}, File: {2	}")
 	public void uploadRelease(String version, String description, String absoluteFilePath) {
 		openUploadReleaseModal();
 		enterVersion(version);
 		if (description != null && !description.isEmpty()) {
 			enterDescription(description);
-		}
+			}
 		uploadExeFile(absoluteFilePath);
 		clickModalUpload();
-	}
+		}
 
-	@StepName("Upload Offline Portal Release with Toast Verification: Version={0}")
+	@StepName("Upload Offline Portal Release with Toast Verification: Version={0	}")
 	public ToastResponse uploadReleaseWithToast(String version, String description, String absoluteFilePath) {
 		uploadRelease(version, description, absoluteFilePath);
 		return toastUtils.captureToast();
-	}
+		}
 
 	@StepName("Close Upload Release Modal")
 	public void closeUploadModal() {
 		waitUtils.waitForClickable(modalCancelButton);
 		modalCancelButton.click();
 		waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
-	}
+		}
 
 	@StepName("Check if Upload Release Modal is Displayed")
 	public boolean isUploadModalDisplayed() {
 		try {
 			return uploadModalTitle.isDisplayed();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
 	@StepName("Open Release Notes for first row if available")
 	public boolean openFirstReleaseNotes() {
@@ -362,21 +365,21 @@ public class OfflinePortalRelease extends AbstractComponent {
 				clickUsingJS(btn);
 				waitUtils.waitForVisibility(releaseNotesModalTitle);
 				return true;
-			}
-		} catch (Exception e) {
+				}
+			} catch (Exception e) {
 			// Not present
-		}
+			}
 		return false;
-	}
+		}
 
 	@StepName("Check if Release Notes Modal is Displayed")
 	public boolean isReleaseNotesModalDisplayed() {
 		try {
 			return releaseNotesModalTitle.isDisplayed();
-		} catch (Exception e) {
+			} catch (Exception e) {
 			return false;
+			}
 		}
-	}
 
 	@StepName("Switch to EXE Releases Tab")
 	public void clickExeTab() {
@@ -384,18 +387,18 @@ public class OfflinePortalRelease extends AbstractComponent {
 			if (isApkTabPresent()) {
 				waitUtils.waitForClickable(exeTab);
 				exeTab.click();
-			}
-		} catch (Exception e) {
+				}
+			} catch (Exception e) {
 			try {
 				waitUtils.clickUsingJS(exeTab);
-			} catch (Exception ignored) {
+				} catch (Exception ignored) {
+				}
 			}
 		}
-	}
 
 	public void switchToExeTab() {
 		clickExeTab();
-	}
+		}
 
 	@StepName("Switch to APK Releases Tab")
 	public void clickApkTab() {
@@ -403,21 +406,43 @@ public class OfflinePortalRelease extends AbstractComponent {
 			if (isApkTabPresent()) {
 				waitUtils.waitForClickable(apkTab);
 				apkTab.click();
-			}
-		} catch (Exception e) {
+				}
+			} catch (Exception e) {
 			try {
 				waitUtils.clickUsingJS(apkTab);
-			} catch (Exception ignored) {
+				} catch (Exception ignored) {
+				}
 			}
 		}
-	}
 
 	public void switchToApkTab() {
 		clickApkTab();
-	}
+		}
 
 	@StepName("Verify APK Tab is Present")
 	public boolean isApkTabPresent() {
 		return !driver.findElements(By.xpath("//*[@id='release-tab-apk'] | //button[@role='tab' and contains(.,'APK')]")).isEmpty();
+		}
+	@StepName("Select Screen Casting Releases Tab")
+	public void selectScreenCastingTab() {
+		waitUtils.waitForClickable(screenCastingTab);
+		try {
+			screenCastingTab.click();
+		} catch (Exception e) {
+			clickUsingJS(screenCastingTab);
+		}
+	}
+
+	@StepName("Upload Screen Casting Release: {0}")
+	public ToastResponse uploadScreenCastingRelease(String version, String description, String filePath) {
+		selectScreenCastingTab();
+		openUploadReleaseModal();
+		enterVersion(version);
+		enterDescription(description);
+		uploadExeFile(filePath);
+		clickModalUpload();
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 }

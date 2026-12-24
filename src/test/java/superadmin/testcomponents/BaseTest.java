@@ -20,16 +20,22 @@ import clientportaladmin.pageobjects.CategoryMaster;
 import clientportaladmin.pageobjects.CertificateTemplates;
 import clientportaladmin.pageobjects.ClientLogin;
 import clientportaladmin.pageobjects.Certificates;
+import clientportaladmin.pageobjects.CertificateVerifyPage;
 import clientportaladmin.pageobjects.ContentHub;
 import clientportaladmin.pageobjects.ContractorMaster;
 import clientportaladmin.pageobjects.Curriculum;
 import clientportaladmin.pageobjects.DepartmentMaster;
 import clientportaladmin.pageobjects.DesignationMaster;
 import clientportaladmin.pageobjects.DivisionMaster;
+import clientportaladmin.pageobjects.DocumentsPage;
 import clientportaladmin.pageobjects.DuplicateConflicts;
+import clientportaladmin.pageobjects.ELearningPage;
 import clientportaladmin.pageobjects.Events;
+import clientportaladmin.pageobjects.MediaPage;
+import clientportaladmin.pageobjects.OrgAdminRbacPage;
 import clientportaladmin.pageobjects.Overview;
 import clientportaladmin.pageobjects.PlantMaster;
+import clientportaladmin.pageobjects.ProfilePrivacyPage;
 import clientportaladmin.pageobjects.RecoveryCenter;
 import clientportaladmin.pageobjects.ReportsAnalytics;
 import clientportaladmin.pageobjects.RoleAssignment;
@@ -38,6 +44,7 @@ import clientportaladmin.pageobjects.SetupMaster;
 import clientportaladmin.pageobjects.SupportTickets;
 import clientportaladmin.pageobjects.Synchronization;
 import clientportaladmin.pageobjects.Trainers;
+import clientportaladmin.pageobjects.TrainingRecordPage;
 import clientportaladmin.pageobjects.Users;
 import clientportaladmin.pageobjects.VRModules;
 import clientportalmanager.pageobjects.AssignEmployees;
@@ -58,13 +65,17 @@ import clientportaltrainer.pageobjects.TrainerMyEvents;
 import clientportaltrainer.pageobjects.TrainerOverview;
 import clientportaltrainer.pageobjects.TrainerSchedule;
 import clientportaltrainer.pageobjects.TrainerSettings;
+import superadmin.pageobjects.ApiRequests;
 import superadmin.pageobjects.Assessments;
 import superadmin.pageobjects.AuditLog;
 import superadmin.pageobjects.CurriculumCatalogue;
+import superadmin.pageobjects.DeveloperApiCreation;
 import superadmin.pageobjects.DeveloperDashboard;
 import superadmin.pageobjects.DeveloperOrganisations;
 import superadmin.pageobjects.DeveloperProfile;
 import superadmin.pageobjects.Developers;
+import superadmin.pageobjects.ElearningCourses;
+import superadmin.pageobjects.IntegrationHub;
 import superadmin.pageobjects.License;
 import superadmin.pageobjects.LoginPage;
 import superadmin.pageobjects.MDMDevices;
@@ -72,10 +83,14 @@ import superadmin.pageobjects.ModuleCatalogue;
 import superadmin.pageobjects.OfflinePortalRelease;
 import superadmin.pageobjects.OrgApplications;
 import superadmin.pageobjects.OrganizationPage;
+import superadmin.pageobjects.OrganizationRbac;
 import superadmin.pageobjects.OrganizationSync;
+import superadmin.pageobjects.ProductTemplates;
 import superadmin.pageobjects.QuestionBank;
 import superadmin.pageobjects.ReviewQueue;
+import superadmin.pageobjects.ServiceNotices;
 import superadmin.pageobjects.SubmissionTracker;
+import superadmin.pageobjects.SuperAdminRecoveryCenter;
 import superadmin.pageobjects.Support;
 import superadmin.pageobjects.SystemHealth;
 import superadmin.reports.ExtentReportNG;
@@ -117,12 +132,21 @@ public class BaseTest {
 	public superadmin.pageobjects.Settings superAdminSettings;
 	public superadmin.pageobjects.AdminNotifications adminNotifications;
 	public superadmin.pageobjects.RegisterOrganisationPage registerOrganisationPage;
+	public ApiRequests apiRequests;
+	public DeveloperApiCreation developerApiCreation;
+	public ElearningCourses elearningCourses;
+	public IntegrationHub integrationHub;
+	public ProductTemplates productTemplates;
+	public ServiceNotices serviceNotices;
+	public SuperAdminRecoveryCenter superAdminRecoveryCenter;
+	public OrganizationRbac organizationRbac;
 
 	public AreaMaster areaMaster;
 	public AssignCurriculums assignCurriculums;
 	public AssignModules assignModules;
 	public CategoryMaster categoryMaster;
 	public Certificates certificates;
+	public CertificateVerifyPage certificateVerifyPage;
 	public CertificateTemplates certificateTemplates;
 	public ClientLogin clientLogin;
 	public ContentHub contentHub;
@@ -131,11 +155,16 @@ public class BaseTest {
 	public DepartmentMaster departmentMaster;
 	public DesignationMaster designationMaster;
 	public DivisionMaster divisionMaster;
+	public DocumentsPage documentsPage;
 	public DuplicateConflicts duplicateConflicts;
+	public ELearningPage eLearningPage;
 	public Events events;
 	public clientportaladmin.pageobjects.MDMDevices clientMdmDevices;
+	public MediaPage mediaPage;
+	public OrgAdminRbacPage orgAdminRbacPage;
 	public Overview overview;
 	public PlantMaster plantMaster;
+	public ProfilePrivacyPage profilePrivacyPage;
 	public RecoveryCenter recoveryCenter;
 	public ReportsAnalytics reportsAnalytics;
 	public RoleAssignment roleAssignment;
@@ -144,6 +173,7 @@ public class BaseTest {
 	public SupportTickets supportTickets;
 	public Synchronization synchronization;
 	public Trainers trainers;
+	public TrainingRecordPage trainingRecordPage;
 	public Users users;
 	public VRModules vrModules;
 	
@@ -221,6 +251,14 @@ public class BaseTest {
 		superAdminSettings = new superadmin.pageobjects.Settings(driver);
 		adminNotifications = new superadmin.pageobjects.AdminNotifications(driver);
 		registerOrganisationPage = new superadmin.pageobjects.RegisterOrganisationPage(driver);
+		apiRequests = new ApiRequests(driver);
+		developerApiCreation = new DeveloperApiCreation(driver);
+		elearningCourses = new ElearningCourses(driver);
+		integrationHub = new IntegrationHub(driver);
+		productTemplates = new ProductTemplates(driver);
+		serviceNotices = new ServiceNotices(driver);
+		superAdminRecoveryCenter = new SuperAdminRecoveryCenter(driver);
+		organizationRbac = new OrganizationRbac(driver);
 	}
 
 	public void initializeClientAdminPageObjects() {
@@ -229,6 +267,7 @@ public class BaseTest {
 		assignModules = new AssignModules(driver);
 		categoryMaster = new CategoryMaster(driver);
 		certificates = new Certificates(driver);
+		certificateVerifyPage = new CertificateVerifyPage(driver);
 		certificateTemplates = new CertificateTemplates(driver);
 		clientLogin = new ClientLogin(driver);
 		clientMdmDevices = new clientportaladmin.pageobjects.MDMDevices(driver);
@@ -238,10 +277,15 @@ public class BaseTest {
 		departmentMaster = new DepartmentMaster(driver);
 		designationMaster = new DesignationMaster(driver);
 		divisionMaster = new DivisionMaster(driver);
+		documentsPage = new DocumentsPage(driver);
 		duplicateConflicts = new DuplicateConflicts(driver);
+		eLearningPage = new ELearningPage(driver);
 		events = new Events(driver);
+		mediaPage = new MediaPage(driver);
+		orgAdminRbacPage = new OrgAdminRbacPage(driver);
 		overview = new Overview(driver);
 		plantMaster = new PlantMaster(driver);
+		profilePrivacyPage = new ProfilePrivacyPage(driver);
 		recoveryCenter = new RecoveryCenter(driver);
 		reportsAnalytics = new ReportsAnalytics(driver);
 		roleAssignment = new RoleAssignment(driver);
@@ -250,6 +294,7 @@ public class BaseTest {
 		supportTickets = new SupportTickets(driver);
 		synchronization = new Synchronization(driver);
 		trainers = new Trainers(driver);
+		trainingRecordPage = new TrainingRecordPage(driver);
 		users = new Users(driver);
 		vrModules = new VRModules(driver);
 	}
@@ -288,27 +333,44 @@ public class BaseTest {
 		loginPage.dashboardName();
 	}
 
-	public void loginAsClientAdmin() {
-		if (!driver.getCurrentUrl().contains("/login")) {
-			driver.get(ConfigReader.getClientUrl());
+	protected void prepareClientPortalLogin() {
+		String clientUrl = ConfigReader.getClientUrl();
+		String currentUrl = driver.getCurrentUrl();
+		boolean onClientHost = false;
+		try {
+			String targetHost = java.net.URI.create(clientUrl).getHost();
+			String currentHost = currentUrl != null ? java.net.URI.create(currentUrl).getHost() : null;
+			onClientHost = targetHost != null && targetHost.equalsIgnoreCase(currentHost);
+		} catch (Exception ignored) {
 		}
+		if (!onClientHost) {
+			driver.get(clientUrl);
+		}
+		// Ensure prior role/admin tokens on Client Portal do not redirect /login back into an old session
+		try {
+			((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
+					"window.localStorage.clear(); window.sessionStorage.clear();");
+			driver.manage().deleteAllCookies();
+		} catch (Exception ignored) {
+		}
+		driver.get(clientUrl);
+	}
+
+	public void loginAsClientAdmin() {
+		prepareClientPortalLogin();
 		clientLogin.loginToClient(ConfigReader.getClientOrgCode(), ConfigReader.getClientUsername(), ConfigReader.getClientPassword());
 	}
 
 	public void loginAsClientManager() {
-		if (!driver.getCurrentUrl().contains("/login")) {
-			driver.get(ConfigReader.getClientUrl());
-		}
+		prepareClientPortalLogin();
 		clientLogin.loginToClient(ConfigReader.getClientOrgCode(), ConfigReader.getClientManagerUsername(), ConfigReader.getClientManagerPassword());
 		managerOverview.isManagerOverviewPageLoaded();
 	}
 
 	public void loginAsClientTrainer() {
-		if (!driver.getCurrentUrl().contains("/login")) {
-			driver.get(ConfigReader.getClientUrl());
-		}
+		prepareClientPortalLogin();
 		clientLogin.loginToClient(ConfigReader.getClientOrgCode(), ConfigReader.getClientTrainerUsername(), ConfigReader.getClientTrainerPassword());
-		trainerOverview.isTrainerOverviewPageLoaded();
+		if (!clientLogin.isDeviceRegistrationModalDisplayed()) { trainerOverview.isTrainerOverviewPageLoaded(); }
 	}
 
 	public void assertToast(ToastResponse toast, String expectedMessage, String expectedType) {
@@ -329,7 +391,8 @@ public class BaseTest {
 	@AfterClass(alwaysRun = true)
 	public void tearDownSuite() {
 		if (driver != null) {
-			WebDriverFactory.quitDriver();
+			WebDriverFactory.quitDriver(driver);
+			driver = null;
 		}
 		ExtentTestManager.unload();
 		extent.flush();

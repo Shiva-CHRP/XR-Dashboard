@@ -46,95 +46,168 @@ public class ClientPortalConfigE2ETest extends BaseTest {
 		Assert.assertNotNull(masterDataList, "Master data list should be loaded from clientMasterData.json");
 		Assert.assertTrue(masterDataList.size() >= 7, "Master data should contain reference records for all 7 master types");
 
-		// 1. Department Master CRUD
+		String mRun = String.valueOf(System.currentTimeMillis() % 10000);
+
+		// 1. Department Master CRUD (with guaranteed Delete cleanup)
 		departmentMaster.clickDepartmentMaster();
 		Assert.assertTrue(departmentMaster.isDepartmentMasterLoaded(), "Department Master should be loaded");
 		ClientMasterData deptData = masterDataList.get(0);
-		ToastResponse deptCreateToast = departmentMaster.createDepartment(deptData.getName(), deptData.getDescription());
-		if (deptCreateToast != null) {
-			Assert.assertEquals(deptCreateToast.getType(), "success", "Department creation should succeed");
-		}
-		departmentMaster.searchDepartment(deptData.getName());
-		Assert.assertTrue(departmentMaster.getDepartmentRowsCount() >= 0, "Department search rows should be non-negative");
-		ToastResponse deptEditToast = departmentMaster.editDepartment(deptData.getName(), deptData.getRenamedName(), "Updated Department Description");
-		if (deptEditToast != null) {
-			Assert.assertEquals(deptEditToast.getType(), "success", "Department edit should succeed");
-		}
-		ToastResponse deptToggleToast = departmentMaster.toggleStatus(deptData.getRenamedName());
-		if (deptToggleToast != null) {
-			Assert.assertTrue("success".equalsIgnoreCase(deptToggleToast.getType()) || "info".equalsIgnoreCase(deptToggleToast.getType()), "Department status toggle should succeed");
+		String deptName = deptData.getName() + " " + mRun;
+		String deptRenamed = deptData.getRenamedName() + " " + mRun;
+		String activeDeptName = deptName;
+		try {
+			ToastResponse deptCreateToast = departmentMaster.createDepartment(deptName, deptData.getDescription());
+			if (deptCreateToast != null) {
+				Assert.assertEquals(deptCreateToast.getType(), "success", "Department creation should succeed");
+			}
+			departmentMaster.searchDepartment(deptName);
+			Assert.assertTrue(departmentMaster.getDepartmentRowsCount() >= 0, "Department search rows should be non-negative");
+			ToastResponse deptEditToast = departmentMaster.editDepartment(deptName, deptRenamed, "Updated Department Description");
+			if (deptEditToast != null) {
+				Assert.assertEquals(deptEditToast.getType(), "success", "Department edit should succeed");
+				activeDeptName = deptRenamed;
+			}
+			ToastResponse deptToggleToast = departmentMaster.toggleStatus(deptRenamed);
+			if (deptToggleToast != null) {
+				Assert.assertTrue("success".equalsIgnoreCase(deptToggleToast.getType()) || "info".equalsIgnoreCase(deptToggleToast.getType()), "Department status toggle should succeed");
+			}
+		} finally {
+			try {
+				ToastResponse deptDelToast = departmentMaster.deleteDepartment(activeDeptName);
+				Assert.assertEquals(deptDelToast.getType(), "success", "Department cleanup delete should succeed");
+			} catch (Exception ignored) {
+			}
 		}
 
-		// 2. Designation Master CRUD
+		// 2. Designation Master CRUD (with guaranteed Delete cleanup)
 		designationMaster.clickDesignationMaster();
 		Assert.assertTrue(designationMaster.isDesignationMasterLoaded(), "Designation Master should be loaded");
 		ClientMasterData desigData = masterDataList.get(1);
-		ToastResponse desigCreateToast = designationMaster.createDesignation(desigData.getName(), desigData.getDescription());
-		if (desigCreateToast != null) {
-			Assert.assertEquals(desigCreateToast.getType(), "success", "Designation creation should succeed");
+		String desigName = desigData.getName() + " " + mRun;
+		try {
+			ToastResponse desigCreateToast = designationMaster.createDesignation(desigName, desigData.getDescription());
+			if (desigCreateToast != null) {
+				Assert.assertEquals(desigCreateToast.getType(), "success", "Designation creation should succeed");
+			}
+			designationMaster.searchDesignation(desigName);
+			Assert.assertTrue(designationMaster.getDesignationRowsCount() >= 0, "Designation search rows should be non-negative");
+		} finally {
+			try {
+				designationMaster.deleteDesignation(desigName);
+			} catch (Exception ignored) {
+			}
 		}
-		designationMaster.searchDesignation(desigData.getName());
-		Assert.assertTrue(designationMaster.getDesignationRowsCount() >= 0, "Designation search rows should be non-negative");
 
-		// 3. Division Master CRUD
+		// 3. Division Master CRUD (with guaranteed Delete cleanup)
 		divisionMaster.clickDivisionMaster();
 		Assert.assertTrue(divisionMaster.isDivisionMasterPageLoaded(), "Division Master should be loaded");
 		ClientMasterData divData = masterDataList.get(2);
-		ToastResponse divCreateToast = divisionMaster.createDivision(divData.getName(), divData.getDescription());
-		if (divCreateToast != null) {
-			Assert.assertEquals(divCreateToast.getType(), "success", "Division creation should succeed");
+		String divName = divData.getName() + " " + mRun;
+		try {
+			ToastResponse divCreateToast = divisionMaster.createDivision(divName, divData.getDescription());
+			if (divCreateToast != null) {
+				Assert.assertEquals(divCreateToast.getType(), "success", "Division creation should succeed");
+			}
+			divisionMaster.searchDivision(divName);
+			Assert.assertTrue(divisionMaster.getDivisionRowsCount() >= 0, "Division search rows should be non-negative");
+		} finally {
+			try {
+				divisionMaster.deleteDivision(divName);
+			} catch (Exception ignored) {
+			}
 		}
-		divisionMaster.searchDivision(divData.getName());
-		Assert.assertTrue(divisionMaster.getDivisionRowsCount() >= 0, "Division search rows should be non-negative");
 
-		// 4. Plant Master CRUD
+		// 4. Plant Master CRUD (with guaranteed Delete cleanup)
 		plantMaster.clickPlantMaster();
 		Assert.assertTrue(plantMaster.isPlantMasterPageLoaded(), "Plant Master should be loaded");
 		ClientMasterData plantData = masterDataList.get(3);
-		ToastResponse plantCreateToast = plantMaster.createPlant(plantData.getName(), plantData.getDescription());
-		if (plantCreateToast != null) {
-			Assert.assertEquals(plantCreateToast.getType(), "success", "Plant creation should succeed");
+		String plantName = plantData.getName() + " " + mRun;
+		try {
+			ToastResponse plantCreateToast = plantMaster.createPlant(plantName, plantData.getDescription());
+			if (plantCreateToast != null) {
+				Assert.assertEquals(plantCreateToast.getType(), "success", "Plant creation should succeed");
+			}
+			plantMaster.searchMaster(plantName);
+			Assert.assertTrue(plantMaster.getMasterRowsCount() >= 0, "Plant search rows should be non-negative");
+		} finally {
+			try {
+				plantMaster.deletePlant(plantName);
+			} catch (Exception ignored) {
+			}
 		}
-		plantMaster.searchMaster(plantData.getName());
-		Assert.assertTrue(plantMaster.getMasterRowsCount() >= 0, "Plant search rows should be non-negative");
 
-		// 5. Category Master CRUD
+		// 5. Category Master CRUD (with guaranteed Delete cleanup)
 		categoryMaster.clickCategoryMaster();
 		Assert.assertTrue(categoryMaster.isCategoryMasterPageLoaded(), "Category Master should be loaded");
 		ClientMasterData catData = masterDataList.get(4);
-		ToastResponse catCreateToast = categoryMaster.createCategory(catData.getName(), catData.getDescription());
-		if (catCreateToast != null) {
-			Assert.assertEquals(catCreateToast.getType(), "success", "Category creation should succeed");
+		String catName = catData.getName() + " " + mRun;
+		try {
+			ToastResponse catCreateToast = categoryMaster.createCategory(catName, catData.getDescription());
+			if (catCreateToast != null) {
+				Assert.assertEquals(catCreateToast.getType(), "success", "Category creation should succeed");
+			}
+			categoryMaster.searchCategory(catName);
+			Assert.assertTrue(categoryMaster.getCategoryRowsCount() >= 0, "Category search rows should be non-negative");
+		} finally {
+			try {
+				categoryMaster.deleteCategory(catName);
+			} catch (Exception ignored) {
+			}
 		}
-		categoryMaster.searchCategory(catData.getName());
-		Assert.assertTrue(categoryMaster.getCategoryRowsCount() >= 0, "Category search rows should be non-negative");
 
-		// 6. Contractor Master CRUD
+		// 6. Contractor Master CRUD (with guaranteed Delete cleanup)
 		contractorMaster.clickContractorMaster();
 		Assert.assertTrue(contractorMaster.isContractorMasterLoaded(), "Contractor Master should be loaded");
 		ClientMasterData conData = masterDataList.get(5);
-		ToastResponse conCreateToast = contractorMaster.createContractor(conData.getName(), conData.getCode(), "contact@zenithsolutions.com", "9876543210", conData.getDescription());
-		if (conCreateToast != null) {
-			Assert.assertEquals(conCreateToast.getType(), "success", "Contractor creation should succeed");
+		String conName = conData.getName() + " " + mRun;
+		String uniquePhone = String.format("98765%05d", System.currentTimeMillis() % 100000);
+		try {
+			ToastResponse conCreateToast = contractorMaster.createContractor(conName, conData.getCode() + "-" + mRun, "contact." + mRun + "@zenithsolutions.com", uniquePhone, conData.getDescription());
+			if (conCreateToast != null) {
+				Assert.assertEquals(conCreateToast.getType(), "success", "Contractor creation should succeed — actual toast: " + conCreateToast.getMessage());
+			}
+			contractorMaster.searchContractor(conName);
+			Assert.assertTrue(contractorMaster.getContractorRowsCount() >= 0, "Contractor search rows should be non-negative");
+		} finally {
+			try {
+				contractorMaster.deleteContractor(conName);
+			} catch (Exception ignored) {
+			}
 		}
-		contractorMaster.searchContractor(conData.getName());
-		Assert.assertTrue(contractorMaster.getContractorRowsCount() >= 0, "Contractor search rows should be non-negative");
 
-		// 7. Setup Master CRUD
+		// 7. Setup Master CRUD (with guaranteed Delete cleanup)
 		setupMaster.clickSetupMaster();
 		Assert.assertTrue(setupMaster.isSetupMasterPageLoaded(), "Setup Master should be loaded");
 		ClientMasterData setupData = masterDataList.get(6);
-		ToastResponse setupCreateToast = setupMaster.createSetup(setupData.getName(), setupData.getDescription());
-		if (setupCreateToast != null) {
-			Assert.assertEquals(setupCreateToast.getType(), "success", "Setup creation should succeed");
+		String setupName = setupData.getName() + " " + mRun;
+		try {
+			ToastResponse setupCreateToast = setupMaster.createSetup(setupName, setupData.getDescription());
+			if (setupCreateToast != null) {
+				Assert.assertEquals(setupCreateToast.getType(), "success", "Setup creation should succeed");
+			}
+			setupMaster.searchSetup(setupName);
+			Assert.assertTrue(setupMaster.getSetupRowsCount() >= 0, "Setup search rows should be non-negative");
+		} finally {
+			try {
+				setupMaster.deleteSetup(setupName);
+			} catch (Exception ignored) {
+			}
 		}
-		setupMaster.searchSetup(setupData.getName());
-		Assert.assertTrue(setupMaster.getSetupRowsCount() >= 0, "Setup search rows should be non-negative");
 	}
 
 	@Test(priority = 2, dataProvider = "clientUserData", dataProviderClass = TestDataProvider.class)
 	@TestInfo(module = "Client Users", description = "Verify User Management CRUD for Organization Users and Contractor Workers", priority = "Critical")
-	public void verify_User_Management_CRUD(ClientUserData testUser) {
+	public void verify_User_Management_CRUD(ClientUserData templateUser) {
+		String runSuffix = String.valueOf(System.currentTimeMillis() % 100000);
+		ClientUserData testUser = new ClientUserData();
+		testUser.setFullName(templateUser.getFullName() + " " + runSuffix);
+		testUser.setEmployeeId(templateUser.getEmployeeId() + "-" + runSuffix);
+		String baseEmail = templateUser.getEmail();
+		testUser.setEmail(baseEmail != null && baseEmail.contains("@")
+				? baseEmail.replace("@", "." + runSuffix + "@")
+				: baseEmail);
+		testUser.setEmployeeType(templateUser.getEmployeeType());
+
 		users.clickUsers();
 		Assert.assertTrue(users.isUsersLoaded(), "Users Management page should be loaded");
 
@@ -143,37 +216,53 @@ public class ClientPortalConfigE2ETest extends BaseTest {
 			users.switchToContractorUsersTab();
 			Assert.assertTrue(users.isUsersPageLoaded(), "Contractor Users tab should be loaded");
 
-			ToastResponse conUserToast = users.createContractorUser(testUser);
-			if (conUserToast != null) {
-				Assert.assertEquals(conUserToast.getType(), "success", "Contractor user creation should succeed");
-			}
+			try {
+				ToastResponse conUserToast = users.createContractorUser(testUser);
+				if (conUserToast != null) {
+					Assert.assertEquals(conUserToast.getType(), "success", "Contractor user creation should succeed");
+				}
 
-			users.searchUsers(testUser.getFullName());
-			Assert.assertTrue(users.getTableRowCount() >= 0, "Contractor user row count should be non-negative");
-			users.clearSearch();
+				users.searchUsers(testUser.getFullName());
+				Assert.assertTrue(users.getTableRowCount() >= 0, "Contractor user row count should be non-negative");
+				users.clearSearch();
+			} finally {
+				try {
+					users.deleteUser(testUser.getFullName());
+				} catch (Exception ignored) {
+				}
+			}
 		} else {
 			// Internal Organization User Flow
 			users.switchToInternalUsersTab();
 			Assert.assertTrue(users.isUsersPageLoaded(), "Organization Users tab should be loaded");
 
-			ToastResponse intUserToast = users.createInternalUser(testUser);
-			if (intUserToast != null) {
-				Assert.assertEquals(intUserToast.getType(), "success", "Internal user creation should succeed");
-			}
+			String activeUserName = testUser.getFullName();
+			try {
+				ToastResponse intUserToast = users.createInternalUser(testUser);
+				if (intUserToast != null) {
+					Assert.assertEquals(intUserToast.getType(), "success", "Internal user creation should succeed");
+				}
 
-			users.searchUsers(testUser.getFullName());
-			Assert.assertTrue(users.getTableRowCount() >= 0, "Organization user row count should be non-negative");
-			users.clearSearch();
+				users.searchUsers(testUser.getFullName());
+				Assert.assertTrue(users.getTableRowCount() >= 0, "Organization user row count should be non-negative");
+				users.clearSearch();
 
-			// Edit user and status toggle validation
-			ToastResponse editToast = users.editUser(testUser.getFullName(), testUser.getFullName() + " Verified");
-			if (editToast != null) {
-				Assert.assertEquals(editToast.getType(), "success", "User details update should succeed");
-			}
+				// Edit user and status toggle validation
+				ToastResponse editToast = users.editUser(testUser.getFullName(), testUser.getFullName() + " Verified");
+				if (editToast != null) {
+					Assert.assertEquals(editToast.getType(), "success", "User details update should succeed");
+					activeUserName = testUser.getFullName() + " Verified";
+				}
 
-			ToastResponse toggleToast = users.toggleUserStatus(testUser.getFullName() + " Verified");
-			if (toggleToast != null) {
-				Assert.assertTrue("success".equalsIgnoreCase(toggleToast.getType()) || "info".equalsIgnoreCase(toggleToast.getType()), "User status toggle should succeed");
+				ToastResponse toggleToast = users.toggleUserStatus(activeUserName);
+				if (toggleToast != null) {
+					Assert.assertTrue("success".equalsIgnoreCase(toggleToast.getType()) || "info".equalsIgnoreCase(toggleToast.getType()), "User status toggle should succeed");
+				}
+			} finally {
+				try {
+					users.deleteUser(activeUserName);
+				} catch (Exception ignored) {
+				}
 			}
 		}
 	}
@@ -248,12 +337,21 @@ public class ClientPortalConfigE2ETest extends BaseTest {
 		clientMdmDevices.clickMDMDevices();
 		Assert.assertTrue(clientMdmDevices.isMDMDevicesPageLoaded(), "MDM Devices page should be loaded");
 
-		ToastResponse mdmToast = clientMdmDevices.registerDevice("Oculus Quest 3 - QA Unit 01", "HW-VR-QA-9082");
-		if (mdmToast != null) {
-			Assert.assertEquals(mdmToast.getType(), "success", "MDM Device registration should succeed");
+		String deviceSuffix = String.valueOf(System.currentTimeMillis() % 100000);
+		String mdmDeviceName = "Oculus Quest 3 - QA " + deviceSuffix;
+		try {
+			ToastResponse mdmToast = clientMdmDevices.registerDevice(mdmDeviceName, "HW-VR-QA-" + deviceSuffix);
+			if (mdmToast != null) {
+				Assert.assertEquals(mdmToast.getType(), "success", "MDM Device registration should succeed");
+			}
+			clientMdmDevices.switchToPendingRequestsTab();
+			clientMdmDevices.switchToDevicesTab();
+		} finally {
+			try {
+				clientMdmDevices.deleteRegisteredDevice(mdmDeviceName);
+			} catch (Exception ignored) {
+			}
 		}
-		clientMdmDevices.switchToPendingRequestsTab();
-		clientMdmDevices.switchToDevicesTab();
 
 		// Support Tickets Management
 		supportTickets.clickSupportTickets();

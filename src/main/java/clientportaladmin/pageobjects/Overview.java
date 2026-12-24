@@ -32,10 +32,15 @@ public class Overview extends AbstractComponent {
 
 	@StepName("Verify Overview Page is Loaded")
 	public boolean isOverviewLoaded() {
-		return waitUtils.waitForUrlContains("dashboard", 2)
-				|| waitUtils.waitForUrlContains("overview", 2)
-				|| (!driver.findElements(By.xpath("//aside//button[.//span[normalize-space()='Overview'] or .//span[normalize-space()='Dashboard']]")).isEmpty()
-						&& !driver.findElements(By.xpath("//h1[contains(.,'Overview') or contains(.,'Dashboard')]")).isEmpty());
+		try {
+			return waitUtils.waitUntil(d -> {
+				String url = d.getCurrentUrl();
+				return url != null && !url.contains("/login")
+						&& !d.findElements(By.xpath("//aside//button[.//span[normalize-space()='Overview'] or .//span[normalize-space()='Dashboard']]")).isEmpty();
+			}, 5);
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@StepName("Verify Overview Page is Loaded")

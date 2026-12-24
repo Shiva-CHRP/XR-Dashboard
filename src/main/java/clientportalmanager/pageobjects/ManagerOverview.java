@@ -43,9 +43,15 @@ public class ManagerOverview extends AbstractComponent {
 
 	@StepName("Verify Manager Overview Page is Loaded")
 	public boolean isManagerOverviewPageLoaded() {
-		return waitUtils.waitForUrlContains("dashboard", 3)
-				|| waitUtils.waitForUrlContains("overview", 3)
-				|| !driver.findElements(By.xpath("//aside//button[.//span[normalize-space()='Overview'] or .//span[normalize-space()='Dashboard']]")).isEmpty();
+		try {
+			return waitUtils.waitUntil(d -> {
+				String url = d.getCurrentUrl();
+				return url != null && !url.contains("/login")
+						&& !d.findElements(By.xpath("//aside//button[.//span[normalize-space()='Overview'] or .//span[normalize-space()='Dashboard']]")).isEmpty();
+			}, 5);
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@StepName("Click View Events Button")

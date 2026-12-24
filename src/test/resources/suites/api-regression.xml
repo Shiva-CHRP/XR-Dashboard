@@ -6,7 +6,7 @@
         <listener class-name="superadmin.listener.Listener"/>
     </listeners>
 
-    <test name="API Regression Tests" preserve-order="true">
+    <test name="API Regression Tests" preserve-order="true" group-by-instances="true">
         <groups>
             <run>
                 <include name="Regression"/>
@@ -19,6 +19,7 @@
             <package name="api.user"/>
             <package name="api.license"/>
             <package name="api.client"/>
+            <package name="api.learning"/>
             <package name="api.notification"/>
             <package name="api.offline"/>
         </packages>

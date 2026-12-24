@@ -4,7 +4,7 @@
     <listeners>
         <listener class-name="superadmin.listener.Listener"/>
     </listeners>
-    <test name="Client Service API" preserve-order="true">
+    <test name="Client Service API" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="api.client.ClientServiceApiTest"/>
         </classes>

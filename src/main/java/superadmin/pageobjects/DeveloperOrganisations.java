@@ -13,6 +13,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 
 import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
+import superadmin.utils.ToastResponse;
 
 /**
  * DeveloperOrganisations Page Object
@@ -135,13 +136,13 @@ public class DeveloperOrganisations extends AbstractComponent {
 	@FindBy(xpath = "//input[@placeholder='e.g. Fire Safety VR' or contains(@placeholder,'Safety') or contains(@placeholder,'module') or @name='moduleName']")
 	private WebElement uploadModuleNameInput;
 
-	@FindBy(xpath = "//div[./label[contains(text(),'Module Type')]]//select | //select[@name='moduleType' or .//option[contains(text(),'Safety Training') or contains(text(),'Select module type')]]")
+	@FindBy(xpath = "//*[@id='organisations-upload-module-type'] | //div[./label[contains(text(),'Module Type')]]//button[@aria-haspopup='listbox'] | //div[./label[contains(text(),'Module Type')]]//select | //select[@name='moduleType']")
 	private WebElement uploadModuleTypeSelect;
 
-	@FindBy(xpath = "//div[./label[contains(text(),'Simulation Type')]]//select | //select[@name='simulationType' or .//option[contains(text(),'Guided/Unguided') or contains(text(),'Select simulation type')]]")
+	@FindBy(xpath = "//*[@id='organisations-upload-simulation-type'] | //div[./label[contains(text(),'Simulation Type')]]//button[@aria-haspopup='listbox'] | //div[./label[contains(text(),'Simulation Type')]]//select | //select[@name='simulationType']")
 	private WebElement uploadSimulationTypeSelect;
 
-	@FindBy(xpath = "//div[./label[contains(text(),'Setup')]]//select | //select[@name='setup' or .//option[contains(text(),'Select setup')]]")
+	@FindBy(xpath = "//*[@id='organisations-upload-setup-optional'] | //div[./label[contains(text(),'Setup')]]//button[@aria-haspopup='listbox'] | //div[./label[contains(text(),'Setup')]]//select | //select[@name='setup']")
 	private WebElement uploadSetupSelect;
 
 	@FindBy(xpath = "//input[@name='version' or @placeholder='1.0.0']")
@@ -162,7 +163,7 @@ public class DeveloperOrganisations extends AbstractComponent {
 	@FindBy(xpath = "//button[normalize-space()='Cancel' and not(ancestor::div[contains(@role,'dialog')]) and not(ancestor::div[contains(@class,'fixed')])]")
 	private WebElement uploadCancelWizardButton;
 
-	@FindBy(xpath = "//div[./label[contains(text(),'File Type')]]//select | //select[.//option[contains(text(),'APK') or @value='apk']]")
+	@FindBy(xpath = "//*[@id='organisations-upload-file-type'] | //div[./label[contains(text(),'File Type')]]//button[@aria-haspopup='listbox'] | //div[./label[contains(text(),'File Type')]]//select | //select[.//option[contains(text(),'APK') or @value='apk']]")
 	private WebElement uploadFileTypeSelect;
 
 	@FindBy(xpath = "//input[@type='file']")
@@ -509,24 +510,16 @@ public class DeveloperOrganisations extends AbstractComponent {
 
 		if (type != null && !type.isEmpty()) {
 			try {
-				selectByVisibleText(uploadModuleTypeSelect, type);
-			} catch (Exception e) {
-				try {
-					selectByValue(uploadModuleTypeSelect, type);
-				} catch (Exception ignored) {}
-			}
+				selectDropdownOption(uploadModuleTypeSelect, type);
+			} catch (Exception ignored) {}
 		}
 		if (simType != null && !simType.isEmpty()) {
 			try {
-				selectByVisibleText(uploadSimulationTypeSelect, simType);
-			} catch (Exception e) {
-				try {
-					selectByValue(uploadSimulationTypeSelect, simType);
-				} catch (Exception ignored) {}
-			}
+				selectDropdownOption(uploadSimulationTypeSelect, simType);
+			} catch (Exception ignored) {}
 		}
 		if (setup != null && !setup.isEmpty()) {
-			try { selectByVisibleText(uploadSetupSelect, setup); } catch (Exception ignored) {}
+			try { selectDropdownOption(uploadSetupSelect, setup); } catch (Exception ignored) {}
 		}
 		if (version != null && !version.isEmpty() && uploadVersionInput.isEnabled()) {
 			try {
@@ -614,18 +607,10 @@ public class DeveloperOrganisations extends AbstractComponent {
 
 	@StepName("Select File Type in Build Upload Step: {0}")
 	public void selectFileType(String fileType) {
-		waitUtils.waitForVisibility(uploadFileTypeSelect);
 		try {
-			selectByVisibleText(uploadFileTypeSelect, fileType);
+			selectDropdownOption(uploadFileTypeSelect, fileType.toUpperCase());
 		} catch (Exception e) {
-			try {
-				selectByValue(uploadFileTypeSelect, fileType.toLowerCase());
-			} catch (Exception ex) {
-				// Try locating option containing the text
-				By optionLocator = By.xpath(".//option[contains(translate(text(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + fileType.toLowerCase() + "')]");
-				WebElement opt = uploadFileTypeSelect.findElement(optionLocator);
-				opt.click();
-			}
+			selectDropdownOption(uploadFileTypeSelect, fileType);
 		}
 	}
 
@@ -751,6 +736,73 @@ public class DeveloperOrganisations extends AbstractComponent {
 	@StepName("Submit Module on final review step (Backward Compatible)")
 	public void submitModule() {
 		submitForReview();
+	}
+
+	@StepName("Edit Internal Label for Developer Module: {0}")
+	public void openEditInternalLabelModal(String moduleName) {
+		By btnBy = By.xpath("//li[.//p[contains(text(),'" + moduleName + "')]]//button[@title='Edit internal label' or @aria-label='Edit internal label']");
+		WebElement btn = waitUtils.waitForVisibility(btnBy);
+		waitUtils.waitForClickable(btn);
+		btn.click();
+	}
+
+	@StepName("Open Module Edit Request Modal for: {0}")
+	public void openModuleEditModal(String moduleName) {
+		By btnBy = By.xpath("//li[.//p[contains(text(),'" + moduleName + "')]]//button[@title='Edit module' or @aria-label='Edit module' or contains(normalize-space(),'Edit')]");
+		WebElement btn = waitUtils.waitForVisibility(btnBy);
+		waitUtils.waitForClickable(btn);
+		btn.click();
+	}
+
+	@StepName("Open Module Delete Request Modal for: {0}")
+	public void openModuleDeleteModal(String moduleName) {
+		By btnBy = By.xpath("//li[.//p[contains(text(),'" + moduleName + "')]]//button[@title='Delete module' or @aria-label='Delete module' or contains(normalize-space(),'Delete')]");
+		WebElement btn = waitUtils.waitForVisibility(btnBy);
+		waitUtils.waitForClickable(btn);
+		btn.click();
+	}
+
+	@StepName("Save Internal Label for Developer Module: {0} -> {1}")
+	public ToastResponse saveInternalLabel(String moduleName, String labelText) {
+		openEditInternalLabelModal(moduleName);
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		WebElement input = waitUtils.waitForVisibility(By.xpath("(//div[@role='dialog']//input[@type='text' or not(@type)])[1]"));
+		clearAndType(input, labelText);
+		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or normalize-space()='Save']")));
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Submit Module Edit Request for: {0}")
+	public ToastResponse submitModuleEditRequest(String moduleName, String updatedDescription, String reason) {
+		openModuleEditModal(moduleName);
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		List<WebElement> areas = driver.findElements(By.xpath("//div[@role='dialog']//textarea"));
+		if (!areas.isEmpty() && updatedDescription != null) {
+			clearAndType(areas.get(0), updatedDescription);
+		}
+		if (areas.size() >= 2 && reason != null) {
+			clearAndType(areas.get(1), reason);
+		}
+		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Submit') or normalize-space()='Save']")));
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Submit Module Delete Request for: {0}")
+	public ToastResponse submitModuleDeleteRequest(String moduleName, String reason) {
+		openModuleDeleteModal(moduleName);
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		List<WebElement> areas = driver.findElements(By.xpath("//div[@role='dialog']//textarea"));
+		if (!areas.isEmpty() && reason != null) {
+			clearAndType(areas.get(0), reason);
+		}
+		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Delete') or contains(normalize-space(),'Submit')]")));
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 
 	// =========================================================================

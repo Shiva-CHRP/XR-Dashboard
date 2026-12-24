@@ -1,5 +1,8 @@
 package clientportaladmin.pageobjects;
 
+import java.util.List;
+
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
@@ -7,6 +10,7 @@ import org.openqa.selenium.support.PageFactory;
 
 import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
+import superadmin.utils.ToastResponse;
 
 public class AssignCurriculums extends AbstractComponent {
 
@@ -66,5 +70,20 @@ public class AssignCurriculums extends AbstractComponent {
 	@StepName("Search Managers")
 	public void searchManagers(String query) {
 		searchTrainers(query);
+	}
+
+	@StepName("Toggle First Curriculum Assignment Checkbox and Save")
+	public ToastResponse toggleFirstCurriculumAndSave() {
+		List<WebElement> checks = driver.findElements(By.xpath("//main//input[@type='checkbox'] | //main//*[@role='checkbox']"));
+		if (!checks.isEmpty()) {
+			clickUsingJS(checks.get(0));
+		}
+		List<WebElement> saveBtns = driver.findElements(By.xpath("//main//button[contains(normalize-space(),'Assign') or normalize-space()='Save']"));
+		if (!saveBtns.isEmpty()) {
+			clickUsingJS(saveBtns.get(0));
+		}
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 }

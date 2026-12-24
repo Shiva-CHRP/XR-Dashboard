@@ -68,10 +68,10 @@ public class SubmissionTracker extends AbstractComponent {
 	@FindBy(xpath = "//input[@placeholder='Search by module or organisation…' or contains(@placeholder,'Search by module')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Status')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'Status') or contains(.,'All Status')] | //select[.//option[contains(text(),'All Status')]]")
 	private WebElement statusSelect;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Orgs')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Orgs') or contains(.,'All Organisations') or contains(.,'Organisation')] | //select[.//option[contains(text(),'All Orgs')]]")
 	private WebElement organisationSelect;
 
 	@FindBy(xpath = "//button[contains(.,'Clear Filters') or contains(.,'Clear all')]")
@@ -200,8 +200,7 @@ public class SubmissionTracker extends AbstractComponent {
 
 	@StepName("Filter by status dropdown: {0}")
 	public void filterByStatusDropdown(String status) {
-		waitUtils.waitForVisibility(statusSelect);
-		selectByVisibleText(statusSelect, status);
+		selectDropdownOption(statusSelect, status);
 		waitForTableToLoad();
 	}
 
@@ -212,8 +211,7 @@ public class SubmissionTracker extends AbstractComponent {
 
 	@StepName("Filter by organisation dropdown: {0}")
 	public void filterByOrganisationDropdown(String orgName) {
-		waitUtils.waitForVisibility(organisationSelect);
-		selectByVisibleText(organisationSelect, orgName);
+		selectDropdownOption(organisationSelect, orgName);
 		waitForTableToLoad();
 	}
 

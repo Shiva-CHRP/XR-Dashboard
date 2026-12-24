@@ -28,8 +28,19 @@ public class TrainerSchedule extends AbstractComponent {
 
 	@StepName("Click Schedule from Sidebar")
 	public void clickSchedule() {
-		waitUtils.waitForClickable(scheduleNavButton);
-		scheduleNavButton.click();
+		java.util.List<WebElement> navBtns = driver.findElements(org.openqa.selenium.By.xpath("//aside//button[.//span[normalize-space()='Schedule']]"));
+		if (!navBtns.isEmpty()) {
+			waitUtils.waitForClickable(navBtns.get(0));
+			navBtns.get(0).click();
+			return;
+		}
+		try {
+			java.net.URI uri = java.net.URI.create(driver.getCurrentUrl());
+			driver.get(uri.getScheme() + "://" + uri.getAuthority() + "/trainer/schedule");
+		} catch (Exception e) {
+			waitUtils.waitForClickable(scheduleNavButton);
+			scheduleNavButton.click();
+		}
 	}
 
 	@StepName("Verify Schedule Page is Loaded")

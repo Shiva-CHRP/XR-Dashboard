@@ -12,6 +12,10 @@ import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
 import superadmin.utils.ToastResponse;
 
+/**
+ * @deprecated Assign Employees was removed from the Manager sidebar navigation in Stage 3; route remains guarded for compatibility.
+ */
+@Deprecated
 public class AssignEmployees extends AbstractComponent {
 
 	public AssignEmployees(WebDriver driver) {

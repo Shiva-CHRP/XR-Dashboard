@@ -6,13 +6,14 @@
         <listener class-name="superadmin.listener.Listener"/>
     </listeners>
 
-    <test name="ClientPortal Operations E2E Tests" preserve-order="true">
+    <test name="ClientPortal Operations E2E Tests" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="e2e.tests.ClientPortalConfigE2ETest"/>
             <class name="e2e.tests.ManagerTrainerWorkflowE2ETest"/>
             <class name="clientportaladmin.tests.ClientUserManagementTest"/>
             <class name="clientportaladmin.tests.ClientCurriculumAndContentTest"/>
             <class name="clientportaladmin.tests.ClientReportsAndSyncTest"/>
+            <class name="clientportaladmin.tests.PublicCertificateVerifyTest"/>
         </classes>
     </test>
 

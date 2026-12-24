@@ -17,10 +17,10 @@ public class ManagerTrainers extends AbstractComponent {
 		PageFactory.initElements(driver, this);
 	}
 
-	@FindBy(xpath = "//button[.//span[normalize-space()='Trainers']]")
+	@FindBy(xpath = "//button[.//span[normalize-space()='Trainer Performance' or normalize-space()='Trainers']]")
 	private WebElement trainersNavButton;
 
-	@FindBy(xpath = "//h1[contains(.,'Trainers')] | //header//h1")
+	@FindBy(xpath = "//h1[contains(.,'Performance') or contains(.,'Trainers')] | //header//h1")
 	private WebElement pageHeaderTitle;
 
 	@FindBy(xpath = "//input[contains(@placeholder,'Search') or contains(@placeholder,'search')]")
@@ -32,16 +32,16 @@ public class ManagerTrainers extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(normalize-space(),'Export')]")
 	private WebElement exportButton;
 
-	@StepName("Click Trainers from Sidebar")
+	@StepName("Click Trainers / Trainer Performance from Sidebar")
 	public void clickTrainers() {
-		waitUtils.waitForClickable(trainersNavButton);
-		trainersNavButton.click();
+		navigateToClientRoute(trainersNavButton, "trainer-performance");
 	}
 
-	@StepName("Verify Trainers Page is Loaded")
+	@StepName("Verify Trainers / Trainer Performance Page is Loaded")
 	public boolean isTrainersPageLoaded() {
-		waitUtils.waitForVisibility(pageHeaderTitle);
-		return pageHeaderTitle.isDisplayed();
+		return waitUtils.waitForUrlContains("trainer-performance", 3)
+				|| waitUtils.waitForUrlContains("trainers", 2)
+				|| (pageHeaderTitle != null && pageHeaderTitle.isDisplayed());
 	}
 
 	@StepName("Search Trainers")

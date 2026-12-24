@@ -28,4 +28,10 @@ public class NotificationServiceApiTest extends ApiBaseTest {
         response.then()
                 .statusCode(anyOf(equalTo(200), equalTo(401), equalTo(404)));
     }
+
+    @Test(priority = 3, groups = {"API", "Regression", "Notification", "ServiceNotices"}, description = "Verify service notices and notice templates endpoints")
+    public void testServiceNoticesEndpoints() {
+        notificationClient.getServiceNotices().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+        notificationClient.getServiceNoticeTemplates().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+    }
 }

@@ -1,13 +1,13 @@
 package superadmin.reports;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ModuleDashboard {
-	private static final Map<String, Integer> passedMap = new HashMap<>();
-    private static final Map<String, Integer> failedMap = new HashMap<>();
+	private static final Map<String, Integer> passedMap = new ConcurrentHashMap<>();
+    private static final Map<String, Integer> failedMap = new ConcurrentHashMap<>();
 
     public static void markPassed(String module) {
         passedMap.put(module, passedMap.getOrDefault(module, 0) + 1);

@@ -23,7 +23,13 @@ public class Trainers extends AbstractComponent {
 	@FindBy(xpath = "//h1[normalize-space()='Trainers'] | //header//h1[contains(.,'Trainer')]")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//input[contains(@placeholder,'Search trainers') or contains(@placeholder,'Search')]")
+	@FindBy(xpath = "//button[normalize-space()='Trainers']")
+	private WebElement rosterTab;
+
+	@FindBy(xpath = "//button[normalize-space()='Performance']")
+	private WebElement performanceTab;
+
+	@FindBy(xpath = "//input[contains(@placeholder,'Search trainers') or contains(@placeholder,'Search by name') or contains(@placeholder,'Search')]")
 	private WebElement searchInput;
 
 	@FindBy(xpath = "//button[contains(normalize-space(),'Export')]")
@@ -73,6 +79,18 @@ public class Trainers extends AbstractComponent {
 	public boolean isTrainerDetailsModalDisplayed() {
 		waitUtils.waitForVisibility(trainerDetailsModalTitle);
 		return trainerDetailsModalTitle.isDisplayed();
+	}
+
+	@StepName("Switch to Trainers Roster Tab")
+	public void clickRosterTab() {
+		waitUtils.waitForClickable(rosterTab);
+		rosterTab.click();
+	}
+
+	@StepName("Switch to Trainer Performance Tab")
+	public void clickPerformanceTab() {
+		waitUtils.waitForClickable(performanceTab);
+		performanceTab.click();
 	}
 
 	@StepName("Close Trainer Details Modal")

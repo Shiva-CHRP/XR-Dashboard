@@ -59,4 +59,39 @@ public class UserApiClient {
             .when()
                 .post(ApiEndpoints.USERS_AVATAR);
     }
+
+    public Response getIntegrationsOverview() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.SA_INTEGRATIONS_OVERVIEW);
+    }
+
+    public Response getDataRetentionPolicy() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.SA_DATA_RETENTION);
+    }
+
+    public Response getProductTemplates() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.SA_PRODUCT_TEMPLATES);
+    }
+
+    public Response getMyPrivacySettings() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.USERS_ME_PRIVACY);
+    }
+
+    public Response getDeviceAuditLogs() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.DEVICES_AUDIT_LOGS);
+    }
 }

@@ -9,6 +9,7 @@ public enum ServicePort {
     USER(5002, "user-service", "User, Developer & Organization Management"),
     LICENSE(5003, "license-service", "Licensing, Tokens & Encryption"),
     CLIENT(5004, "client-service", "Client Portal, Masters & Offline Results"),
+    LEARNING(5005, "learning-service", "eLearning SCORM, cmi5 & xAPI LRS Service"),
     NOTIFICATION(5006, "notification-service", "Email & Push Notification Service"),
     CLOUDSYNC(5007, "cloudsync-service", "Cloud Data Sync Service"),
     OFFLINE(5008, "offline-service", "Offline Simulation & Device Gate Service");

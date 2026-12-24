@@ -6,28 +6,32 @@
         <listener class-name="superadmin.listener.Listener"/>
     </listeners>
 
-    <test name="SuperAdmin Core Smoke &amp; Role Switch" preserve-order="true">
+    <test name="SuperAdmin Core Smoke &amp; Role Switch" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="superadmin.tests.SmokeTest"/>
             <class name="superadmin.tests.RoleSwitchTest"/>
         </classes>
     </test>
 
-    <test name="SuperAdmin Post-Deployment Sanity" preserve-order="true">
+    <test name="SuperAdmin Post-Deployment Sanity" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="superadmin.tests.DeploymentSanityTest"/>
         </classes>
     </test>
 
-    <test name="SuperAdmin Lifecycle E2E Tests" preserve-order="true">
+    <test name="SuperAdmin Lifecycle E2E Tests" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="superadmin.tests.OrganizationTest"/>
             <class name="superadmin.tests.CatalogueAndGovernanceTest"/>
+            <class name="superadmin.tests.SuperAdminGovernanceExpansionTest"/>
+            <class name="superadmin.tests.SuperAdminCrudCoverageTest"/>
+            <class name="superadmin.tests.SuperAdminRowActionsAndDuplicatesTest"/>
             <class name="superadmin.tests.DeveloperPortalTest"/>
+            <class name="superadmin.tests.DeveloperApiCreationWorkflowTest"/>
         </classes>
     </test>
 
-    <test name="SuperAdmin Security &amp; Edge Cases" preserve-order="true">
+    <test name="SuperAdmin Security &amp; Edge Cases" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="superadmin.tests.SuperAdminAuthNegativeTest"/>
             <class name="superadmin.tests.SuperAdminFormValidationEdgeTest"/>
@@ -35,7 +39,7 @@
         </classes>
     </test>
 
-    <test name="ClientPortal Multi-Role Smoke" preserve-order="true">
+    <test name="ClientPortal Multi-Role Smoke" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="clientportaladmin.tests.ClientSmokeTest"/>
             <class name="clientportalmanager.tests.ManagerSmokeTest"/>
@@ -43,21 +47,25 @@
         </classes>
     </test>
 
-    <test name="ClientPortal Post-Deployment Sanity" preserve-order="true">
+    <test name="ClientPortal Post-Deployment Sanity" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="clientportaladmin.tests.ClientDeploymentSanityTest"/>
         </classes>
     </test>
 
-    <test name="ClientPortal Operations E2E Tests" preserve-order="true">
+    <test name="ClientPortal Operations E2E Tests" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="clientportaladmin.tests.ClientUserManagementTest"/>
             <class name="clientportaladmin.tests.ClientCurriculumAndContentTest"/>
             <class name="clientportaladmin.tests.ClientReportsAndSyncTest"/>
+            <class name="clientportaladmin.tests.ClientPortalModulesTest"/>
+            <class name="clientportaladmin.tests.ClientPortalCrudCoverageTest"/>
+            <class name="clientportaladmin.tests.ClientPortalRowActionsAndDuplicatesTest"/>
+            <class name="clientportaladmin.tests.PublicCertificateVerifyTest"/>
         </classes>
     </test>
 
-    <test name="ClientPortal Security &amp; Operational Edge Cases" preserve-order="true">
+    <test name="ClientPortal Security &amp; Operational Edge Cases" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="clientportaladmin.tests.ClientAuthNegativeTest"/>
             <class name="clientportaladmin.tests.ClientFormValidationEdgeTest"/>
@@ -66,7 +74,7 @@
         </classes>
     </test>
 
-    <test name="End-to-End Multi-Portal Workflows &amp; Security" preserve-order="true">
+    <test name="End-to-End Multi-Portal Workflows &amp; Security" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="e2e.tests.SuperAdminOrgLifecycleE2ETest"/>
             <class name="e2e.tests.VRModuleAndCatalogueE2ETest"/>

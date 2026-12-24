@@ -62,6 +62,10 @@ public class ApiConfig {
         return get("api.client.url", "http://13.127.17.90:5004");
     }
 
+    public static String getLearningUrl() {
+        return get("api.learning.url", "http://13.127.17.90:5005");
+    }
+
     public static String getNotificationUrl() {
         return get("api.notification.url", "http://13.127.17.90:5006");
     }

@@ -48,7 +48,7 @@ public class Developers extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Refresh') or @title='Refresh developers']")
 	private WebElement refreshButton;
 
-	@FindBy(xpath = "//button[contains(.,'Create Developer')]")
+	@FindBy(xpath = "//button[normalize-space()='Create' or contains(.,'Create Developer')]")
 	private WebElement createDeveloperButton;
 
 	// StatCards
@@ -65,7 +65,7 @@ public class Developers extends AbstractComponent {
 	@FindBy(xpath = "//input[contains(@placeholder,'Search by name') or contains(@placeholder,'Search') or contains(@placeholder,'search')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Status')]]")
+	@FindBy(xpath = "//button[@aria-haspopup='listbox'][.//span[contains(text(),'Status') or contains(text(),'Active') or contains(text(),'Inactive')]] | //select[.//option[contains(text(),'All Status')]]")
 	private WebElement statusFilterSelect;
 
 	@FindBy(xpath = "//button[contains(.,'Clear all') or contains(@class,'fb-clear') or contains(.,'Clear filters') or contains(@title,'Clear all filters')]")
@@ -82,10 +82,10 @@ public class Developers extends AbstractComponent {
 	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Create Developer') or contains(text(),'Edit Developer')] | //h3[contains(text(),'Create Developer') or contains(text(),'Edit Developer')]")
 	private WebElement developerModalTitle;
 
-	@FindBy(xpath = "//div[@role='dialog']//div[.//label[contains(text(),'Full Name')]]//input")
+	@FindBy(xpath = "//div[@role='dialog']//label[contains(normalize-space(),'Full Name')]/following::input[1]")
 	private WebElement modalFullNameInput;
 
-	@FindBy(xpath = "//div[@role='dialog']//div[.//label[contains(text(),'Email')]]//input")
+	@FindBy(xpath = "//div[@role='dialog']//input[@type='email']")
 	private WebElement modalEmailInput;
 
 	@FindBy(xpath = "//div[@role='dialog']//input[@placeholder='Min. 8 chars, 1 uppercase, 1 number' or (contains(@type,'password') and not(contains(@placeholder,'Repeat')))]")
@@ -133,7 +133,7 @@ public class Developers extends AbstractComponent {
 	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Delete Developer')] | //h3[contains(text(),'Delete Developer')]")
 	private WebElement deleteModalTitle;
 
-	@FindBy(xpath = "//div[@role='dialog']//button[contains(.,'Delete') and (contains(@class,'danger') or contains(@class,'bg-titan-danger'))]")
+	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Delete' or contains(normalize-space(),'Delete Developer') or contains(normalize-space(),'Confirm')]")
 	private WebElement confirmDeleteButton;
 
 	// =========================================================================
@@ -143,7 +143,7 @@ public class Developers extends AbstractComponent {
 	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Submissions')] | //h3[contains(text(),'Submissions')]")
 	private WebElement viewSubmissionsModalTitle;
 
-	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Close'] | //button[normalize-space()='Close']")
+	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Close' or @aria-label='Close'] | //button[normalize-space()='Close']")
 	private WebElement closeSubmissionsModalButton;
 
 
@@ -227,30 +227,16 @@ public class Developers extends AbstractComponent {
 
 	@StepName("Search Developers: {0}")
 	public void searchDevelopers(String query) {
-		waitUtils.waitForVisibility(searchInput);
-		searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
-		if (query != null && !query.isEmpty()) {
-			searchInput.sendKeys(query);
-		}
+		clearAndType(searchInput, query == null ? "" : query);
+		waitForTableSearchSettle(query);
 		waitForLoadingToComplete();
 	}
 
 	@StepName("Filter Developers by Status: {0}")
 	public void filterByStatus(String status) {
 		try {
-			List<WebElement> selects = driver.findElements(By.xpath("//select[.//option[contains(text(),'All Status')]]"));
-			if (!selects.isEmpty() && selects.get(0).isDisplayed()) {
-				selectByVisibleText(selects.get(0), status);
-				waitForLoadingToComplete();
-				return;
-			}
-			List<WebElement> triggers = driver.findElements(By.xpath("//button[@aria-haspopup='listbox' and (.//span[contains(text(),'Status')] or .//span[contains(text(),'Active')] or .//span[contains(text(),'Inactive')])]|//div[contains(@class,'fb-primary')]//button[@aria-haspopup='listbox']"));
-			if (!triggers.isEmpty()) {
-				triggers.get(0).click();
-				WebElement opt = waitUtils.waitForVisibility(By.xpath("//div[@role='listbox' or contains(@class,'portal') or contains(@class,'z-50')]//button[contains(.,'" + status + "')]"));
-				opt.click();
-				waitForLoadingToComplete();
-			}
+			selectDropdownOption(statusFilterSelect, status);
+			waitForLoadingToComplete();
 		} catch (Exception ignored) {}
 	}
 
@@ -297,70 +283,58 @@ public class Developers extends AbstractComponent {
 	}
 
 	public WebElement findDeveloperRow(String name) {
-		for (WebElement row : developerTableRows) {
-			try {
-				WebElement nameEl = row.findElement(By.xpath(".//td[1]"));
-				if (nameEl.getText().contains(name)) {
-					return row;
-				}
-			} catch (Exception ignored) {}
+		String safe = name.replace("'", "");
+		By rowBy = By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan]) and contains(normalize-space(),'" + safe + "')]");
+		try {
+			return waitUtils.waitForVisibility(rowBy);
+		} catch (Exception ignored) {
+			return null;
 		}
-		return null;
 	}
 
 	public void openActionMenu(String developerName) {
 		WebElement row = findDeveloperRow(developerName);
 		if (row != null) {
-			WebElement menuBtn = row.findElement(By.xpath(".//button[contains(@class,'text-titan-muted') or @aria-label='Actions']"));
-			waitUtils.waitForClickable(menuBtn);
-			menuBtn.click();
+			WebElement menuBtn = row.findElement(By.xpath(".//td[last()]//button"));
+			clickDropdownTrigger(menuBtn);
 		} else {
 			throw new RuntimeException("Developer row not found: " + developerName);
 		}
 	}
 
+	private void selectRowMenuAction(String developerName, String... itemLabels) {
+		String safe = developerName.replace("'", "");
+		By menuBtnBy = By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan]) and contains(normalize-space(),'" + safe + "')]//td[last()]//button");
+		clickMenuTriggerAndSelect(menuBtnBy, itemLabels);
+	}
+
 	@StepName("Open Edit Developer for: {0}")
 	public void openEditDeveloper(String developerName) {
-		openActionMenu(developerName);
-		WebElement editOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'fixed z-50') or contains(@class,'portal') or contains(@role,'menu') or contains(@class,'animate-fade-in')]//button[normalize-space()='Edit' or contains(.,'Edit')]"));
-		waitUtils.waitForClickable(editOption);
-		editOption.click();
+		selectRowMenuAction(developerName, "Edit");
 		waitUtils.waitForVisibility(developerModalTitle);
 	}
 
 	@StepName("Open Reset Password for: {0}")
 	public void openResetPassword(String developerName) {
-		openActionMenu(developerName);
-		WebElement resetOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'z-50') or contains(@class,'portal') or contains(@role,'menu')]//button[contains(.,'Reset Password')] | //button[contains(.,'Reset Password')]"));
-		waitUtils.waitForClickable(resetOption);
-		resetOption.click();
+		selectRowMenuAction(developerName, "Reset Password");
 		waitUtils.waitForVisibility(resetPasswordModalTitle);
 	}
 
 	@StepName("Trigger Deactivate / Reactivate for: {0}")
 	public void triggerDeactivate(String developerName) {
-		openActionMenu(developerName);
-		WebElement toggleOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'z-50') or contains(@class,'portal') or contains(@role,'menu')]//button[contains(.,'Deactivate') or contains(.,'Reactivate')] | //button[contains(.,'Deactivate') or contains(.,'Reactivate')]"));
-		waitUtils.waitForClickable(toggleOption);
-		toggleOption.click();
+		selectRowMenuAction(developerName, "Deactivate", "Reactivate");
 		waitUtils.waitForVisibility(deactivateModalTitle);
 	}
 
 	@StepName("Trigger Delete Developer for: {0}")
 	public void triggerDeleteDeveloper(String developerName) {
-		openActionMenu(developerName);
-		WebElement deleteOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'z-50') or contains(@class,'portal') or contains(@role,'menu')]//button[contains(.,'Delete')] | //button[contains(.,'Delete')]"));
-		waitUtils.waitForClickable(deleteOption);
-		deleteOption.click();
+		selectRowMenuAction(developerName, "Delete");
 		waitUtils.waitForVisibility(deleteModalTitle);
 	}
 
 	@StepName("Open Submissions for: {0}")
 	public void openSubmissions(String developerName) {
-		openActionMenu(developerName);
-		WebElement subsOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'z-50') or contains(@class,'portal') or contains(@role,'menu')]//button[contains(.,'Submissions')] | //button[contains(.,'Submissions')]"));
-		waitUtils.waitForClickable(subsOption);
-		subsOption.click();
+		selectRowMenuAction(developerName, "View submissions", "Submissions");
 		waitUtils.waitForVisibility(viewSubmissionsModalTitle);
 	}
 
@@ -477,17 +451,33 @@ public class Developers extends AbstractComponent {
 		return toast;
 	}
 
+	@StepName("Attempt Duplicate Developer Email Validation: {1}")
+	public ToastResponse attemptDuplicateDeveloper(String fullName, String email, String password, String notes) {
+		waitUtils.waitForVisibility(modalFullNameInput);
+		clearAndType(modalFullNameInput, fullName);
+		clearAndType(modalEmailInput, email);
+		if (password != null) {
+			clearAndType(modalPasswordInput, password);
+		}
+		if (notes != null) {
+			clearAndType(modalNotesTextarea, notes);
+		}
+		waitUtils.waitForClickable(modalSubmitButton);
+		modalSubmitButton.click();
+		ToastResponse resp = captureValidationErrorOrToast(6);
+		closeDialogIfOpen();
+		return resp;
+	}
+
 	@StepName("Update Developer in Edit Modal: {0}, {1}")
 	public ToastResponse updateDeveloper(String updatedFullName, String updatedNotes) {
 		if (updatedFullName != null) {
 			waitUtils.waitForVisibility(modalFullNameInput);
-			modalFullNameInput.clear();
-			modalFullNameInput.sendKeys(updatedFullName);
+			clearAndType(modalFullNameInput, updatedFullName);
 		}
 		if (updatedNotes != null) {
 			waitUtils.waitForVisibility(modalNotesTextarea);
-			modalNotesTextarea.clear();
-			modalNotesTextarea.sendKeys(updatedNotes);
+			clearAndType(modalNotesTextarea, updatedNotes);
 		}
 		waitUtils.waitForClickable(modalSubmitButton);
 		modalSubmitButton.click();

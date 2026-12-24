@@ -41,10 +41,10 @@ public class OrganizationSync extends AbstractComponent {
 	@FindBy(xpath = "//a[@href='/super-admin/organization-sync']")
 	private WebElement organizationSyncLink;
 
-	@FindBy(xpath = "//h1[contains(text(),'Organization Sync Center')]")
+	@FindBy(xpath = "//h1[contains(text(),'Organisation Sync Centre') or contains(text(),'Organization Sync Center')]")
 	private WebElement pageTitle;
 
-	@FindBy(xpath = "//p[contains(text(),'Monitor synchronization health')]")
+	@FindBy(xpath = "//p[contains(text(),'Monitor synchronisation health') or contains(text(),'Monitor synchronization health')]")
 	private WebElement pageDescription;
 
 	@FindBy(xpath = "//span[contains(text(),'Last updated:')]")
@@ -53,34 +53,34 @@ public class OrganizationSync extends AbstractComponent {
 	@FindBy(xpath = "//span[contains(text(),'Auto-refresh')]")
 	private WebElement autoRefreshBadge;
 
-	@FindBy(xpath = "//button[contains(.,'Refresh') and not(contains(.,'Organizations'))]")
+	@FindBy(xpath = "//button[contains(.,'Refresh') and not(contains(.,'Organisations')) and not(contains(.,'Organizations'))]")
 	private WebElement refreshAllButton;
 
 	// =========================================================================
 	// 2. KPI SECTION LOCATORS
 	// =========================================================================
 
-	@FindBy(xpath = "//span[text()='Total Organizations']/preceding-sibling::span")
+	@FindBy(xpath = "//*[normalize-space()='Total Organisations' or normalize-space()='Total Organizations']/ancestor::div[1]/..//*[contains(@class,'font-bold') or contains(@class,'tabular-nums') or preceding-sibling::span][1]")
 	private WebElement totalOrganizationsKpi;
 
-	@FindBy(xpath = "//span[text()='Total Sync Runs (24h)']/preceding-sibling::span")
+	@FindBy(xpath = "//*[normalize-space()='Total Runs' or normalize-space()='Total Sync Runs (24h)']/ancestor::div[1]/..//*[contains(@class,'font-bold') or contains(@class,'tabular-nums')][1] | //span[text()='Total Sync Runs (24h)']/preceding-sibling::span")
 	private WebElement totalSyncRunsKpi;
 
-	@FindBy(xpath = "//span[text()='Total Registered Devices']/preceding-sibling::span")
+	@FindBy(xpath = "//*[normalize-space()='Total Devices' or normalize-space()='Total Registered Devices']/ancestor::div[1]/..//*[contains(@class,'font-bold') or contains(@class,'tabular-nums')][1] | //span[text()='Total Registered Devices']/preceding-sibling::span")
 	private WebElement totalDevicesKpi;
 
 	// Health Overview Live Indicator
-	@FindBy(xpath = "//h2[text()='Organization Health']/ancestor::div[contains(@class,'rounded-xl')]//span[contains(@class,'rounded-full')][span]")
+	@FindBy(xpath = "//h2[text()='Organisation Health' or text()='Organization Health']/ancestor::div[contains(@class,'rounded-xl')]//span[contains(@class,'rounded-full')][span]")
 	private WebElement healthLiveBadge;
 
 	// =========================================================================
 	// 3. TABLE & FILTER LOCATORS
 	// =========================================================================
 
-	@FindBy(xpath = "//input[contains(@placeholder,'Search by organization name or code')]")
+	@FindBy(xpath = "//input[contains(@placeholder,'Search by organisation') or contains(@placeholder,'Search by organization')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(@class,'SelectTrigger') or contains(.,'Status') or contains(.,'All Status')]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(@class,'SelectTrigger') or @aria-haspopup='listbox' or contains(.,'Status') or contains(.,'All Status')]")
 	private WebElement statusFilterDropdown;
 
 	@FindBy(xpath = "//button[contains(.,'Clear') or contains(.,'Clear all')]")

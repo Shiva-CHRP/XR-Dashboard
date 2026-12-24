@@ -1,59 +1,115 @@
 package superadmin.utils;
 
-import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
 public class ToastUtils {
-	WebDriver driver;
-	WebDriverWait wait;
-	private WebElement toastElement;
-	private By toastLocator = By.xpath("//li[@data-sonner-toast]");
+	private final WebDriver driver;
+	private final WaitUtils waitUtils;
+
+	// Supports legacy Sonner (li[@data-sonner-toast]), Super Admin (.toast-card),
+	// and Client Portal (.m-toast-card) custom toast implementations centrally.
+	private static final By TOAST_LOCATOR = By.xpath(
+			"//li[@data-sonner-toast] | //div[(contains(@class,'toast-card') or contains(@class,'m-toast-card')) and not(@data-leaving='true')]");
 
 	public ToastUtils(WebDriver driver) {
 		this.driver = driver;
-		this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+		this.waitUtils = new WaitUtils(driver);
 	}
 
-	/*public String getToastMessage() {
-		if (toastElement == null) {
-			return "NO_TOAST";
-		}
-
-		return toastElement.getText().trim();
-	}
-
-	public String getToastType() {
-		if (toastElement == null) {
-			return "unknown";
-		}
-
-		return toastElement.getAttribute("data-type");
-	}*/
-
-	
-	
 	public ToastResponse captureToast() {
-
-	    By toast = By.xpath("//li[@data-sonner-toast]");
-	    WebElement el = wait.until(
-	            ExpectedConditions.visibilityOfElementLocated(toast)
-	    );
-	   
-	    return new ToastResponse(
-                el.getAttribute("data-type"),
-                el.getText().trim()
-        );
-	    
+		WebElement el = waitUtils.waitForVisibility(TOAST_LOCATOR);
+		String type = resolveToastType(el);
+		String message = extractToastMessage(el);
+		return new ToastResponse(type, message);
 	}
+
+	public ToastResponse captureToast(int timeoutSeconds) {
+		WebElement el = waitUtils.waitUntil(d -> {
+			List<WebElement> found = d.findElements(TOAST_LOCATOR);
+			for (WebElement w : found) {
+				if (w.isDisplayed()) return w;
+			}
+			return null;
+		}, timeoutSeconds);
+		String type = resolveToastType(el);
+		String message = extractToastMessage(el);
+		return new ToastResponse(type, message);
+	}
+
+	public boolean hasVisibleToast() {
+		for (WebElement w : driver.findElements(TOAST_LOCATOR)) {
+			if (w.isDisplayed()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public void waitForToastToDisappear() {
+		waitUtils.waitForInvisibility(TOAST_LOCATOR);
+	}
 
-		By toast = By.xpath("//li[@data-sonner-toast]");
+	private String resolveToastType(WebElement el) {
+		String dataType = el.getAttribute("data-type");
+		if (dataType != null && !dataType.trim().isEmpty()) {
+			return dataType.trim().toLowerCase(Locale.ROOT);
+		}
+		String role = el.getAttribute("role");
+		if ("alert".equalsIgnoreCase(role)) {
+			return "error";
+		}
+		String style = el.getAttribute("style");
+		if (style != null) {
+			String s = style.toLowerCase(Locale.ROOT);
+			if (s.contains("success") || s.contains("#16a34a") || s.contains("22, 163, 74")) {
+				return "success";
+			}
+			if (s.contains("danger") || s.contains("#dc2626") || s.contains("220, 38, 38")) {
+				return "error";
+			}
+			if (s.contains("warning") || s.contains("#b45309") || s.contains("180, 83, 9")) {
+				return "warning";
+			}
+			if (s.contains("primary") || s.contains("#2563eb") || s.contains("37, 99, 235")) {
+				return "info";
+			}
+		}
+		List<WebElement> svgs = el.findElements(By.xpath(".//*[local-name()='svg']"));
+		for (WebElement svg : svgs) {
+			String cls = svg.getAttribute("class");
+			if (cls == null) continue;
+			String c = cls.toLowerCase(Locale.ROOT);
+			if (c.contains("check-circle") || c.contains("circle-check")) return "success";
+			if (c.contains("x-circle") || c.contains("circle-x")) return "error";
+			if (c.contains("alert-triangle") || c.contains("triangle-alert")) return "warning";
+		}
+		return "info";
+	}
 
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(toast));
+	private String extractToastMessage(WebElement el) {
+		List<WebElement> parts = el.findElements(By.xpath(".//*[contains(@class,'toast-title') or contains(@class,'toast-desc') or contains(@class,'font-semibold') or self::p]"));
+		if (!parts.isEmpty()) {
+			StringBuilder sb = new StringBuilder();
+			for (WebElement p : parts) {
+				String txt = p.getText();
+				if (txt != null && !txt.trim().isEmpty()) {
+					if (sb.length() > 0 && sb.indexOf(txt.trim()) == -1) {
+						sb.append(" - ");
+					}
+					if (sb.indexOf(txt.trim()) == -1) {
+						sb.append(txt.trim());
+					}
+				}
+			}
+			if (sb.length() > 0) {
+				return sb.toString();
+			}
+		}
+		return el.getText() != null ? el.getText().trim() : "";
 	}
 }

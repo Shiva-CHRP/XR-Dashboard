@@ -25,13 +25,13 @@ public class ContractorMaster extends AbstractComponent {
 	@FindBy(xpath = "//header//h1 | //h1[contains(.,'Master')] | //h1")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//input[contains(@placeholder,'Search') or contains(@placeholder,'search')]")
+	@FindBy(xpath = "//main//input[contains(@placeholder,'Search') or contains(@placeholder,'search')]")
 	private WebElement searchInput;
 
 	@FindBy(xpath = "//button[contains(normalize-space(),'Add') or contains(.,'Create')]")
 	private WebElement addContractorButton;
 
-	@FindBy(xpath = "//table//tbody//tr")
+	@FindBy(xpath = "//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")
 	private List<WebElement> contractorRows;
 
 	@StepName("Click Contractor Master from Sidebar")
@@ -51,9 +51,8 @@ public class ContractorMaster extends AbstractComponent {
 
 	@StepName("Search Contractor")
 	public void searchContractor(String query) {
-		waitUtils.waitForVisibility(searchInput);
-		searchInput.clear();
-		searchInput.sendKeys(query);
+		clearAndType(searchInput, query);
+		waitForTableSearchSettle(query);
 	}
 
 	@StepName("Search Master Records")
@@ -63,7 +62,7 @@ public class ContractorMaster extends AbstractComponent {
 
 	@StepName("Get Contractor Rows Count")
 	public int getContractorRowsCount() {
-		return contractorRows.size();
+		return driver.findElements(By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")).size();
 	}
 
 	@StepName("Create Contractor Master Record")
@@ -78,44 +77,39 @@ public class ContractorMaster extends AbstractComponent {
 		}
 		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
 
-		By nameBy = By.xpath("//div[@role='dialog']//label[contains(.,'Name') or contains(.,'Company')]/..//input | //div[@role='dialog']//input[1]");
+		By nameBy = By.xpath("//div[@role='dialog']//input[contains(@placeholder,'Acme') or preceding-sibling::label[contains(.,'Company Name')]] | //div[@role='dialog']//input[1]");
 		WebElement nameInput = waitUtils.waitForVisibility(nameBy);
-		nameInput.clear();
-		nameInput.sendKeys(name);
+		clearAndType(nameInput, name);
 
 		if (code != null && !code.isEmpty()) {
-			List<WebElement> codeInputs = driver.findElements(By.xpath("//div[@role='dialog']//label[contains(.,'Code')]/..//input"));
+			List<WebElement> codeInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[contains(@placeholder,'ACE-') or preceding-sibling::label[contains(.,'Code')]]"));
 			if (!codeInputs.isEmpty()) {
-				codeInputs.get(0).clear();
-				codeInputs.get(0).sendKeys(code);
+				clearAndType(codeInputs.get(0), code);
 			}
 		}
 
 		if (email != null && !email.isEmpty()) {
-			List<WebElement> emailInputs = driver.findElements(By.xpath("//div[@role='dialog']//label[contains(.,'Email')]/..//input"));
+			List<WebElement> emailInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@type='email' or contains(@placeholder,'contractor.com')]"));
 			if (!emailInputs.isEmpty()) {
-				emailInputs.get(0).clear();
-				emailInputs.get(0).sendKeys(email);
+				clearAndType(emailInputs.get(0), email);
 			}
 		}
 
 		if (phone != null && !phone.isEmpty()) {
-			List<WebElement> phoneInputs = driver.findElements(By.xpath("//div[@role='dialog']//label[contains(.,'Phone')]/..//input"));
+			List<WebElement> phoneInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@inputmode='numeric' or contains(@placeholder,'10-digit') or preceding-sibling::label[contains(.,'Phone')]]"));
 			if (!phoneInputs.isEmpty()) {
-				phoneInputs.get(0).clear();
-				phoneInputs.get(0).sendKeys(phone);
+				clearAndType(phoneInputs.get(0), phone);
 			}
 		}
 
 		if (description != null && !description.isEmpty()) {
-			List<WebElement> descInputs = driver.findElements(By.xpath("//div[@role='dialog']//label[contains(.,'Description')]/..//input"));
+			List<WebElement> descInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[contains(@placeholder,'description') or preceding-sibling::label[contains(.,'Description')]]"));
 			if (!descInputs.isEmpty()) {
-				descInputs.get(0).clear();
-				descInputs.get(0).sendKeys(description);
+				clearAndType(descInputs.get(0), description);
 			}
 		}
 
-		By saveBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Save') or contains(normalize-space(),'Add') or normalize-space()='Save']");
+		By saveBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Save') or contains(normalize-space(),'Add')]");
 		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
 		waitUtils.waitForClickable(saveBtn);
 		try {
@@ -147,6 +141,34 @@ public class ContractorMaster extends AbstractComponent {
 	@StepName("Toggle Contractor Status (Deactivate/Reactivate)")
 	public ToastResponse toggleStatus(String name) {
 		return performToggleMasterStatus(name);
+	}
+
+	@StepName("Attempt Duplicate Contractor Creation: {0}")
+	public ToastResponse attemptDuplicateContractor(String name, String code, String email, String phone, String description) {
+		By addBtnBy = By.xpath("//button[contains(normalize-space(),'Add') or contains(.,'Create')]");
+		clickUsingJS(waitUtils.waitForVisibility(addBtnBy));
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+		clearAndType(waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//input[contains(@placeholder,'Acme') or preceding-sibling::label[contains(.,'Company Name')]] | //div[@role='dialog']//input[1]")), name);
+		if (code != null && !code.isEmpty()) {
+			List<WebElement> codeInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[contains(@placeholder,'ACE-') or preceding-sibling::label[contains(.,'Code')]]"));
+			if (!codeInputs.isEmpty()) clearAndType(codeInputs.get(0), code);
+		}
+		if (email != null && !email.isEmpty()) {
+			List<WebElement> emailInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@type='email' or contains(@placeholder,'contractor.com')]"));
+			if (!emailInputs.isEmpty()) clearAndType(emailInputs.get(0), email);
+		}
+		if (phone != null && !phone.isEmpty()) {
+			List<WebElement> phoneInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@inputmode='numeric' or contains(@placeholder,'10-digit') or preceding-sibling::label[contains(.,'Phone')]]"));
+			if (!phoneInputs.isEmpty()) clearAndType(phoneInputs.get(0), phone);
+		}
+		if (description != null && !description.isEmpty()) {
+			List<WebElement> descInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[contains(@placeholder,'description') or preceding-sibling::label[contains(.,'Description')]]"));
+			if (!descInputs.isEmpty()) clearAndType(descInputs.get(0), description);
+		}
+		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Save') or contains(normalize-space(),'Add')]")));
+		ToastResponse resp = captureValidationErrorOrToast(8);
+		closeDialogIfOpen();
+		return resp;
 	}
 
 	@StepName("Delete Contractor Master Record")

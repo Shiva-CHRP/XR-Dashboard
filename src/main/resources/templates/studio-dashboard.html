@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Studio Hub — Automation Analytics</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --sidebar: #0e1526;
+    --card: #121c33;
+    --card-hover: #172340;
+    --border: rgba(148, 163, 184, 0.14);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --cyan: #38bdf8;
+    --purple: #8b5cf6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --orange: #f97316;
+    --slate: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #101b37 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+  }
+  .sidebar {
+    width: 230px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #10182b 0%, var(--sidebar) 100%);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px;
+  }
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+  }
+  .brand-title { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand-sub { font-size: 11px; color: var(--muted); }
+  .nav { display: flex; flex-direction: column; gap: 6px; }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.16s ease;
+  }
+  .nav-btn:hover { background: rgba(59, 130, 246, 0.08); color: var(--text); }
+  .nav-btn.active {
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.24), rgba(59, 130, 246, 0.07));
+    border-color: rgba(59, 130, 246, 0.35);
+    color: #fff;
+  }
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .main {
+    flex: 1;
+    min-width: 0;
+    padding: 22px 26px 34px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.2px; }
+  .topbar-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  select.control, input.control {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    outline: none;
+  }
+  select.control:focus, input.control:focus { border-color: var(--blue); }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: #fff;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(30, 41, 59, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .btn-secondary:hover { background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); color: #fff; }
+  .import-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(34, 197, 94, 0.14);
+    border: 1px solid rgba(34, 197, 94, 0.4);
+    color: #86efac;
+  }
+  .import-pill button {
+    background: transparent; border: none; color: #cbd5e1; cursor: pointer; font-size: 12px; font-weight: 700;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .grid-2-wide {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(22, 34, 62, 0.92), rgba(15, 23, 42, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  }
+  .kpi-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .kpi-title { font-size: 14.5px; font-weight: 600; color: #e2e8f0; }
+  .kpi-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    color: var(--cyan);
+  }
+  .kpi-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+  .kpi-big { font-size: 32px; font-weight: 700; line-height: 1.15; margin: 2px 0 8px; }
+  .kpi-stats { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+  .c-green { color: var(--green); font-weight: 600; }
+  .c-red { color: var(--red); font-weight: 600; }
+  .c-cyan { color: var(--cyan); font-weight: 600; }
+  .c-yellow { color: var(--yellow); font-weight: 600; }
+  .c-orange { color: var(--orange); font-weight: 600; }
+  .card-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-size: 16px; font-weight: 600; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: #cbd5e1; }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .chart-wrap { position: relative; width: 100%; min-height: 215px; }
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #0b1222;
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12px;
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    display: none;
+    max-width: 280px;
+  }
+  .table-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill-btn {
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .pill-btn.active {
+    background: rgba(59, 130, 246, 0.22);
+    border-color: rgba(59, 130, 246, 0.5);
+    color: #fff;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    vertical-align: middle;
+  }
+  tr:hover td { background: rgba(59, 130, 246, 0.05); }
+  .id-link { color: #60a5fa; font-weight: 600; text-decoration: none; }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  .status-icon {
+    width: 16px; height: 16px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #081018; font-weight: 800;
+  }
+  .bg-pass { background: var(--green); }
+  .bg-fail { background: var(--red); color: #fff; }
+  .bg-skip { background: var(--yellow); }
+  .bg-block { background: var(--orange); color: #fff; }
+  .tag {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    background: rgba(59, 130, 246, 0.14);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.25);
+  }
+  .progress-track {
+    width: 120px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  .progress-fill { height: 100%; border-radius: 999px; }
+  .hidden { display: none !important; }
+  .err-msg { color: #fca5a5; font-size: 11.5px; margin-top: 3px; max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1200px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-2-wide { grid-template-columns: 1fr; } }
+  @media (max-width: 780px) { body { flex-direction: column; } .sidebar { width: 100%; height: auto; position: static; } .grid-4 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-badge" id="brandBadge">Q</div>
+    <div>
+      <div class="brand-title" id="brandTitle">QA Studio Hub</div>
+      <div class="brand-sub" id="brandSub">Unified Test Analytics</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" data-view="dashboard"><span>&#9638;</span> Dashboard</button>
+    <button class="nav-btn" data-view="testcases"><span>&#9745;</span> Test Cases</button>
+    <button class="nav-btn" data-view="requirements"><span>&#9783;</span> UAT Coverage</button>
+    <button class="nav-btn" data-view="modules"><span>&#9673;</span> Modules</button>
+    <button class="nav-btn" data-view="runs"><span>&#9654;</span> Execution Runs</button>
+    <button class="nav-btn" data-view="insights"><span>&#10022;</span> Insights</button>
+  </nav>
+  <div class="sidebar-footer" id="sidebarMeta">
+    Loading execution metadata...
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="topbar-meta" id="topbarMeta"></div>
+    </div>
+    <div class="topbar-actions">
+      <select class="control" id="projectFilter" title="Filter by Project">
+        <option value="ALL" selected>All Projects</option>
+      </select>
+      <select class="control" id="suiteFilter" title="Filter by Suite Type">
+        <option value="ALL" selected>All Suites</option>
+        <option value="Smoke">Smoke</option>
+        <option value="Sanity">Sanity</option>
+        <option value="Regression">Regression</option>
+        <option value="Critical">Critical (P0)</option>
+        <option value="E2E">E2E</option>
+        <option value="Full">Full</option>
+        <option value="API">API</option>
+      </select>
+      <select class="control" id="rangeFilter" title="Filter by Timeframe">
+        <option value="30d" selected>Last 30 Days</option>
+        <option value="7d">Last 7 Days</option>
+        <option value="today">Today</option>
+        <option value="latest">Latest Run Only</option>
+        <option value="all">All Recorded Runs</option>
+      </select>
+      <input type="file" id="uatFileInput" accept=".xlsx" class="hidden">
+      <button type="button" class="btn-secondary" id="importUatBtn" title="Load a returned Indus_Tower_UAT.xlsx to compare live Pass/Fail/Blocked results">&#8679; Import UAT Excel</button>
+      <input type="file" id="historyJsonInput" accept=".json" multiple class="hidden">
+      <button type="button" class="btn-secondary" id="importJsonBtn" title="Load &amp; merge execution-history.json files from other automation projects">+ Import Project JSON</button>
+      <span id="importStatusPill" class="import-pill hidden"></span>
+      <a class="btn-primary" id="openExtentBtn" href="#" target="_blank" rel="noopener">Open Latest Extent Report &#8599;</a>
+    </div>
+  </header>
+
+  <section id="view-dashboard">
+    <div class="grid-4" id="kpiRow"></div>
+    <div class="grid-2-wide" style="margin-top:16px;">
+      <div class="card">
+        <div class="card-title-row">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="card-title" id="barChartTitle">Test Case Execution Status</div>
+            <div class="table-controls" id="barModeToggle">
+              <button class="pill-btn active" data-barmode="run">Per Run</button>
+              <button class="pill-btn" data-barmode="day">Day by Day</button>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:var(--green)"></span>Passed</span>
+            <span class="legend-item"><span class="dot" style="background:var(--red)"></span>Failed</span>
+            <span class="legend-item"><span class="dot" style="background:var(--yellow)"></span>Skipped</span>
+            <span class="legend-item"><span class="dot" style="background:var(--orange)"></span>Blocked</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="stackedBarWrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title-row">
+          <div class="card-title">Module Coverage Analysis</div>
+        </div>
+        <div class="chart-wrap" id="donutWrap"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title-row">
+        <div class="card-title">Recent Test Scenarios</div>
+        <div class="table-controls">
+          <input type="text" class="control" id="recentSearch" placeholder="Search test or module...">
+          <button class="pill-btn active" data-status="ALL">All</button>
+          <button class="pill-btn" data-status="PASSED">Passed</button>
+          <button class="pill-btn" data-status="FAILED">Failed</button>
+          <button class="pill-btn" data-status="SKIPPED">Skipped</button>
+          <button class="pill-btn" data-status="BLOCKED">Blocked</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="recentTableWrap"></div>
+    </div>
+  </section>
+
+  <section id="view-testcases" class="hidden">
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title">All Executed Test Cases (Latest Selected Run)</div>
+        <input type="text" class="control" id="allCasesSearch" placeholder="Filter by scenario, module, or error...">
+      </div>
+      <div class="table-wrap" id="allCasesTableWrap"></div>
+    </div>
+  </section>
+
+  <section id="view-requirements" class="hidden">
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title" id="uatCardTitle">UAT Baseline &amp; Live Sign-Off Parity</div>
+        <div class="table-controls">
+          <input type="text" class="control" id="uatSearch" placeholder="Search portal, module, or suite...">
+          <select class="control" id="uatPortalFilter" title="Filter by Portal">
+            <option value="ALL" selected>All Portals</option>
+          </select>
+          <select class="control" id="uatSuiteFilter" title="Filter by Automation Suite">
+            <option value="ALL" selected>All Automation Suites</option>
+          </select>
+          <select class="control" id="uatParityFilter" title="Filter by Parity State">
+            <option value="ALL" selected>All Parity States</option>
+            <option value="READY">Ready (Both Pass)</option>
+            <option value="BLIND_SPOT">Automation Blind Spot</option>
+            <option value="SCRIPT_DRIFT">Script Drift / Flake</option>
+            <option value="KNOWN_FAIL">Known Failure (Both Fail)</option>
+            <option value="MANUAL_ISSUE">Manual Failed / Blocked</option>
+            <option value="PENDING">Pending Manual UAT</option>
+            <option value="MANUAL_ONLY">Manual / APK Only</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap" id="uatTableWrap"></div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title-row">
+        <div class="card-title">Configured TestNG Suites &amp; Module Inventory</div>
+        <div class="kpi-sub" id="uatSuitesMeta"></div>
+      </div>
+      <div class="table-wrap" id="uatSuitesWrap"></div>
+    </div>
+  </section>
+
+  <section id="view-modules" class="hidden">
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title">Module Health & Pass Rate Breakdown</div>
+      </div>
+      <div class="table-wrap" id="modulesTableWrap"></div>
+    </div>
+  </section>
+
+  <section id="view-runs" class="hidden">
+    <div class="card">
+      <div class="card-title-row">
+        <div class="card-title">Historical Execution Runs</div>
+      </div>
+      <div class="table-wrap" id="runsTableWrap"></div>
+    </div>
+  </section>
+
+  <section id="view-insights" class="hidden">
+    <div class="grid-2-wide">
+      <div class="card">
+        <div class="card-title-row"><div class="card-title">Flaky Tests Detected Across History</div></div>
+        <div class="table-wrap" id="flakyTableWrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title-row"><div class="card-title">Slowest Tests & Bottlenecks</div></div>
+        <div class="table-wrap" id="slowTableWrap"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title-row"><div class="card-title">Manual UAT vs Automation Mismatches (Blind Spots &amp; Script Drift)</div></div>
+      <div class="table-wrap" id="parityWrap"></div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title-row"><div class="card-title">Manual UAT Failed &amp; Blocked Cases (from Excel)</div></div>
+      <div class="table-wrap" id="uatDefectsWrap"></div>
+    </div>
+  </section>
+</main>
+
+<div class="tooltip" id="tooltip"></div>
+<script id="studio-data" type="application/json">__STUDIO_DATA_JSON__</script>
+<script>
+(function() {
+  const raw = document.getElementById('studio-data').textContent;
+  const history = JSON.parse(raw || '{"runs":[]}');
+  function slugifyProject(name) {
+    const s = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return s || 'default-project';
+  }
+  function normalizeRun(run, fallbackProjectName) {
+    const r = Object.assign({}, run || {});
+    r.projectName = (r.projectName && String(r.projectName).trim()) || fallbackProjectName || 'Indus Towers ESH';
+    r.projectId = (r.projectId && String(r.projectId).trim()) || slugifyProject(r.projectName);
+    return r;
+  }
+  const initialRuns = (Array.isArray(history.runs) ? history.runs : []).map(r => normalizeRun(r));
+  let runsAll = [...initialRuns];
+  const initialUatBaseline = JSON.parse(JSON.stringify(history.uatBaseline || {}));
+  const initialBaselinesByProject = JSON.parse(JSON.stringify(history.uatBaselinesByProject || {}));
+  if (initialUatBaseline.entries && initialUatBaseline.entries.length && !Object.keys(initialBaselinesByProject).length && runsAll.length) {
+    initialBaselinesByProject[runsAll[0].projectId] = JSON.parse(JSON.stringify(initialUatBaseline));
+  }
+  let baselinesByProject = JSON.parse(JSON.stringify(initialBaselinesByProject));
+  const initialSuitesByProject = JSON.parse(JSON.stringify(history.suiteCatalogByProject || {}));
+  if (!Object.keys(initialSuitesByProject).length && Array.isArray(history.suiteCatalog) && history.suiteCatalog.length) {
+    history.suiteCatalog.forEach(s => {
+      const pid = (s && s.projectId) || (runsAll[0] && runsAll[0].projectId) || 'default-project';
+      if (!initialSuitesByProject[pid]) initialSuitesByProject[pid] = [];
+      initialSuitesByProject[pid].push(s);
+    });
+  }
+  let suitesByProject = JSON.parse(JSON.stringify(initialSuitesByProject));
+  let liveImportedUat = null;
+  let uatBaseline = initialUatBaseline;
+  let uatEntries = Array.isArray(uatBaseline.entries) ? uatBaseline.entries : [];
+  let uatDefects = Array.isArray(uatBaseline.defects) ? uatBaseline.defects : [];
+  const tooltip = document.getElementById('tooltip');
+  let activeView = 'dashboard';
+  let statusFilter = 'ALL';
+  let barMode = 'run';
+
+  function syncProjectFilterOptions() {
+    const sel = document.getElementById('projectFilter');
+    const prev = sel.value || 'ALL';
+    const projects = new Map();
+    runsAll.forEach(r => {
+      const pid = r.projectId || slugifyProject(r.projectName);
+      if (!projects.has(pid)) projects.set(pid, r.projectName || pid);
+    });
+    sel.innerHTML = `<option value="ALL">All Projects (${projects.size || 1})</option>` +
+      Array.from(projects.entries()).map(([id, nm]) => `<option value="${esc(id)}">${esc(nm)}</option>`).join('');
+    sel.value = (prev === 'ALL' || projects.has(prev)) ? prev : 'ALL';
+  }
+
+  function updateBrandHeader() {
+    const sel = document.getElementById('projectFilter');
+    const selectedPid = (sel && sel.value) || 'ALL';
+    const projects = new Map();
+    runsAll.forEach(r => {
+      const pid = r.projectId || slugifyProject(r.projectName);
+      if (!projects.has(pid)) projects.set(pid, r.projectName || pid);
+    });
+    let title = 'QA Studio Hub';
+    let sub = 'Multi-Project Analytics';
+    if (selectedPid !== 'ALL' && projects.has(selectedPid)) {
+      title = projects.get(selectedPid);
+      sub = 'Project Studio Analytics';
+    } else if (!history.hubMode && projects.size <= 1) {
+      title = (history.projectTitle && String(history.projectTitle).trim())
+        || (runsAll[0] && runsAll[0].projectName)
+        || 'Automation Studio';
+      sub = 'Project Studio Analytics';
+    }
+    const badgeMatch = title.match(/[A-Za-z0-9]/);
+    const badge = badgeMatch ? badgeMatch[0].toUpperCase() : 'Q';
+    document.getElementById('brandBadge').textContent = badge;
+    document.getElementById('brandTitle').textContent = title;
+    document.getElementById('brandSub').textContent = sub;
+    document.title = title + ' — Automation Analytics';
+  }
+
+  function getScopedSuiteCatalog() {
+    const pid = (document.getElementById('projectFilter') && document.getElementById('projectFilter').value) || 'ALL';
+    if (pid === 'ALL') {
+      const all = [];
+      Object.keys(suitesByProject).forEach(k => {
+        if (Array.isArray(suitesByProject[k])) all.push(...suitesByProject[k]);
+      });
+      return all.length ? all : (Array.isArray(history.suiteCatalog) ? history.suiteCatalog : []);
+    }
+    return Array.isArray(suitesByProject[pid]) ? suitesByProject[pid] : [];
+  }
+
+  function syncUatFilterOptions() {
+    const pSel = document.getElementById('uatPortalFilter');
+    const prevP = pSel.value || 'ALL';
+    const portals = [];
+    uatEntries.forEach(e => {
+      const p = e && e.portal ? String(e.portal).trim() : '';
+      if (p && !portals.includes(p)) portals.push(p);
+    });
+    pSel.innerHTML = `<option value="ALL">All Portals (${portals.length})</option>` +
+      portals.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    pSel.value = (prevP === 'ALL' || portals.includes(prevP)) ? prevP : 'ALL';
+
+    const sSel = document.getElementById('uatSuiteFilter');
+    const prevS = sSel.value || 'ALL';
+    const suiteCats = [];
+    const addCat = c => { if (c && !suiteCats.includes(c)) suiteCats.push(c); };
+    ['Smoke', 'Sanity', 'Regression', 'E2E', 'Critical', 'Negative/Edge', 'API', 'Full'].forEach(cat => {
+      const low = cat.toLowerCase();
+      const inUat = uatEntries.some(e => String(e.automationSuite || '').toLowerCase().includes(low));
+      const inCat = getScopedSuiteCatalog().some(s => String(s.suiteCategory || '').toLowerCase() === low);
+      if (inUat || inCat) addCat(cat);
+    });
+    getScopedSuiteCatalog().forEach(s => addCat(s.suiteCategory));
+    if (uatEntries.some(e => !e.automated || String(e.automationSuite || '').toLowerCase().includes('n/a'))) {
+      addCat('N/A');
+    }
+    sSel.innerHTML = `<option value="ALL">All Automation Suites</option>` +
+      suiteCats.map(c => `<option value="${esc(c)}">${esc(c === 'N/A' ? 'N/A / Desktop Only' : c)}</option>`).join('');
+    sSel.value = (prevS === 'ALL' || suiteCats.includes(prevS)) ? prevS : 'ALL';
+  }
+
+  function applyUatScopeForSelection() {
+    if (liveImportedUat) {
+      uatBaseline = liveImportedUat;
+    } else {
+      const pid = document.getElementById('projectFilter').value || 'ALL';
+      if (pid === 'ALL') {
+        const keys = Object.keys(baselinesByProject);
+        if (keys.length <= 1) {
+          uatBaseline = (keys.length && baselinesByProject[keys[0]]) ? baselinesByProject[keys[0]] : initialUatBaseline;
+        } else {
+          const merged = {
+            sourceWorkbook: keys.map(k => (baselinesByProject[k] && baselinesByProject[k].sourceWorkbook) || k).join(' + '),
+            lastSynced: keys.map(k => (baselinesByProject[k] && baselinesByProject[k].lastSynced) || '').filter(Boolean).sort().pop() || '',
+            syncedFromExcel: keys.some(k => baselinesByProject[k] && baselinesByProject[k].syncedFromExcel),
+            manualPassed: 0,
+            manualFailed: 0,
+            manualBlocked: 0,
+            manualSkipped: 0,
+            manualPending: 0,
+            entries: [],
+            defects: []
+          };
+          keys.forEach(k => {
+            const b = baselinesByProject[k];
+            if (!b) return;
+            merged.manualPassed += (b.manualPassed || 0);
+            merged.manualFailed += (b.manualFailed || 0);
+            merged.manualBlocked += (b.manualBlocked || 0);
+            merged.manualSkipped += (b.manualSkipped || 0);
+            merged.manualPending += (b.manualPending || 0);
+            if (Array.isArray(b.entries)) {
+              const pName = k === 'esh-portal' ? 'ESH' : (k === 'chrp-simulation-platform' ? 'XRD' : k);
+              b.entries.forEach(e => {
+                const clone = Object.assign({}, e, { _projectId: k });
+                if (clone.portal && !String(clone.portal).startsWith(pName + ' · ')) {
+                  clone.portal = `${pName} · ${clone.portal}`;
+                }
+                merged.entries.push(clone);
+              });
+            }
+            if (Array.isArray(b.defects)) {
+              merged.defects.push(...b.defects);
+            }
+          });
+          uatBaseline = merged;
+        }
+      } else {
+        uatBaseline = baselinesByProject[pid] || {};
+      }
+    }
+    uatEntries = Array.isArray(uatBaseline.entries) ? uatBaseline.entries : [];
+    uatDefects = Array.isArray(uatBaseline.defects) ? uatBaseline.defects : [];
+  }
+
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function fmtDuration(sec) {
+    const s = Math.round(Number(sec || 0));
+    if (s < 60) return s + 's';
+    const m = Math.floor(s / 60);
+    return m + 'm ' + (s % 60) + 's';
+  }
+  function showTip(evt, html) {
+    tooltip.innerHTML = html;
+    tooltip.style.display = 'block';
+    tooltip.style.left = Math.min(window.innerWidth - 290, evt.clientX + 14) + 'px';
+    tooltip.style.top = Math.min(window.innerHeight - 140, evt.clientY + 14) + 'px';
+  }
+  function hideTip() { tooltip.style.display = 'none'; }
+
+  function matchesSuite(run, suiteFilter) {
+    if (!suiteFilter || suiteFilter === 'ALL') return true;
+    const target = suiteFilter.toLowerCase();
+    const cat = (run.suiteCategory || '').toLowerCase();
+    const name = (run.suiteName || '').toLowerCase();
+    const groups = (run.includedGroups || []).map(g => String(g).toLowerCase());
+    if (target === 'critical') {
+      return cat === 'critical' || name.includes('critical') || name.includes('p0') || groups.includes('critical') || groups.includes('p0');
+    }
+    return cat === target || groups.includes(target) || name.includes(target);
+  }
+
+  function todayDateKey() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+
+  function getProjectScopedRuns() {
+    const projectFilter = document.getElementById('projectFilter').value;
+    return projectFilter === 'ALL'
+      ? runsAll
+      : runsAll.filter(r => (r.projectId || slugifyProject(r.projectName)) === projectFilter);
+  }
+
+  function getFilteredRuns() {
+    const projectMatched = getProjectScopedRuns();
+    const suiteFilter = document.getElementById('suiteFilter').value;
+    const suiteMatched = projectMatched.filter(r => matchesSuite(r, suiteFilter));
+    if (!suiteMatched.length) return [];
+    const mode = document.getElementById('rangeFilter').value;
+    if (mode === 'latest') return [suiteMatched[suiteMatched.length - 1]];
+    if (mode === 'all') return suiteMatched;
+    if (mode === 'today') {
+      const tk = todayDateKey();
+      return suiteMatched.filter(r => (r.dateKey || '') === tk);
+    }
+    const days = mode === '7d' ? 7 : 30;
+    const cutoff = Date.now() - days * 86400000;
+    return suiteMatched.filter(r => (r.timestampEpochMs || 0) >= cutoff);
+  }
+
+  function aggregateRunsByDay(runs) {
+    const byDay = {};
+    const order = [];
+    runs.forEach(r => {
+      const key = r.dateKey || (r.timestampIso ? r.timestampIso.slice(0, 10) : 'Unknown');
+      if (!byDay[key]) {
+        byDay[key] = {
+          dateKey: key,
+          label: r.dateLabel || key,
+          passed: 0,
+          failed: 0,
+          skipped: 0,
+          blocked: 0,
+          executedCount: 0,
+          runCount: 0,
+          suites: new Set(),
+          latestReport: r.reportFileName || '',
+          environments: new Set()
+        };
+        order.push(key);
+      }
+      const b = byDay[key];
+      b.passed += (r.passed || 0);
+      b.failed += (r.failed || 0);
+      b.skipped += (r.skipped || 0);
+      b.blocked += (r.blocked || 0);
+      b.executedCount += (r.executedCount || 0);
+      b.runCount += 1;
+      b.suites.add(r.suiteCategory || 'General');
+      if (r.environment) b.environments.add(r.environment);
+      if (r.reportFileName) b.latestReport = r.reportFileName;
+    });
+    return order.map(k => {
+      const b = byDay[k];
+      return {
+        shortLabel: b.label,
+        suiteName: `${b.label} (${b.runCount} run${b.runCount === 1 ? '' : 's'})`,
+        displayDate: `Suites: ${Array.from(b.suites).join(', ')}`,
+        environment: Array.from(b.environments).join(', '),
+        passed: b.passed,
+        failed: b.failed,
+        skipped: b.skipped,
+        blocked: b.blocked,
+        executedCount: b.executedCount,
+        reportFileName: b.latestReport
+      };
+    });
+  }
+
+  function computeStabilityMap(runs) {
+    const map = {};
+    runs.forEach(r => {
+      (r.scenarios || []).forEach(sc => {
+        const k = sc.methodKey || sc.name;
+        if (!map[k]) map[k] = { pass: 0, total: 0, statuses: [] };
+        map[k].total++;
+        if (sc.status === 'PASSED') map[k].pass++;
+        map[k].statuses.push(sc.status);
+      });
+    });
+    return map;
+  }
+
+  function computeFlaky(runs) {
+    const map = computeStabilityMap(runs && runs.length ? runs : getProjectScopedRuns());
+    const flaky = [];
+    Object.keys(map).forEach(k => {
+      const s = map[k];
+      const hasPass = s.statuses.includes('PASSED');
+      const hasFail = s.statuses.includes('FAILED');
+      if (hasPass && hasFail) {
+        let flips = 0;
+        for (let i = 1; i < s.statuses.length; i++) {
+          if (s.statuses[i] !== s.statuses[i - 1]) flips++;
+        }
+        flaky.push({ name: k, runs: s.total, pass: s.pass, flips, rate: Math.round((s.pass * 100) / s.total) });
+      }
+    });
+    return flaky.sort((a, b) => b.flips - a.flips);
+  }
+
+  function renderStatusBadge(st) {
+    const s = st || 'PASSED';
+    if (s === 'PASSED') return '<span class="status-badge"><span class="status-icon bg-pass">&#10003;</span>Passed</span>';
+    if (s === 'FAILED') return '<span class="status-badge"><span class="status-icon bg-fail">&#10005;</span>Failed</span>';
+    if (s === 'BLOCKED') return '<span class="status-badge"><span class="status-icon bg-block">!</span>Blocked</span>';
+    return '<span class="status-badge"><span class="status-icon bg-skip">&#8722;</span>Skipped</span>';
+  }
+
+  function matchAutoModule(entry, latest) {
+    if (!entry.automated) return { state: 'MANUAL_ONLY', label: 'APK / Manual Only', passed: 0, failed: 0, total: 0 };
+    let targetRun = latest;
+    if (entry._projectId && (!targetRun || (targetRun.projectId || slugifyProject(targetRun.projectName)) !== entry._projectId)) {
+      const projRuns = runsAll.filter(r => (r.projectId || slugifyProject(r.projectName)) === entry._projectId);
+      if (projRuns.length) targetRun = projRuns[projRuns.length - 1];
+    }
+    const mods = (targetRun && targetRun.modules) || [];
+    const hints = (entry.moduleHints && entry.moduleHints.length ? entry.moduleHints : [entry.subModule, entry.module])
+      .map(h => String(h || '').toLowerCase());
+    let p = 0, f = 0, sk = 0, bl = 0, tot = 0;
+    mods.forEach(m => {
+      const mName = String(m.name || '').toLowerCase();
+      if (hints.some(h => h && (mName === h || mName.includes(h) || h.includes(mName)))) {
+        p += m.passed || 0;
+        f += m.failed || 0;
+        sk += m.skipped || 0;
+        bl += m.blocked || 0;
+        tot += m.total || 0;
+      }
+    });
+    if (tot === 0) return { state: 'NOT_RUN', label: 'Not Run in Latest', passed: 0, failed: 0, total: 0 };
+    if (f > 0 || bl > 0) return { state: 'AUTO_FAIL', label: `Auto Failed (${p}/${tot})`, passed: p, failed: f + bl, total: tot };
+    return { state: 'AUTO_PASS', label: `Auto Passed (${p}/${tot})`, passed: p, failed: 0, total: tot };
+  }
+
+  function computeParityState(entry, autoInfo) {
+    if (!entry.automated) {
+      if ((entry.manualFailed || 0) > 0 || (entry.manualBlocked || 0) > 0) return { code: 'MANUAL_ISSUE', badge: '<span class="tag" style="border-color:rgba(239,68,68,0.5);color:#fca5a5">Manual APK Issue</span>' };
+      if ((entry.manualPassed || 0) > 0 && (entry.manualPending || 0) === 0) return { code: 'READY', badge: '<span class="tag" style="border-color:rgba(34,197,94,0.5);color:#86efac">Manual Passed</span>' };
+      return { code: 'MANUAL_ONLY', badge: '<span class="tag">Manual / APK Only</span>' };
+    }
+    const mFail = (entry.manualFailed || 0) + (entry.manualBlocked || 0);
+    const mPass = entry.manualPassed || 0;
+    const mExec = mPass + mFail + (entry.manualSkipped || 0);
+    if (mFail > 0 && autoInfo.state === 'AUTO_PASS') {
+      return { code: 'BLIND_SPOT', badge: '<span class="tag" style="background:rgba(249,115,22,0.18);border-color:rgba(249,115,22,0.5);color:#fdba74">Automation Blind Spot</span>' };
+    }
+    if (mFail > 0 && autoInfo.state === 'AUTO_FAIL') {
+      return { code: 'KNOWN_FAIL', badge: '<span class="tag" style="background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.5);color:#fca5a5">Known Failure (Both)</span>' };
+    }
+    if (mFail > 0) {
+      return { code: 'MANUAL_ISSUE', badge: '<span class="tag" style="background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.5);color:#fca5a5">Manual Failed / Blocked</span>' };
+    }
+    if (mPass > 0 && autoInfo.state === 'AUTO_FAIL') {
+      return { code: 'SCRIPT_DRIFT', badge: '<span class="tag" style="background:rgba(234,179,8,0.18);border-color:rgba(234,179,8,0.5);color:#fde047">Script Drift / Flake</span>' };
+    }
+    if (mPass > 0 && (entry.manualPending || 0) === 0 && autoInfo.state === 'AUTO_PASS') {
+      return { code: 'READY', badge: renderStatusBadge('PASSED') };
+    }
+    if (mExec === 0) {
+      return { code: 'PENDING', badge: '<span class="tag" style="color:#94a3b8">Pending Manual UAT</span>' };
+    }
+    return { code: 'PENDING', badge: '<span class="tag" style="color:#93c5fd">Manual In Progress</span>' };
+  }
+
+  function renderKPIs(runs, latest) {
+    const totalScope = latest ? (latest.totalInScope || latest.executedCount || 0) : 0;
+    const executed = latest ? (latest.executedCount || 0) : 0;
+    const excluded = latest ? (latest.excludedCount || 0) : 0;
+    const hasUat = uatEntries.length > 0;
+    const totalUat = hasUat ? uatEntries.reduce((a, e) => a + (e.uatCount || 0), 0) : totalScope;
+    const autoUat = hasUat ? uatEntries.filter(e => e.automated).reduce((a, e) => a + (e.uatCount || 0), 0) : executed;
+    const manualUat = hasUat ? (totalUat - autoUat) : excluded;
+    const autoRate = totalUat > 0 ? Math.round((autoUat * 100) / totalUat) : 100;
+
+    const mods = latest && latest.modules ? latest.modules : [];
+    const totalReqMods = hasUat ? uatEntries.length : mods.length;
+    const coveredReqMods = hasUat
+      ? uatEntries.filter(e => e.automated).length
+      : mods.filter(m => m.failed === 0 && m.blocked === 0 && m.passed > 0).length;
+    const uncoveredReqMods = totalReqMods - coveredReqMods;
+    const modPct = totalReqMods > 0 ? Math.round((coveredReqMods * 100) / totalReqMods) : 0;
+
+    const sumPassed = runs.reduce((a, r) => a + (r.passed || 0), 0);
+    const sumFailed = runs.reduce((a, r) => a + (r.failed || 0), 0);
+    const sumTotalExec = runs.reduce((a, r) => a + (r.executedCount || 0), 0);
+
+    const flaky = computeFlaky(getProjectScopedRuns());
+    const slowCount = ((latest && latest.scenarios) || []).filter(s => (s.durationSec || 0) >= 20).length;
+    const mismatchCount = uatEntries.filter(e => {
+      const st = computeParityState(e, matchAutoModule(e, latest)).code;
+      return st === 'BLIND_SPOT' || st === 'SCRIPT_DRIFT';
+    }).length;
+    const uatDefectCount = uatDefects.length;
+    const suggestions = slowCount + (latest ? latest.failed : 0) + mismatchCount;
+
+    const mPassed = uatBaseline.manualPassed || 0;
+    const mFailed = uatBaseline.manualFailed || 0;
+    const mBlocked = uatBaseline.manualBlocked || 0;
+    const hasManualResults = (mPassed + mFailed + mBlocked + (uatBaseline.manualSkipped || 0)) > 0;
+
+    // Mini bar heights
+    const b1 = Math.max(12, Math.min(44, Math.round(autoRate * 0.44)));
+    // Gauge arc (semi circle radius 36, circumference half = 113.1)
+    const arcLen = 113.1;
+    const arcOffset = arcLen - (arcLen * modPct) / 100;
+    // Sparkline points
+    const sparkRuns = runs.slice(-8);
+    const sparkPts = sparkRuns.map((r, i) => {
+      const x = sparkRuns.length === 1 ? 45 : Math.round((i / (sparkRuns.length - 1)) * 88);
+      const pct = r.executedCount ? (r.passed / r.executedCount) : 1;
+      const y = Math.round(36 - pct * 28);
+      return x + ',' + y;
+    }).join(' ');
+
+    document.getElementById('kpiRow').innerHTML = `
+      <div class="card">
+        <div class="kpi-head">
+          <div class="kpi-title">Test Cases Overview</div>
+          <div class="kpi-icon">&#9776;</div>
+        </div>
+        <div class="kpi-body">
+          <div>
+            <div class="kpi-sub">${hasUat ? 'Total UAT Cases:' : 'Total Suite Scope:'}</div>
+            <div class="kpi-big">${totalUat.toLocaleString()}</div>
+            <div class="kpi-stats">
+              <div>${hasUat ? 'Automated' : 'Executed'}: <span class="c-green">${autoUat}</span></div>
+              <div>${hasUat ? 'Manual / APK' : 'Excluded/Other'}: <span class="c-cyan">${manualUat}</span></div>
+              ${hasManualResults ? `<div class="kpi-sub" style="margin-top:4px">Manual UAT: <b class="c-green">${mPassed}P</b> · <b class="c-red">${mFailed}F</b> · <b class="c-orange">${mBlocked}B</b></div>` : ''}
+            </div>
+          </div>
+          <div style="text-align:center">
+            <svg width="78" height="58" viewBox="0 0 78 58">
+              <text x="39" y="12" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">${autoRate}%</text>
+              <rect x="8" y="${54 - Math.max(12, Math.round(b1 * 0.55))}" width="16" height="${Math.max(12, Math.round(b1 * 0.55))}" rx="3" fill="#38bdf8" opacity="0.85"/>
+              <rect x="31" y="${54 - b1}" width="16" height="${b1}" rx="3" fill="#3b82f6"/>
+              <rect x="54" y="${54 - Math.max(14, Math.round(b1 * 0.72))}" width="16" height="${Math.max(14, Math.round(b1 * 0.72))}" rx="3" fill="#8b5cf6" opacity="0.9"/>
+            </svg>
+            <div class="kpi-sub">${hasUat ? 'Automation Rate' : 'Run Scope Rate'}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="cursor:pointer" onclick="window.__switchView('requirements')">
+        <div class="kpi-head">
+          <div class="kpi-title">${hasUat ? 'Requirement Coverage' : 'Module Coverage'}</div>
+          <div class="kpi-icon" style="color:#a78bfa">&#9879;</div>
+        </div>
+        <div class="kpi-body">
+          <div>
+            <div class="kpi-sub">${hasUat ? 'Total UAT Modules:' : 'Total Modules:'}</div>
+            <div class="kpi-big">${totalReqMods}</div>
+            <div class="kpi-stats">
+              <div>${hasUat ? 'Covered (Auto)' : 'Passing'}: <span class="c-green">${coveredReqMods}</span></div>
+              <div>${hasUat ? 'Manual / APK' : 'With Failures'}: <span class="c-red">${uncoveredReqMods}</span></div>
+            </div>
+          </div>
+          <div style="text-align:center">
+            <svg width="94" height="58" viewBox="0 0 94 58">
+              <defs>
+                <linearGradient id="gCov" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#22c55e"/>
+                </linearGradient>
+              </defs>
+              <path d="M 11 49 A 36 36 0 0 1 83 49" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="8" stroke-linecap="round"/>
+              <path d="M 11 49 A 36 36 0 0 1 83 49" fill="none" stroke="url(#gCov)" stroke-width="8" stroke-linecap="round"
+                stroke-dasharray="${arcLen}" stroke-dashoffset="${arcOffset}"/>
+              <text x="47" y="45" fill="#f8fafc" font-size="14" font-weight="700" text-anchor="middle">${modPct}%</text>
+            </svg>
+            <div class="kpi-sub">Coverage</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-head">
+          <div class="kpi-title">Test Scenarios Executed</div>
+          <div class="kpi-icon">&#10148;</div>
+        </div>
+        <div class="kpi-body">
+          <div>
+            <div class="kpi-sub">Total Executed (${runs.length} run${runs.length === 1 ? '' : 's'}):</div>
+            <div class="kpi-big">${sumTotalExec.toLocaleString()}</div>
+            <div class="kpi-stats">
+              <div>Passed: <span class="c-green">${sumPassed}</span></div>
+              <div>Failed: <span class="c-red">${sumFailed}</span></div>
+            </div>
+          </div>
+          <div>
+            <svg width="92" height="44" viewBox="0 0 92 44">
+              <polyline fill="none" stroke="#22c55e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${sparkPts}"/>
+            </svg>
+            <div class="kpi-sub" style="text-align:right">Pass Trend</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="cursor:pointer" onclick="window.__switchView('insights')">
+        <div class="kpi-head">
+          <div class="kpi-title">Execution Insights</div>
+          <div class="kpi-icon" style="color:#38bdf8">&#10022;</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:4px;">
+          <div>
+            <div class="kpi-sub">Flaky Tests Detected:</div>
+            <div style="font-size:26px; font-weight:700; line-height:1.15;">${flaky.length}</div>
+          </div>
+          <div>
+            <div class="kpi-sub">Alerts (Slow/Fails/UAT Mismatch):</div>
+            <div style="font-size:26px; font-weight:700; line-height:1.15;">${suggestions}${uatDefectCount ? ` <span style="font-size:13px;color:#fca5a5">(${uatDefectCount} UAT Defects)</span>` : ''}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStackedBars(runs) {
+    const items = barMode === 'day' ? aggregateRunsByDay(runs) : runs;
+    document.getElementById('barChartTitle').textContent = barMode === 'day'
+      ? 'Test Case Execution Status (Day by Day)'
+      : 'Test Case Execution Status (Per Run)';
+    const wrap = document.getElementById('stackedBarWrap');
+    if (!items.length) {
+      wrap.innerHTML = `<div style="padding:36px 16px;text-align:center;color:var(--muted)">No executions recorded for the selected suite & timeframe.</div>`;
+      return;
+    }
+    const maxBars = barMode === 'day' ? 14 : 12;
+    const slice = items.slice(-maxBars);
+    const maxVal = Math.max(5, ...slice.map(r => r.executedCount || 0));
+    const hasTwoLines = slice.some(r => /^(.+?)\s+(\d{1,2}:\d{2})$/.test((r.shortLabel || '').trim()));
+    const w = 640, padL = 36, padT = 10, slot = (w - padL - 12) / Math.max(1, slice.length);
+    const angled = slot < 42;
+    const padB = angled ? 44 : (hasTwoLines ? 36 : 28);
+    const h = 172 + padB + padT, plotH = h - padB - padT;
+    const barW = Math.min(34, Math.max(14, slot * 0.56));
+
+    let svg = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:${Math.max(220, h + 8)}px;overflow:visible">`;
+    for (let t = 0; t <= 4; t++) {
+      const y = padT + plotH - (plotH * t) / 4;
+      const val = Math.round((maxVal * t) / 4);
+      svg += `<line x1="${padL}" y1="${y}" x2="${w - 8}" y2="${y}" stroke="rgba(148,163,184,0.12)" />`;
+      svg += `<text x="${padL - 8}" y="${y + 4}" fill="#94a3b8" font-size="10.5" text-anchor="end">${val}</text>`;
+    }
+
+    slice.forEach((r, idx) => {
+      const x = padL + idx * slot + (slot - barW) / 2;
+      const segs = [
+        { v: r.passed || 0, c: '#22c55e' },
+        { v: r.failed || 0, c: '#ef4444' },
+        { v: r.skipped || 0, c: '#eab308' },
+        { v: r.blocked || 0, c: '#f97316' }
+      ];
+      let curY = padT + plotH;
+      segs.forEach(seg => {
+        if (seg.v <= 0) return;
+        const sh = Math.max(2, (seg.v / maxVal) * plotH);
+        curY -= sh;
+        svg += `<rect class="bar-seg" data-run="${idx}" x="${x}" y="${curY}" width="${barW}" height="${sh}" rx="2" fill="${seg.c}"/>`;
+      });
+      svg += `<rect class="bar-hit" data-run="${idx}" x="${x - 4}" y="${padT}" width="${barW + 8}" height="${plotH + padB - 2}" fill="transparent" style="cursor:pointer"/>`;
+      const cx = x + barW / 2;
+      const rawLabel = (r.shortLabel || ('Run ' + (idx + 1))).trim();
+      const parts = rawLabel.match(/^(.+?)\s+(\d{1,2}:\d{2})$/);
+      if (angled) {
+        const ly = padT + plotH + 14;
+        svg += `<text x="${cx}" y="${ly}" fill="#94a3b8" font-size="9.5" text-anchor="end" transform="rotate(-32 ${cx} ${ly})">${esc(rawLabel)}</text>`;
+      } else if (parts) {
+        const ly = padT + plotH + 15;
+        svg += `<text x="${cx}" y="${ly}" fill="#cbd5e1" font-size="9.5" text-anchor="middle">${esc(parts[1])}<tspan x="${cx}" dy="11" fill="#64748b" font-size="9">${esc(parts[2])}</tspan></text>`;
+      } else {
+        svg += `<text x="${cx}" y="${padT + plotH + 16}" fill="#94a3b8" font-size="9.5" text-anchor="middle">${esc(rawLabel)}</text>`;
+      }
+    });
+    svg += '</svg>';
+
+    wrap.innerHTML = svg;
+    wrap.querySelectorAll('.bar-hit').forEach(el => {
+      const r = slice[Number(el.getAttribute('data-run'))];
+      const projTag = r.projectName ? `<span class="tag" style="margin-right:6px;background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.4);color:#7dd3fc">${esc(r.projectName)}</span>` : '';
+      const badge = r.suiteCategory ? `<span class="tag" style="margin-right:6px">${esc(r.suiteCategory)}</span>` : '';
+      el.addEventListener('mousemove', e => showTip(e,
+        `<div style="font-weight:700;margin-bottom:4px">${projTag}${badge}${esc(r.suiteName)}</div>
+         <div style="color:#94a3b8;margin-bottom:5px">${esc(r.displayDate)} &bull; ${esc(r.environment)}</div>
+         <div>Passed: <b class="c-green">${r.passed}</b> | Failed: <b class="c-red">${r.failed}</b></div>
+         <div>Skipped: <b class="c-yellow">${r.skipped}</b> | Blocked: <b class="c-orange">${r.blocked}</b></div>`
+      ));
+      el.addEventListener('mouseleave', hideTip);
+      el.addEventListener('click', () => { const href = r.reportHref || r.reportFileName; if (href) window.open(href, '_blank'); });
+    });
+  }
+
+  function renderDonut(latest) {
+    const mods = (latest && latest.modules) || [];
+    const full = mods.filter(m => m.failed === 0 && m.blocked === 0 && m.skipped === 0 && m.passed > 0).length;
+    const partial = mods.filter(m => m.passed > 0 && (m.failed > 0 || m.skipped > 0 || m.blocked > 0)).length;
+    const failing = mods.filter(m => m.passed === 0 && m.failed > 0).length;
+    const blockedOnly = Math.max(0, mods.length - full - partial - failing);
+    const total = mods.length;
+
+    const slices = [
+      { label: 'Fully Passed', v: full, c: '#3b82f6' },
+      { label: 'Partial / Mixed', v: partial, c: '#8b5cf6' },
+      { label: 'Failing', v: failing, c: '#f97316' },
+      { label: 'Skipped / Blocked', v: blockedOnly, c: '#64748b' }
+    ];
+
+    const r = 60, cx = 110, cy = 102, circ = 2 * Math.PI * r;
+    let acc = 0;
+    let arcs = '';
+    slices.forEach(s => {
+      if (s.v <= 0 || total === 0) return;
+      const len = (s.v / total) * circ;
+      const offset = -acc;
+      acc += len;
+      arcs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.c}" stroke-width="24"
+        stroke-dasharray="${len} ${circ}" stroke-dashoffset="${offset}" transform="rotate(-90 ${cx} ${cy})"
+        class="donut-seg" data-label="${esc(s.label)}" data-val="${s.v}"/>`;
+    });
+    if (total === 0) {
+      arcs = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="24"/>`;
+    }
+
+    const legendRows = slices.map(s => {
+      const pct = total > 0 ? Math.round((s.v * 100) / total) : 0;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;font-size:12.5px">
+        <span class="legend-item"><span class="dot" style="background:${s.c}"></span>${esc(s.label)}</span>
+        <span style="font-weight:600">${s.v} <span style="color:#94a3b8">(${pct}%)</span></span>
+      </div>`;
+    }).join('');
+
+    const wrap = document.getElementById('donutWrap');
+    wrap.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <svg width="220" height="204" viewBox="0 0 220 204">
+        ${arcs}
+        <text x="${cx}" y="${cy - 2}" fill="#f8fafc" font-size="22" font-weight="700" text-anchor="middle">${total}</text>
+        <text x="${cx}" y="${cy + 16}" fill="#94a3b8" font-size="12" text-anchor="middle">Modules</text>
+      </svg>
+      <div style="flex:1;min-width:165px">${legendRows}</div>
+    </div>`;
+
+    wrap.querySelectorAll('.donut-seg').forEach(el => {
+      el.addEventListener('mousemove', e => showTip(e,
+        `<b>${el.getAttribute('data-label')}</b>: ${el.getAttribute('data-val')} module(s)`));
+      el.addEventListener('mouseleave', hideTip);
+    });
+  }
+
+  function renderScenarioTable(targetId, scenarios, stabilityMap, limit, fallbackHref) {
+    const rows = (limit ? scenarios.slice(0, limit) : scenarios).map(sc => {
+      const st = stabilityMap[sc.methodKey || sc.name];
+      const stabPct = st && st.total ? Math.round((st.pass * 100) / st.total) + '%' : '100%';
+      const errHtml = sc.errorMessage ? `<div class="err-msg" title="${esc(sc.errorMessage)}">${esc(sc.errorMessage)}</div>` : '';
+      const href = sc.reportHref || fallbackHref || sc.reportFileName;
+      const linkHtml = href ? `<a class="id-link" href="${esc(href)}" target="_blank">${esc(sc.scenarioId)}</a>` : esc(sc.scenarioId);
+      return `<tr>
+        <td>${linkHtml}</td>
+        <td><div style="font-weight:500">${esc(sc.name)}</div>${errHtml}</td>
+        <td><span class="tag">${esc(sc.module)}</span></td>
+        <td>${renderStatusBadge(sc.status)}</td>
+        <td>${fmtDuration(sc.durationSec)}</td>
+        <td>${stabPct}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById(targetId).innerHTML = rows.length
+      ? `<table><thead><tr><th>Scenario ID</th><th>Name</th><th>Module</th><th>Status</th><th>Execution Time</th><th>Pass Stability</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No matching test scenarios found.</div>`;
+  }
+
+  function renderModulesView(latest) {
+    const mods = (latest && latest.modules) || [];
+    const rows = mods.map(m => {
+      const pct = m.total > 0 ? Math.round((m.passed * 100) / m.total) : 0;
+      const color = pct === 100 ? 'var(--green)' : (pct >= 70 ? 'var(--yellow)' : 'var(--red)');
+      return `<tr>
+        <td style="font-weight:600">${esc(m.name)}</td>
+        <td class="c-green">${m.passed}</td>
+        <td class="c-red">${m.failed}</td>
+        <td class="c-yellow">${m.skipped}</td>
+        <td class="c-orange">${m.blocked}</td>
+        <td>${m.total}</td>
+        <td><span class="progress-track"><span class="progress-fill" style="width:${pct}%;background:${color}"></span></span>${pct}%</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('modulesTableWrap').innerHTML = rows.length
+      ? `<table><thead><tr><th>Module</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Blocked</th><th>Total</th><th>Pass Rate</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No module metrics available.</div>`;
+  }
+
+  function renderRunsView(runs) {
+    const rev = [...runs].reverse();
+    const rows = rev.map(r => {
+      const href = r.reportHref || r.reportFileName;
+      return `<tr>
+      <td style="font-weight:600">${esc(r.displayDate)}</td>
+      <td><span class="tag" style="background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.35);color:#7dd3fc">${esc(r.projectName || 'Indus Towers ESH')}</span></td>
+      <td><span class="tag">${esc(r.suiteCategory || 'General')}</span></td>
+      <td>${esc(r.suiteName)}</td>
+      <td><span class="tag">${esc(r.environment)}</span></td>
+      <td>${esc(r.browser)}</td>
+      <td class="c-green">${r.passed}</td>
+      <td class="c-red">${r.failed}</td>
+      <td class="c-yellow">${r.skipped}</td>
+      <td class="c-orange">${r.blocked}</td>
+      <td>${fmtDuration(r.durationSec)}</td>
+      <td>${href ? `<a class="id-link" href="${esc(href)}" target="_blank">Extent Report &#8599;</a>` : '-'}</td>
+    </tr>`;
+    }).join('');
+    document.getElementById('runsTableWrap').innerHTML = rows.length
+      ? `<table><thead><tr><th>Executed At</th><th>Project</th><th>Suite Type</th><th>Suite Name</th><th>Environment</th><th>Browser</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Blocked</th><th>Duration</th><th>Detailed Report</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No execution runs match the active project/suite/timeframe filter.</div>`;
+  }
+
+  function renderInsightsView(latest) {
+    const flaky = computeFlaky(getProjectScopedRuns());
+    const fRows = flaky.map(f => `<tr>
+      <td style="font-weight:500">${esc(f.name)}</td>
+      <td>${f.runs}</td>
+      <td>${f.flips}</td>
+      <td>${f.rate}%</td>
+    </tr>`).join('');
+    document.getElementById('flakyTableWrap').innerHTML = fRows.length
+      ? `<table><thead><tr><th>Test Method</th><th>Runs</th><th>Status Flips</th><th>Pass Rate</th></tr></thead><tbody>${fRows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No Pass/Fail oscillations detected across recorded history yet.</div>`;
+
+    const slow = [...((latest && latest.scenarios) || [])]
+      .sort((a, b) => (b.durationSec || 0) - (a.durationSec || 0))
+      .slice(0, 12);
+    const sRows = slow.map(s => `<tr>
+      <td>${esc(s.name)}</td>
+      <td><span class="tag">${esc(s.module)}</span></td>
+      <td>${renderStatusBadge(s.status)}</td>
+      <td style="font-weight:600">${fmtDuration(s.durationSec)}</td>
+    </tr>`).join('');
+    document.getElementById('slowTableWrap').innerHTML = sRows.length
+      ? `<table><thead><tr><th>Test Scenario</th><th>Module</th><th>Status</th><th>Duration</th></tr></thead><tbody>${sRows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No scenarios recorded.</div>`;
+
+    const mismatches = uatEntries.map(e => {
+      const autoInfo = matchAutoModule(e, latest);
+      const parity = computeParityState(e, autoInfo);
+      return { e, autoInfo, parity };
+    }).filter(x => x.parity.code === 'BLIND_SPOT' || x.parity.code === 'SCRIPT_DRIFT' || x.parity.code === 'KNOWN_FAIL');
+    const pRows = mismatches.map(x => `<tr>
+      <td style="font-weight:600;color:#60a5fa">${esc(x.e.id)}</td>
+      <td><span class="tag">${esc(x.e.portal)}</span></td>
+      <td>${esc(x.e.subModule)}</td>
+      <td><span class="c-green">${x.e.manualPassed}P</span> / <span class="c-red">${x.e.manualFailed}F</span> / <span class="c-orange">${x.e.manualBlocked}B</span></td>
+      <td>${esc(x.autoInfo.label)}</td>
+      <td>${x.parity.badge}</td>
+    </tr>`).join('');
+    document.getElementById('parityWrap').innerHTML = pRows.length
+      ? `<table><thead><tr><th>Req ID</th><th>Portal</th><th>Sub Module</th><th>Manual UAT</th><th>Latest Automation</th><th>Parity Finding</th></tr></thead><tbody>${pRows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No Manual vs Automation parity mismatches detected.</div>`;
+
+    const dRows = uatDefects.map(d => `<tr>
+      <td style="font-weight:600;color:#60a5fa">${esc(d.testCaseId)}</td>
+      <td><span class="tag">${esc(d.portal)}</span></td>
+      <td>${esc(d.module)}${d.subModule ? ' &rsaquo; ' + esc(d.subModule) : ''}</td>
+      <td style="font-weight:500">${esc(d.scenario)}</td>
+      <td>${renderStatusBadge(d.status)}</td>
+      <td>${esc(d.actualResult || d.comments || '-')}</td>
+      <td>${esc(d.testedBy || '-')}</td>
+      <td>${esc(d.executionDate || '-')}</td>
+    </tr>`).join('');
+    document.getElementById('uatDefectsWrap').innerHTML = dRows.length
+      ? `<table><thead><tr><th>ID</th><th>Portal</th><th>Module</th><th>Scenario</th><th>Status</th><th>Actual Result / Notes</th><th>Tested By</th><th>Date</th></tr></thead><tbody>${dRows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No Failed or Blocked UAT cases recorded in ${esc(uatBaseline.sourceWorkbook || 'Indus_Tower_UAT.xlsx')} yet.</div>`;
+  }
+
+  function refreshAll() {
+    syncProjectFilterOptions();
+    updateBrandHeader();
+    applyUatScopeForSelection();
+    const scopedRuns = getProjectScopedRuns();
+    const runs = getFilteredRuns();
+    const latest = runs.length ? runs[runs.length - 1] : null;
+    const stabilityMap = computeStabilityMap(scopedRuns);
+
+    if (latest) {
+      document.getElementById('topbarMeta').textContent =
+        `[${latest.projectName} · ${latest.suiteCategory || 'General'}] ${latest.suiteName}  •  Env: ${latest.environment}  •  Last Run: ${latest.displayDate} (${fmtDuration(latest.durationSec)})`;
+      document.getElementById('sidebarMeta').innerHTML =
+        `<b>Style:</b> Studio<br><b>Project:</b> ${esc(document.getElementById('projectFilter').value === 'ALL' ? 'All Projects' : latest.projectName)}<br><b>Runs Stored:</b> ${runsAll.length}<br><b>Matching:</b> ${runs.length}<br><b>Executor:</b> ${esc(latest.executedBy)}<br><b>Target:</b> ${esc(latest.environment)}`;
+      const btn = document.getElementById('openExtentBtn');
+      const latestHref = latest.reportHref || latest.reportFileName;
+      if (latestHref) {
+        btn.href = latestHref;
+        btn.style.display = 'inline-flex';
+      } else {
+        btn.style.display = 'none';
+      }
+    } else {
+      const selectedSuite = document.getElementById('suiteFilter').value;
+      document.getElementById('topbarMeta').textContent =
+        `No recorded runs for suite '${selectedSuite}' in the selected project/timeframe.`;
+      document.getElementById('sidebarMeta').innerHTML =
+        `<b>Style:</b> Studio<br><b>Runs Stored:</b> ${runsAll.length}<br><b>Matching:</b> 0`;
+      document.getElementById('openExtentBtn').style.display = 'none';
+    }
+
+    renderKPIs(runs, latest);
+    renderStackedBars(runs);
+    renderDonut(latest);
+
+    const allScenarios = (latest && latest.scenarios) || [];
+    const latestHrefFallback = latest ? (latest.reportHref || latest.reportFileName) : '';
+    const q1 = (document.getElementById('recentSearch').value || '').trim().toLowerCase();
+    const recentFiltered = allScenarios.filter(s => {
+      const matchStatus = statusFilter === 'ALL' || s.status === statusFilter;
+      const matchQuery = !q1 || (s.name + ' ' + s.module + ' ' + s.scenarioId).toLowerCase().includes(q1);
+      return matchStatus && matchQuery;
+    });
+    // Sort Failed/Blocked first for quick visibility in Recent Test Scenarios
+    const orderedRecent = [...recentFiltered].sort((a, b) => {
+      const rank = st => st === 'FAILED' ? 0 : (st === 'BLOCKED' ? 1 : (st === 'SKIPPED' ? 2 : 3));
+      return rank(a.status) - rank(b.status);
+    });
+    renderScenarioTable('recentTableWrap', orderedRecent, stabilityMap, 12, latestHrefFallback);
+
+    const q2 = (document.getElementById('allCasesSearch').value || '').trim().toLowerCase();
+    const allFiltered = allScenarios.filter(s =>
+      !q2 || (s.name + ' ' + s.module + ' ' + s.errorMessage + ' ' + s.scenarioId).toLowerCase().includes(q2));
+    renderScenarioTable('allCasesTableWrap', allFiltered, stabilityMap, null, latestHrefFallback);
+
+    renderModulesView(latest);
+    renderRunsView(runs);
+    renderInsightsView(latest);
+    renderUatView(latest);
+  }
+
+  function renderSuiteInventory(suiteF, q) {
+    const wrap = document.getElementById('uatSuitesWrap');
+    const meta = document.getElementById('uatSuitesMeta');
+    if (!wrap) return;
+    const suites = getScopedSuiteCatalog();
+    if (!suites.length) {
+      if (meta) meta.textContent = '';
+      wrap.innerHTML = `<div style="padding:18px;color:var(--muted)">No TestNG suite inventory recorded for the selected project.</div>`;
+      return;
+    }
+    const filtered = suites.filter(s => {
+      const cat = String(s.suiteCategory || '').toLowerCase();
+      const groups = (s.groups || []).join(' ').toLowerCase();
+      const name = String(s.suiteName || '').toLowerCase();
+      const file = String(s.suiteFile || '').toLowerCase();
+      const mods = (s.modules || []).join(' ').toLowerCase();
+      const matchS = !suiteF || suiteF === 'ALL' ||
+        (suiteF === 'N/A' ? false : (cat === suiteF.toLowerCase() || groups.includes(suiteF.toLowerCase()) || name.includes(suiteF.toLowerCase())));
+      const matchQ = !q || (s.projectName + ' ' + name + ' ' + file + ' ' + cat + ' ' + groups + ' ' + mods).toLowerCase().includes(q);
+      return matchS && matchQ;
+    });
+    const totalTests = filtered.reduce((acc, s) => acc + (s.declaredTestCount || 0), 0);
+    if (meta) meta.textContent = `${filtered.length} suite XML(s) • ${totalTests} declared @Test methods`;
+    const rows = filtered.map(s => {
+      const grpHtml = (s.groups && s.groups.length)
+        ? s.groups.map(g => `<span class="tag" style="margin-right:4px">${esc(g)}</span>`).join('')
+        : '<span style="color:var(--muted)">All</span>';
+      const modText = (s.modules && s.modules.length) ? s.modules.join(', ') : '-';
+      return `<tr>
+        <td><div style="font-weight:600">${esc(s.suiteName)}</div><div style="font-size:11.5px;color:var(--muted)">${esc(s.suiteFile)}</div></td>
+        <td><span class="tag" style="background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.35);color:#7dd3fc">${esc(s.projectName || s.projectId)}</span></td>
+        <td><span class="tag">${esc(s.suiteCategory || 'General')}</span></td>
+        <td>${s.classCount || 0}</td>
+        <td style="font-weight:700">${s.declaredTestCount || 0}</td>
+        <td>${grpHtml}</td>
+        <td style="max-width:340px;white-space:normal">${esc(modText)}</td>
+      </tr>`;
+    }).join('');
+    wrap.innerHTML = rows.length
+      ? `<table><thead><tr><th>Suite Name &amp; File</th><th>Project</th><th>Category</th><th>Classes</th><th>Declared @Tests</th><th>Groups</th><th>Modules Covered</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No matching TestNG suites found.</div>`;
+  }
+
+  function renderUatView(latest) {
+    const titleEl = document.getElementById('uatCardTitle');
+    if (titleEl) {
+      titleEl.textContent = `UAT Baseline & Live Sign-Off Parity (${uatBaseline.sourceWorkbook || 'UAT Workbook'})`;
+    }
+    syncUatFilterOptions();
+    const q = (document.getElementById('uatSearch').value || '').trim().toLowerCase();
+    const portalF = document.getElementById('uatPortalFilter').value;
+    const suiteF = document.getElementById('uatSuiteFilter').value;
+    const parityF = document.getElementById('uatParityFilter').value;
+
+    const wrap = document.getElementById('uatTableWrap');
+    if (!uatEntries.length) {
+      wrap.innerHTML = `<div style="padding:18px;color:var(--muted)">No UAT baseline configured.</div>`;
+      renderSuiteInventory(suiteF, q);
+      return;
+    }
+    const enriched = uatEntries.map(e => {
+      const autoInfo = matchAutoModule(e, latest);
+      const parity = computeParityState(e, autoInfo);
+      return { e, autoInfo, parity };
+    });
+    const filtered = enriched.filter(({ e, parity }) => {
+      const matchP = portalF === 'ALL' || e.portal === portalF;
+      const aSuite = String(e.automationSuite || '').toLowerCase();
+      const matchS = suiteF === 'ALL' ||
+        (suiteF === 'N/A' ? (!e.automated || aSuite.includes('n/a') || aSuite.includes('not applicable')) : aSuite.includes(suiteF.toLowerCase()));
+      const matchPar = parityF === 'ALL' || parity.code === parityF;
+      const matchQ = !q || (e.id + ' ' + e.portal + ' ' + e.module + ' ' + e.subModule + ' ' + e.automationSuite + ' ' + parity.code).toLowerCase().includes(q);
+      return matchP && matchS && matchPar && matchQ;
+    });
+    const rows = filtered.map(({ e, autoInfo, parity }) => {
+      const mp = e.manualPassed || 0, mf = e.manualFailed || 0, mb = e.manualBlocked || 0, mpend = e.manualPending || 0;
+      const manualSummary = (mp + mf + mb + (e.manualSkipped || 0) === 0)
+        ? `<span style="color:var(--muted)">${e.uatCount} Pending</span>`
+        : `<span class="c-green">${mp}P</span> · <span class="c-red">${mf}F</span> · <span class="c-orange">${mb}B</span>${mpend ? ` · <span style="color:var(--muted)">${mpend} Pend</span>` : ''}`;
+      return `<tr>
+        <td style="font-weight:600;color:#60a5fa">${esc(e.id)}</td>
+        <td><span class="tag">${esc(e.portal)}</span></td>
+        <td>${esc(e.module)} &rsaquo; <b>${esc(e.subModule)}</b></td>
+        <td style="font-weight:700">${e.uatCount}</td>
+        <td>${manualSummary}</td>
+        <td>${esc(autoInfo.label)}</td>
+        <td>${esc(e.automationSuite)}</td>
+        <td>${parity.badge}</td>
+      </tr>`;
+    }).join('');
+    wrap.innerHTML = rows.length
+      ? `<table><thead><tr><th>Req ID</th><th>Portal</th><th>Module &amp; Sub Module</th><th>UAT Cases</th><th>Manual UAT (P/F/B)</th><th>Latest Auto</th><th>Automation Suite</th><th>Sign-Off / Parity</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<div style="padding:18px;color:var(--muted)">No matching UAT entries found.</div>`;
+    renderSuiteInventory(suiteF, q);
+  }
+
+  window.__switchView = function(view) {
+    activeView = view;
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-view') === view));
+    ['dashboard', 'testcases', 'requirements', 'modules', 'runs', 'insights'].forEach(v => {
+      document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+    });
+    const titles = { dashboard: 'Dashboard', testcases: 'Test Cases', requirements: 'UAT Coverage', modules: 'Modules', runs: 'Execution Runs', insights: 'Execution Insights' };
+    document.getElementById('pageTitle').textContent = titles[view] || 'Dashboard';
+  };
+
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => window.__switchView(btn.getAttribute('data-view'))));
+  document.getElementById('projectFilter').addEventListener('change', refreshAll);
+  document.getElementById('suiteFilter').addEventListener('change', refreshAll);
+  document.getElementById('rangeFilter').addEventListener('change', refreshAll);
+  document.getElementById('recentSearch').addEventListener('input', refreshAll);
+  document.getElementById('allCasesSearch').addEventListener('input', refreshAll);
+  document.getElementById('uatSearch').addEventListener('input', refreshAll);
+  document.getElementById('uatPortalFilter').addEventListener('change', refreshAll);
+  document.getElementById('uatSuiteFilter').addEventListener('change', refreshAll);
+  document.getElementById('uatParityFilter').addEventListener('change', refreshAll);
+  document.querySelectorAll('#barModeToggle .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      barMode = btn.getAttribute('data-barmode');
+      document.querySelectorAll('#barModeToggle .pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      refreshAll();
+    });
+  });
+  document.querySelectorAll('.table-controls .pill-btn[data-status]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      statusFilter = btn.getAttribute('data-status');
+      document.querySelectorAll('.table-controls .pill-btn[data-status]').forEach(b => b.classList.toggle('active', b === btn));
+      refreshAll();
+    });
+  });
+
+  // ── Client-side Offline .xlsx UAT Importer (ZIP Central Directory + DecompressionStream + DOMParser) ──
+  function normalizeUatStatusJs(raw) {
+    const val = String(raw || '').trim().toUpperCase();
+    if (!val || val === 'PENDING' || val === 'NOT STARTED' || val === 'IN PROGRESS' || val === 'TODO') return 'PENDING';
+    if (val.startsWith('PASS') || val === 'OK' || val === 'COMPLETED' || val === 'DONE') return 'PASSED';
+    if (val.startsWith('FAIL') || val === 'BUG' || val === 'DEFECT' || val === 'ERROR') return 'FAILED';
+    if (val.startsWith('BLOCK') || val.includes('HOLD')) return 'BLOCKED';
+    if (val.startsWith('SKIP') || val === 'N/A' || val === 'NA' || val.includes('NOT APPLICABLE')) return 'SKIPPED';
+    return 'PENDING';
+  }
+
+  function resolveTargetUatIdJs(sheetName, module, subModule, scenario, step, id) {
+    const s = String(sheetName || '').trim().toLowerCase();
+    const m = String(module || '').trim().toLowerCase();
+    const sub = String(subModule || '').trim().toLowerCase();
+    const ctx = (String(scenario || '') + ' ' + String(step || '')).toLowerCase();
+    const isXrd = String(id || '').trim().toUpperCase().startsWith('TC')
+      || ['vrdeveloper', 'clientadmin', 'clienthod-manager', 'clienttrainer', 'exe', 'apk'].includes(s)
+      || (typeof uatEntries !== 'undefined' && Array.isArray(uatEntries) && uatEntries.some(e => String(e.id || '').startsWith('XRD-')));
+    if (isXrd) {
+      if (s === 'superadmin') {
+        if (m.includes('authentication')) return 'XRD-01';
+        if (m.includes('dashboard')) return 'XRD-02';
+        if (m.includes('organization management') || m.includes('organisation management')) return 'XRD-03';
+        if (m.includes('application')) return 'XRD-04';
+        if (m.includes('api requests')) return 'XRD-20';
+        if (m.includes('integration hub')) return 'XRD-56';
+        if (m.includes('product templates')) return 'XRD-57';
+        if (m.includes('organization rbac') || m.includes('organisation rbac')) return 'XRD-58';
+        if (m.includes('service notices')) return 'XRD-59';
+        if (m.includes('recovery')) return 'XRD-60';
+        if (m.includes('elearning')) return 'XRD-70';
+        if (m.includes('review')) return 'XRD-05';
+        if (m.includes('vr module catalogue') || m.includes('module catalogue')) return 'XRD-06';
+        if (m.includes('curriculum')) return 'XRD-07';
+        if (m.includes('question bank')) return 'XRD-08';
+        if (m.includes('assessment')) return 'XRD-09';
+        if (m.includes('license')) return 'XRD-10';
+        if (m.includes('mdm')) return 'XRD-11';
+        if (m.includes('offline portal')) return 'XRD-12';
+        if (m.includes('synchronization')) return 'XRD-13';
+        if (m.includes('developer')) return 'XRD-14';
+        if (m.includes('system health')) return 'XRD-15';
+        if (m.includes('audit log')) return 'XRD-16';
+        if (m.includes('support') || m.includes('helpdesk')) return 'XRD-17';
+        if (m.includes('privacy')) return 'XRD-61';
+        if (m.includes('settings') || m.includes('customization') || m.includes('customisation')) return 'XRD-18';
+        if (m.includes('notification')) return 'XRD-19';
+        if (m.includes('global ui')) return 'XRD-21';
+        return 'XRD-03';
+      }
+      if (s === 'vrdeveloper') {
+        if (m.includes('authentication')) return 'XRD-22';
+        if (m.includes('dashboard')) return 'XRD-23';
+        if (m.includes('assigned client')) return 'XRD-24';
+        if (m.includes('upload')) return 'XRD-25';
+        if (m.includes('submission')) return 'XRD-26';
+        if (m.includes('api')) return 'XRD-27';
+        if (m.includes('profile') || m.includes('notification')) return 'XRD-28';
+        return 'XRD-24';
+      }
+      if (s === 'clientadmin') {
+        if (m.includes('org super admin') || m.includes('dynamic rbac')) return 'XRD-62';
+        if (m.includes('authentication') && !m.includes('lockout')) return 'XRD-29';
+        if (m.includes('dashboard')) return 'XRD-30';
+        if (m.includes('master')) return 'XRD-31';
+        if (m.includes('user management')) return 'XRD-32';
+        if (m.includes('documents')) return 'XRD-63';
+        if (m.includes('media')) return 'XRD-64';
+        if (m.includes('elearning') || m.includes('lrs')) return 'XRD-65';
+        if (m.includes('training record')) return 'XRD-66';
+        if (m.includes('unified profile') || m.includes('privacy')) return 'XRD-67';
+        if (m.includes('content hub') || m.includes('curriculum')) return 'XRD-33';
+        if (m.includes('training sessions') || m.includes('events')) return 'XRD-34';
+        if (m.includes('certificate')) return 'XRD-35';
+        if (m.includes('mdm') || m.includes('device verification')) return 'XRD-36';
+        if (m.includes('offline operations') || m.includes('sync')) return 'XRD-37';
+        if (m.includes('reports') || m.includes('downloads') || m.includes('lockout') || m.includes('helpdesk')) return 'XRD-38';
+        if (m.includes('settings')) return 'XRD-39';
+        return 'XRD-39';
+      }
+      if (s === 'clienthod-manager') {
+        if (m.includes('training record')) return 'XRD-68';
+        if (m.includes('authentication') || m.includes('dashboard')) return 'XRD-40';
+        if (m.includes('content hub') || m.includes('assignment')) return 'XRD-41';
+        if (m.includes('my events')) return 'XRD-42';
+        if (m.includes('team management')) return 'XRD-43';
+        return 'XRD-44';
+      }
+      if (s === 'clienttrainer') {
+        if (m.includes('training record')) return 'XRD-69';
+        if (m.includes('authentication') || m.includes('dashboard') || m.includes('schedule')) return 'XRD-45';
+        if (m.includes('sessions') || m.includes('results')) return 'XRD-46';
+        return 'XRD-47';
+      }
+      if (s === 'exe') {
+        if (m.includes('desktop shell') || m.includes('enrollment') || m.includes('authentication')) return 'XRD-48';
+        if (m.includes('dashboard') || m.includes('master') || m.includes('employee')) return 'XRD-49';
+        if (m.includes('catalog') || m.includes('execution') || m.includes('results') || m.includes('analytics')) return 'XRD-50';
+        return 'XRD-51';
+      }
+      if (s === 'apk') {
+        if (m.includes('mdm gate') || m.includes('authentication') || m.includes('spatial')) return 'XRD-52';
+        if (m.includes('dashboard') || m.includes('users') || m.includes('vault')) return 'XRD-53';
+        if (m.includes('execution') || m.includes('unity') || m.includes('results') || m.includes('analytics')) return 'XRD-54';
+        return 'XRD-55';
+      }
+    }
+    if (s === 'superadmin') {
+      if (sub.includes('access control')) return 'UAT-01';
+      if (sub.includes('activity log')) return 'UAT-02';
+      if (sub.includes('organogram')) return 'UAT-03';
+      if (sub.includes('device')) return 'UAT-04';
+      if (sub.includes('skill matrix')) return 'UAT-05';
+      if (sub.includes('recovery')) return 'UAT-06';
+      if (sub.includes('raise ticket') || sub.includes('helpdesk')) return 'UAT-07';
+      if (sub.includes('profile')) return 'UAT-08';
+      return 'UAT-09';
+    }
+    if (s === 'admin') {
+      if (sub.includes('overview')) return 'UAT-10';
+      if (sub.includes('department')) return 'UAT-11';
+      if (sub.includes('designation')) return 'UAT-12';
+      if (sub.includes('tower')) return 'UAT-13';
+      if (sub.includes('national')) return 'UAT-14';
+      if (sub.includes('circle')) return 'UAT-15';
+      if (sub.includes('cluster')) return 'UAT-16';
+      if (sub.includes('district')) return 'UAT-17';
+      if (sub.includes('site')) return 'UAT-18';
+      if (sub.includes('users')) return 'UAT-19';
+      if (sub.includes('group')) return 'UAT-20';
+      if (sub.includes('organogram')) return 'UAT-21';
+      if (sub.includes('question bank')) return 'UAT-22';
+      if (sub.includes('assessment')) return 'UAT-23';
+      if (sub.includes('courses')) return 'UAT-24';
+      if (sub.includes('assign training')) return 'UAT-25';
+      if (sub.includes('auto assignment') || sub.includes('auto assessment')) return 'UAT-26';
+      if (sub.includes('certificate')) return 'UAT-27';
+      if (sub.includes('reports')) return 'UAT-28';
+      if (sub.includes('feedback')) return 'UAT-29';
+      if (sub.includes('skill matrix')) return 'UAT-30';
+      if (sub.includes('events')) return 'UAT-31';
+      if (sub.includes('audit log')) return 'UAT-32';
+      if (sub.includes('device')) return 'UAT-33';
+      if (sub.includes('recovery')) return 'UAT-34';
+      if (sub.includes('raise ticket') || sub.includes('helpdesk')) return 'UAT-35';
+      if (sub.includes('profile')) return 'UAT-36';
+      return 'UAT-37';
+    }
+    if (s === 'manager') {
+      if (sub.includes('overview')) return 'UAT-38';
+      if (sub.includes('group')) return 'UAT-39';
+      if (sub.includes('assign training') || sub === 'assign') return 'UAT-40';
+      if (sub === 'organogram') return 'UAT-41';
+      if (sub.includes('reports')) return 'UAT-42';
+      if (sub === 'feedback') return 'UAT-43';
+      if (sub === 'events') return 'UAT-44';
+      if (sub.includes('recovery')) return 'UAT-45';
+      if (sub.includes('helpdesk') || sub.includes('raise ticket')) return 'UAT-46';
+      if (sub === 'profile') return 'UAT-47';
+      if (sub.includes('feedback, events') || m.includes('collaboration')) {
+        if (ctx.includes('/manager/organogram') || ctx.includes('organogram')) return 'UAT-41';
+        if (ctx.includes('/manager/feedback') || ctx.includes('feedback')) return 'UAT-43';
+        if (ctx.includes('/manager/events') || ctx.includes('events')) return 'UAT-44';
+        if (ctx.includes('/manager/profile') || ctx.includes('profile')) return 'UAT-47';
+      }
+      return 'UAT-48';
+    }
+    if (s === 'learner') {
+      if (sub.includes('dashboard') || m.includes('home')) return 'UAT-49';
+      if (sub.includes('course')) return 'UAT-50';
+      if (sub.includes('assessment')) return 'UAT-51';
+      if (sub.includes('certificate')) return 'UAT-52';
+      if (sub.includes('progress') || m.includes('reports')) return 'UAT-53';
+      if (sub.includes('profile')) return 'UAT-54';
+      return 'UAT-55';
+    }
+    return id;
+  }
+
+  function fmtExcelDateJs(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const n = Number(s);
+    if (!Number.isNaN(n) && n > 20000 && n < 90000 && /^[0-9]+([.][0-9]+)?$/.test(s)) {
+      const dt = new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86400000);
+      return dt.toISOString().slice(0, 10);
+    }
+    return s;
+  }
+
+  function colRefToIdxJs(ref) {
+    let idx = 0;
+    for (let i = 0; i < ref.length; i++) {
+      const code = ref.charCodeAt(i);
+      if (code >= 65 && code <= 90) idx = idx * 26 + (code - 64);
+      else if (code >= 97 && code <= 122) idx = idx * 26 + (code - 96);
+      else break;
+    }
+    return Math.max(0, idx - 1);
+  }
+
+  async function unzipXmlMap(arrayBuffer) {
+    const u8 = new Uint8Array(arrayBuffer);
+    const dv = new DataView(arrayBuffer);
+    const dec = new TextDecoder('utf-8');
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Invalid .xlsx (ZIP EOCD header not found)');
+    const cdEntries = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const entries = {};
+    for (let i = 0; i < cdEntries && p + 46 <= u8.length; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const commentLen = dv.getUint16(p + 32, true);
+      const localOff = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nameLen));
+      p += 46 + nameLen + extraLen + commentLen;
+      if (!name.endsWith('.xml') && !name.endsWith('.rels')) continue;
+      if (dv.getUint32(localOff, true) !== 0x04034b50) continue;
+      const lNameLen = dv.getUint16(localOff + 26, true);
+      const lExtraLen = dv.getUint16(localOff + 28, true);
+      const dataStart = localOff + 30 + lNameLen + lExtraLen;
+      const slice = u8.subarray(dataStart, dataStart + compSize);
+      if (method === 0) {
+        entries[name] = dec.decode(slice);
+      } else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Browser lacks DecompressionStream support for .xlsx files');
+        }
+        const stream = new Blob([slice]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        entries[name] = await new Response(stream).text();
+      }
+    }
+    return entries;
+  }
+
+  function parseXmlDoc(xmlStr) {
+    return new DOMParser().parseFromString(xmlStr, 'application/xml');
+  }
+
+  function readRowCellsJs(rowEl, sharedStrings) {
+    const out = {};
+    let seq = 0;
+    const cells = rowEl.getElementsByTagName('c');
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i];
+      const ref = c.getAttribute('r') || '';
+      const idx = ref ? colRefToIdxJs(ref) : seq;
+      seq = idx + 1;
+      const t = c.getAttribute('t') || '';
+      let val = '';
+      if (t === 'inlineStr') {
+        const ts = c.getElementsByTagName('t');
+        for (let k = 0; k < ts.length; k++) val += (ts[k].textContent || '');
+      } else {
+        const vs = c.getElementsByTagName('v');
+        if (vs.length) {
+          const raw = vs[0].textContent || '';
+          if (t === 's') {
+            const si = Number(raw);
+            val = (!Number.isNaN(si) && si >= 0 && si < sharedStrings.length) ? sharedStrings[si] : '';
+          } else {
+            val = raw;
+          }
+        }
+      }
+      out[idx] = val;
+    }
+    return out;
+  }
+
+  async function importUatWorkbookFile(file) {
+    const xmlMap = await unzipXmlMap(await file.arrayBuffer());
+    if (!xmlMap['xl/workbook.xml']) throw new Error('Missing xl/workbook.xml inside .xlsx');
+
+    const shared = [];
+    if (xmlMap['xl/sharedStrings.xml']) {
+      const ssDoc = parseXmlDoc(xmlMap['xl/sharedStrings.xml']);
+      const sis = ssDoc.getElementsByTagName('si');
+      for (let i = 0; i < sis.length; i++) {
+        let s = '';
+        const ts = sis[i].getElementsByTagName('t');
+        for (let j = 0; j < ts.length; j++) s += (ts[j].textContent || '');
+        shared.push(s);
+      }
+    }
+
+    const relMap = {};
+    if (xmlMap['xl/_rels/workbook.xml.rels']) {
+      const rDoc = parseXmlDoc(xmlMap['xl/_rels/workbook.xml.rels']);
+      const rels = rDoc.getElementsByTagName('Relationship');
+      for (let i = 0; i < rels.length; i++) {
+        const id = rels[i].getAttribute('Id');
+        let tgt = (rels[i].getAttribute('Target') || '').replace(/^[/]+/, '');
+        if (!tgt.startsWith('xl/')) tgt = 'xl/' + tgt;
+        relMap[id] = tgt;
+      }
+    }
+
+    const sheetTargets = {};
+    const wbDoc = parseXmlDoc(xmlMap['xl/workbook.xml']);
+    const sheets = wbDoc.getElementsByTagName('sheet');
+    for (let i = 0; i < sheets.length; i++) {
+      const name = sheets[i].getAttribute('name');
+      const rid = sheets[i].getAttribute('r:id') || sheets[i].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      if (name && relMap[rid]) sheetTargets[name] = relMap[rid];
+    }
+
+    const cloned = JSON.parse(JSON.stringify(initialUatBaseline));
+    if (!Array.isArray(cloned.entries)) cloned.entries = [];
+    const byId = {};
+    const counted = {};
+    cloned.entries.forEach(e => {
+      e.manualPassed = 0; e.manualFailed = 0; e.manualBlocked = 0; e.manualSkipped = 0; e.manualPending = 0;
+      e.manualResultStatus = 'Not Started';
+      byId[e.id] = e;
+      counted[e.id] = 0;
+    });
+    cloned.manualPassed = 0; cloned.manualFailed = 0; cloned.manualBlocked = 0; cloned.manualSkipped = 0; cloned.manualPending = 0;
+    cloned.defects = [];
+
+    const targetSheets = byId['XRD-01']
+      ? ['SuperAdmin', 'VRDeveloper', 'ClientAdmin', 'ClientHOD-Manager', 'ClientTrainer', 'EXE', 'APK']
+      : ['SuperAdmin', 'Admin', 'Manager', 'Learner'];
+    let parsedSheetCount = 0;
+    targetSheets.forEach(sName => {
+      const xmlStr = xmlMap[sheetTargets[sName]];
+      if (!xmlStr) return;
+      parsedSheetCount++;
+      const doc = parseXmlDoc(xmlStr);
+      const rowNodes = doc.getElementsByTagName('row');
+      if (rowNodes.length <= 1) return;
+      const hdr = readRowCellsJs(rowNodes[0], shared);
+      const colMap = {};
+      Object.keys(hdr).forEach(k => {
+        const nm = String(hdr[k] || '').trim().toLowerCase();
+        if (nm) colMap[nm] = Number(k);
+      });
+      const cId = colMap['test case id'] ?? 0, cMod = colMap['module'] ?? 1, cSub = colMap['sub module'] ?? 2;
+      const cScen = colMap['test scenario'] ?? 3, cStep = colMap['test steps'] ?? 4, cAct = colMap['actual result'] ?? 6;
+      const cStat = colMap['status'] ?? 7, cSev = colMap['severity'] ?? 8, cPri = colMap['priority'] ?? 9;
+      const cBy = colMap['tested by'] ?? 10, cDate = colMap['execution date'] ?? 12, cCom = colMap['comments'] ?? 13;
+
+      let lastMod = '', lastSub = '', lastScen = '';
+      for (let i = 1; i < rowNodes.length; i++) {
+        const vals = readRowCellsJs(rowNodes[i], shared);
+        const id = String(vals[cId] || '').trim();
+        let mod = String(vals[cMod] || '').trim();
+        let sub = String(vals[cSub] || '').trim();
+        let scen = String(vals[cScen] || '').trim();
+        const step = String(vals[cStep] || '').trim();
+        if (!id && !mod && !sub && !scen && !step) continue;
+        if (mod) lastMod = mod; else mod = lastMod;
+        if (sub) lastSub = sub; else sub = lastSub;
+        if (scen) lastScen = scen; else scen = lastScen;
+
+        const st = normalizeUatStatusJs(vals[cStat]);
+        const targetId = resolveTargetUatIdJs(sName, mod, sub, scen, step, id);
+        const entry = byId[targetId];
+        if (entry) {
+          counted[targetId] = (counted[targetId] || 0) + 1;
+          if (st === 'PASSED') { entry.manualPassed++; cloned.manualPassed++; }
+          else if (st === 'FAILED') { entry.manualFailed++; cloned.manualFailed++; }
+          else if (st === 'BLOCKED') { entry.manualBlocked++; cloned.manualBlocked++; }
+          else if (st === 'SKIPPED') { entry.manualSkipped++; cloned.manualSkipped++; }
+          else { entry.manualPending++; cloned.manualPending++; }
+        }
+        if ((st === 'FAILED' || st === 'BLOCKED') && cloned.defects.length < 200) {
+          cloned.defects.push({
+            testCaseId: id || targetId,
+            portal: sName,
+            module: mod,
+            subModule: sub,
+            scenario: scen || step,
+            status: st,
+            actualResult: String(vals[cAct] || '').trim(),
+            severity: String(vals[cSev] || '').trim(),
+            priority: String(vals[cPri] || '').trim(),
+            testedBy: String(vals[cBy] || '').trim(),
+            executionDate: fmtExcelDateJs(vals[cDate]),
+            comments: String(vals[cCom] || '').trim()
+          });
+        }
+      }
+    });
+
+    if (parsedSheetCount === 0) throw new Error('No SuperAdmin, Admin, Manager, or Learner sheets found');
+    cloned.entries.forEach(e => {
+      if ((counted[e.id] || 0) > 0) e.uatCount = counted[e.id];
+      if (e.manualFailed > 0) e.manualResultStatus = 'Failed';
+      else if (e.manualBlocked > 0) e.manualResultStatus = 'Blocked';
+      else if (e.manualPassed + e.manualSkipped === 0) e.manualResultStatus = 'Not Started';
+      else if (e.manualPending > 0) e.manualResultStatus = 'In Progress';
+      else e.manualResultStatus = 'Completed';
+    });
+    cloned.sourceWorkbook = file.name;
+    cloned.lastSynced = new Date().toISOString().slice(0, 10);
+    cloned.syncedFromExcel = true;
+
+    liveImportedUat = cloned;
+    uatBaseline = cloned;
+    uatEntries = cloned.entries;
+    uatDefects = cloned.defects;
+    const pill = document.getElementById('importStatusPill');
+    pill.style.background = ''; pill.style.borderColor = ''; pill.style.color = '';
+    pill.innerHTML = `<span>Loaded: <b>${esc(file.name)}</b> (${cloned.manualPassed}P · ${cloned.manualFailed}F · ${cloned.manualBlocked}B)</span><button type="button" id="resetUatBtn" title="Reset to embedded UAT data">&times;</button>`;
+    pill.classList.remove('hidden');
+    document.getElementById('resetUatBtn').addEventListener('click', () => {
+      liveImportedUat = null;
+      pill.classList.add('hidden');
+      document.getElementById('uatFileInput').value = '';
+      refreshAll();
+    });
+    refreshAll();
+  }
+
+  async function importHistoryJsonFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const byKey = new Map();
+    runsAll.forEach(r => byKey.set(`${r.projectId}::${r.runId}`, r));
+
+    let addedCount = 0;
+    for (const file of files) {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.runs) ? parsed.runs : []);
+      if (!list.length && !parsed.uatBaseline && !parsed.uatBaselinesByProject) {
+        throw new Error(`No runs found in ${file.name}`);
+      }
+      const fallbackProj = file.name.replace(/execution-history|\.json/gi, '').replace(/[_-]+/g, ' ').trim() || 'Imported Project';
+      list.forEach(rawRun => {
+        const nr = normalizeRun(rawRun, fallbackProj);
+        const key = `${nr.projectId}::${nr.runId}`;
+        if (!byKey.has(key)) addedCount++;
+        byKey.set(key, nr);
+      });
+      if (parsed.uatBaselinesByProject && typeof parsed.uatBaselinesByProject === 'object') {
+        Object.keys(parsed.uatBaselinesByProject).forEach(k => {
+          const b = parsed.uatBaselinesByProject[k];
+          if (b && Array.isArray(b.entries) && b.entries.length) baselinesByProject[k] = b;
+        });
+      }
+      if (parsed.uatBaseline && Array.isArray(parsed.uatBaseline.entries) && parsed.uatBaseline.entries.length && list.length) {
+        const pid = normalizeRun(list[0], fallbackProj).projectId;
+        baselinesByProject[pid] = parsed.uatBaseline;
+      }
+      if (parsed.suiteCatalogByProject && typeof parsed.suiteCatalogByProject === 'object') {
+        Object.keys(parsed.suiteCatalogByProject).forEach(k => {
+          const s = parsed.suiteCatalogByProject[k];
+          if (Array.isArray(s) && s.length) suitesByProject[k] = s;
+        });
+      }
+      if (Array.isArray(parsed.suiteCatalog) && parsed.suiteCatalog.length && list.length) {
+        const pid = normalizeRun(list[0], fallbackProj).projectId;
+        if (!suitesByProject[pid]) suitesByProject[pid] = parsed.suiteCatalog;
+      }
+    }
+
+    runsAll = Array.from(byKey.values()).sort((a, b) => (a.timestampEpochMs || 0) - (b.timestampEpochMs || 0));
+    const uniqueProjects = new Set(runsAll.map(r => r.projectId));
+    const pill = document.getElementById('importStatusPill');
+    pill.style.background = 'rgba(56, 189, 248, 0.14)';
+    pill.style.borderColor = 'rgba(56, 189, 248, 0.45)';
+    pill.style.color = '#bae6fd';
+    pill.innerHTML = `<span>Merged <b>${files.length}</b> JSON file(s) &bull; +${addedCount} runs &bull; ${uniqueProjects.size} projects</span><button type="button" id="resetJsonBtn" title="Reset imported projects">&times;</button>`;
+    pill.classList.remove('hidden');
+    document.getElementById('resetJsonBtn').addEventListener('click', () => {
+      runsAll = [...initialRuns];
+      baselinesByProject = JSON.parse(JSON.stringify(initialBaselinesByProject));
+      suitesByProject = JSON.parse(JSON.stringify(initialSuitesByProject));
+      document.getElementById('projectFilter').value = 'ALL';
+      pill.classList.add('hidden');
+      document.getElementById('historyJsonInput').value = '';
+      refreshAll();
+    });
+    refreshAll();
+  }
+
+  document.getElementById('importUatBtn').addEventListener('click', () => document.getElementById('uatFileInput').click());
+  document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('historyJsonInput').click());
+  document.getElementById('historyJsonInput').addEventListener('change', async evt => {
+    const files = evt.target.files;
+    if (!files || !files.length) return;
+    const pill = document.getElementById('importStatusPill');
+    try {
+      await importHistoryJsonFiles(files);
+    } catch (err) {
+      pill.style.background = 'rgba(239, 68, 68, 0.16)';
+      pill.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+      pill.style.color = '#fca5a5';
+      pill.textContent = 'JSON import failed: ' + (err && err.message ? err.message : err);
+      pill.classList.remove('hidden');
+    }
+  });
+  document.getElementById('uatFileInput').addEventListener('change', async evt => {
+    const file = evt.target.files && evt.target.files[0];
+    if (!file) return;
+    const pill = document.getElementById('importStatusPill');
+    try {
+      await importUatWorkbookFile(file);
+    } catch (err) {
+      pill.style.background = 'rgba(239, 68, 68, 0.16)';
+      pill.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+      pill.style.color = '#fca5a5';
+      pill.textContent = 'Import failed: ' + (err && err.message ? err.message : err);
+      pill.classList.remove('hidden');
+    }
+  });
+
+  refreshAll();
+})();
+</script>
+</body>
+</html>

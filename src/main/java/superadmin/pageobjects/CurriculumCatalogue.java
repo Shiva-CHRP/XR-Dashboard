@@ -54,10 +54,10 @@ public class CurriculumCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//input[contains(@placeholder,'Search curriculums')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Categories')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Categories') or contains(.,'Category')] | //select[.//option[contains(text(),'All Categories')]]")
 	private WebElement categoryFilterSelect;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'Free & Paid')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'Free & Paid') or contains(.,'Free') or contains(.,'Paid')] | //select[.//option[contains(text(),'Free & Paid')]]")
 	private WebElement pricingFilterSelect;
 
 	@FindBy(xpath = "//button[contains(.,'Clear Filters') or contains(@title,'Clear all filters')]")
@@ -214,7 +214,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Add to staging')]")
 	private WebElement addToStagingButton;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'Select an assessment')]]")
+	@FindBy(xpath = "//button[@aria-haspopup='listbox'][.//span[contains(text(),'Select an assessment')]] | //select[.//option[contains(text(),'Select an assessment')]]")
 	private WebElement assessmentSelect;
 
 	@FindBy(xpath = "//button[contains(.,'Upload All')]")
@@ -305,15 +305,13 @@ public class CurriculumCatalogue extends AbstractComponent {
 
 	@StepName("Filter by Category: {0}")
 	public void filterByCategory(String category) {
-		waitUtils.waitForVisibility(categoryFilterSelect);
-		selectByVisibleText(categoryFilterSelect, category);
+		selectDropdownOption(categoryFilterSelect, category);
 		waitForLoadingToComplete();
 	}
 
 	@StepName("Filter by Pricing: {0}")
 	public void filterByPricing(String pricingType) {
-		waitUtils.waitForVisibility(pricingFilterSelect);
-		selectByVisibleText(pricingFilterSelect, pricingType);
+		selectDropdownOption(pricingFilterSelect, pricingType);
 		waitForLoadingToComplete();
 	}
 
@@ -870,8 +868,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 	@StepName("Stage Assessment Lesson: {0}")
 	public void stageAssessmentLesson(String assessmentName) {
 		switchAddLessonTab("assessment");
-		waitUtils.waitForVisibility(assessmentSelect);
-		selectByVisibleText(assessmentSelect, assessmentName);
+		selectDropdownOption(assessmentSelect, assessmentName);
 
 		waitUtils.waitForClickable(addToStagingButton);
 		addToStagingButton.click();

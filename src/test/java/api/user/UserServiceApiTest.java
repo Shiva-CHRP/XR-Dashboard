@@ -57,4 +57,23 @@ public class UserServiceApiTest extends ApiBaseTest {
                     .statusCode(anyOf(equalTo(200), equalTo(204), equalTo(404)));
         }
     }
+
+    @Test(priority = 5, groups = {"API", "Regression", "User", "Governance"}, description = "Verify Super Admin Integration Hub overview endpoint")
+    public void testGetIntegrationsOverview() {
+        Response response = userClient.getIntegrationsOverview();
+        response.then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+    }
+
+    @Test(priority = 6, groups = {"API", "Regression", "User", "Governance"}, description = "Verify Super Admin product templates endpoint")
+    public void testGetProductTemplates() {
+        Response response = userClient.getProductTemplates();
+        response.then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+    }
+
+    @Test(priority = 7, groups = {"API", "Regression", "User", "Privacy"}, description = "Verify data retention, user privacy, and MDM device audit log endpoints")
+    public void testGovernanceAndPrivacyEndpoints() {
+        userClient.getDataRetentionPolicy().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+        userClient.getMyPrivacySettings().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+        userClient.getDeviceAuditLogs().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+    }
 }

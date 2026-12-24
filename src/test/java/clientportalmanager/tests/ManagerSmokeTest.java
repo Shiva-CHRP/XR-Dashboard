@@ -54,6 +54,13 @@ public class ManagerSmokeTest extends ClientBaseTest {
 	}
 
 	@Test(priority = 7, dependsOnMethods = {"login_As_Manager"})
+	@TestInfo(module = "Client Manager", description = "Navigate to Trainer Performance", priority = "Medium")
+	public void navigate_To_Trainer_Performance() {
+		managerTrainers.clickTrainers();
+		managerTrainers.isTrainersPageLoaded();
+	}
+
+	@Test(priority = 8, dependsOnMethods = {"login_As_Manager"})
 	@TestInfo(module = "Client Manager", description = "Navigate to Manager Settings", priority = "Low")
 	public void navigate_To_Manager_Settings() {
 		managerSettings.clickManagerSettings();

@@ -14,6 +14,7 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
+import superadmin.utils.ToastResponse;
 
 public class OrganizationPage extends AbstractComponent {
 
@@ -41,10 +42,10 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//button[normalize-space()='PDF']")
 	private WebElement exportFormatPdf;
 
-	@FindBy(xpath = "//button[contains(.,'All Organizations')]")
+	@FindBy(xpath = "//button[contains(.,'All Organisations') or contains(.,'All Organizations')]")
 	private WebElement exportAllOrgsOption;
 
-	@FindBy(xpath = "//button[contains(.,'Visible Organizations')]")
+	@FindBy(xpath = "//button[contains(.,'Visible Organisations') or contains(.,'Visible Organizations')]")
 	private WebElement exportVisibleOrgsOption;
 
 	// =========================================================================
@@ -70,7 +71,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//input[contains(@placeholder,'Search by name') or @name='org-search']")
 	private WebElement organizationSearch;
 
-	@FindBy(xpath = "//button[contains(.,'Add Organization') or .//*[local-name()='svg' and contains(@class,'lucide-plus')]]")
+	@FindBy(xpath = "//button[contains(.,'Add Organisation') or contains(.,'Add Organization') or .//*[local-name()='svg' and contains(@class,'lucide-plus')]]")
 	private WebElement addOrganisationButton;
 
 	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(@class,'rounded-md') and .//span[contains(text(),'Status') or contains(text(),'Active') or contains(text(),'Inactive') or contains(text(),'Suspended')]]")
@@ -80,7 +81,7 @@ public class OrganizationPage extends AbstractComponent {
 	// 4. Modals (Suspend / Delete / GDPR Delete)
 	// =========================================================================
 
-	@FindBy(xpath = "//input[@placeholder='Organization name']")
+	@FindBy(xpath = "//input[@placeholder='Organisation name' or @placeholder='Organization name']")
 	private WebElement deleteConfirmationInput;
 
 	@FindBy(xpath = "//button[normalize-space()='Delete Permanently']")
@@ -89,7 +90,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Cancel'] | //div[contains(@class,'fixed')]//button[normalize-space()='Cancel']")
 	private WebElement modalCancelButton;
 
-	@FindBy(xpath = "//button[normalize-space()='Suspend Organization' or (contains(@class,'bg-titan-warning') and normalize-space()='Suspend')]")
+	@FindBy(xpath = "//button[normalize-space()='Suspend Organisation' or normalize-space()='Suspend Organization' or (contains(@class,'bg-titan-warning') and normalize-space()='Suspend')]")
 	private WebElement suspendConfirmButton;
 
 	// =========================================================================
@@ -140,7 +141,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(text(),'Configure License')]")
 	private WebElement configureLicense;
 
-	@FindBy(xpath = "//button[contains(text(),'Start with Trial')]")
+	@FindBy(xpath = "//button[contains(text(),'Start with Demo') or contains(text(),'Start with Trial')]")
 	private WebElement startWithTrial;
 
 	@FindBy(xpath = "//label[contains(text(),'License Period')]/following-sibling::button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[contains(text(),'License Period')]]")
@@ -161,7 +162,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//textarea[@placeholder='Optional notes...']")
 	private WebElement licenseNotes;
 
-	@FindBy(xpath = "//label[contains(text(),'Trial Period')]/following-sibling::button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[contains(text(),'Trial Period')]]")
+	@FindBy(xpath = "//label[contains(text(),'Demo Period') or contains(text(),'Trial Period')]/following-sibling::button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[contains(text(),'Demo Period') or contains(text(),'Trial Period')]]")
 	private WebElement trialPeriodDropdown;
 
 	@FindBy(xpath = "//span[contains(text(),'Valid:')]/following-sibling::span[1]")
@@ -263,7 +264,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//h3[contains(text(),'Organisation Created Successfully') or contains(text(),'Organization Created Successfully')]")
 	private WebElement successModalTitle;
 
-	@FindBy(xpath = "//button[@title='Copy licence key' or .//*[local-name()='svg' and contains(@class,'lucide-copy')]]")
+	@FindBy(xpath = "//button[@title='Copy license key' or @title='Copy licence key' or .//*[local-name()='svg' and contains(@class,'lucide-copy')]]")
 	private WebElement copyLicenseKeyButton;
 
 	@FindBy(xpath = "//button[contains(text(),'Continue to Organisation') or contains(text(),'Continue to Organization')]")
@@ -330,8 +331,13 @@ public class OrganizationPage extends AbstractComponent {
 
 	@StepName("Click on the Organisation Menu")
 	public void clickOrganizations() {
+		waitUtils.scrollIntoView(organizationsMenu);
 		waitElementToBeClickable(organizationsMenu);
-		organizationsMenu.click();
+		try {
+			organizationsMenu.click();
+		} catch (Exception e) {
+			clickUsingJS(organizationsMenu);
+		}
 	}
 
 	@StepName("Click Refresh Button")
@@ -1841,5 +1847,76 @@ public class OrganizationPage extends AbstractComponent {
 		} catch (Exception e) {
 			return false;
 		}
+	}
+
+	@StepName("Check Hosting Tab Existence on Manage Organization Page")
+	public boolean isHostingTabPresent() {
+		return !driver.findElements(By.xpath("//button[@role='tab' and contains(normalize-space(),'Hosting')]")).isEmpty();
+	}
+
+	@StepName("Click Manage RBAC Button in Manage Organization Header")
+	public void clickManageRbacButton() {
+		By rbacBtnBy = By.xpath("//button[contains(normalize-space(),'Manage RBAC') or contains(normalize-space(),'RBAC')]");
+		WebElement btn = waitUtils.waitForVisibility(rbacBtnBy);
+		waitUtils.waitForClickable(btn);
+		try {
+			btn.click();
+		} catch (Exception e) {
+			clickUsingJS(btn);
+		}
+		waitUtils.waitForUrlContains("/manage/rbac", 8);
+	}
+
+	@StepName("Create Organization Admin User: {0} ({1})")
+	public ToastResponse createAdminUser(String fullName, String email, String phone, String password) {
+		clickAdminUsersTab();
+		openCreateAdminModal();
+		List<WebElement> inputs = driver.findElements(By.xpath("//div[@role='dialog']//input[not(@type='checkbox') and not(@type='radio')]"));
+		if (inputs.size() >= 1) clearAndType(inputs.get(0), fullName);
+		if (inputs.size() >= 2 && phone != null) clearAndType(inputs.get(1), phone);
+		if (inputs.size() >= 3) clearAndType(inputs.get(2), email);
+		if (inputs.size() >= 4 && password != null) clearAndType(inputs.get(3), password);
+		WebElement submitBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Create') or normalize-space()='Save' or contains(normalize-space(),'Add')]"));
+		clickUsingJS(submitBtn);
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Delete Organization Admin User: {0}")
+	public ToastResponse deleteAdminUser(String adminEmailOrName) {
+		clickAdminUsersTab();
+		String safe = adminEmailOrName.replace("'", "");
+		By menuBtnBy = By.xpath("//table//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[@aria-haspopup='menu' or @aria-label='Actions']");
+		clickUsingJS(waitUtils.waitForVisibility(menuBtnBy));
+		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//*[@role='menuitem' and (contains(normalize-space(),'Delete') or contains(normalize-space(),'Remove'))]")));
+		WebElement confirmBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Delete') or contains(normalize-space(),'Confirm')]"));
+		clickUsingJS(confirmBtn);
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Configure Microsoft SSO Settings on Security Tab")
+	public ToastResponse configureMicrosoftSso(boolean enable, String tenantId) {
+		clickSecurityTab();
+		List<WebElement> switches = driver.findElements(By.xpath("//*[.//*[contains(normalize-space(),'Microsoft')]]//*[@role='switch']"));
+		if (!switches.isEmpty()) {
+			boolean current = "true".equals(switches.get(0).getAttribute("aria-checked"));
+			if (current != enable) {
+				clickUsingJS(switches.get(0));
+			}
+		}
+		if (tenantId != null && !tenantId.isEmpty()) {
+			List<WebElement> tenantInputs = driver.findElements(By.xpath("//*[.//*[contains(normalize-space(),'Microsoft')]]//input[@type='text' or not(@type)]"));
+			if (!tenantInputs.isEmpty()) {
+				clearAndType(tenantInputs.get(0), tenantId);
+			}
+		}
+		WebElement saveBtn = waitUtils.waitForVisibility(By.xpath("//*[.//*[contains(normalize-space(),'Microsoft')]]//button[normalize-space()='Save' or contains(normalize-space(),'Save')]"));
+		clickUsingJS(saveBtn);
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 }

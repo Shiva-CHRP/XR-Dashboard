@@ -31,4 +31,18 @@ public class NotificationApiClient {
             .when()
                 .get(ApiEndpoints.NOTIFICATIONS_HISTORY);
     }
+
+    public Response getServiceNotices() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.SERVICE_NOTICES);
+    }
+
+    public Response getServiceNoticeTemplates() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.SERVICE_NOTICE_TEMPLATES);
+    }
 }

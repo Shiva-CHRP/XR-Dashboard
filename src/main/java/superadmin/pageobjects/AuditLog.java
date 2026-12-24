@@ -78,7 +78,7 @@ public class AuditLog extends AbstractComponent {
 	// 2. FILTERBAR LOCATORS
 	// =========================================================================
 
-	@FindBy(xpath = "//input[contains(@placeholder,'Search by actor')]")
+	@FindBy(xpath = "//input[contains(@placeholder,'Search actor') or contains(@placeholder,'Search by actor')]")
 	private WebElement searchInput;
 
 	// Date Range Controls

@@ -90,6 +90,43 @@ public class SetupMaster extends AbstractComponent {
 		return performToggleMasterStatus(name);
 	}
 
+	@StepName("Create Setup Master With Capacity Parameters")
+	public ToastResponse createSetupWithCapacity(String name, String description, String hoursPerDay, String eventsPerDay, String targetUtilisationPct) {
+		org.openqa.selenium.By createBtnBy = org.openqa.selenium.By.xpath("//button[contains(normalize-space(),'Create') or contains(normalize-space(),'Add')]");
+		WebElement btn = waitUtils.waitForVisibility(createBtnBy);
+		waitUtils.waitForClickable(btn);
+		btn.click();
+		waitUtils.waitUntil(d -> !d.findElements(org.openqa.selenium.By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+
+		WebElement nameInput = waitUtils.waitForVisibility(org.openqa.selenium.By.xpath("//div[@role='dialog']//label[contains(.,'Name')]/..//input | //div[@role='dialog']//input[1]"));
+		nameInput.clear();
+		nameInput.sendKeys(name);
+
+		fillCapacityFields(hoursPerDay, eventsPerDay, targetUtilisationPct);
+
+		WebElement saveBtn = waitUtils.waitForVisibility(org.openqa.selenium.By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Save')]"));
+		waitUtils.waitForClickable(saveBtn);
+		saveBtn.click();
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	public void fillCapacityFields(String hoursPerDay, String eventsPerDay, String targetUtilisationPct) {
+		if (hoursPerDay != null && !hoursPerDay.isEmpty()) {
+			List<WebElement> hrs = driver.findElements(org.openqa.selenium.By.xpath("//div[@role='dialog']//input[@placeholder='e.g. 8']"));
+			if (!hrs.isEmpty()) { hrs.get(0).clear(); hrs.get(0).sendKeys(hoursPerDay); }
+		}
+		if (eventsPerDay != null && !eventsPerDay.isEmpty()) {
+			List<WebElement> evts = driver.findElements(org.openqa.selenium.By.xpath("//div[@role='dialog']//input[@placeholder='e.g. 4']"));
+			if (!evts.isEmpty()) { evts.get(0).clear(); evts.get(0).sendKeys(eventsPerDay); }
+		}
+		if (targetUtilisationPct != null && !targetUtilisationPct.isEmpty()) {
+			List<WebElement> pct = driver.findElements(org.openqa.selenium.By.xpath("//div[@role='dialog']//input[@placeholder='e.g. 70']"));
+			if (!pct.isEmpty()) { pct.get(0).clear(); pct.get(0).sendKeys(targetUtilisationPct); }
+		}
+	}
+
 	@StepName("Delete Setup Master Record")
 	public ToastResponse deleteSetup(String name) {
 		return performDeleteMaster(name);

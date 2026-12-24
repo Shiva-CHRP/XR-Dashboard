@@ -63,13 +63,13 @@ public class Assessments extends AbstractComponent {
 	@FindBy(xpath = "//input[contains(@placeholder,'Search by assessment name')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Status')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Status') or contains(.,'Status')] | //select[.//option[contains(text(),'All Status')]]")
 	private WebElement statusFilterSelect;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'All Assessments')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Assessments') or contains(.,'Linked')] | //select[.//option[contains(text(),'All Assessments')]]")
 	private WebElement linkageFilterSelect;
 
-	@FindBy(xpath = "//select[.//option[contains(text(),'Newest first')]]")
+	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'Newest first') or contains(.,'Oldest')] | //select[.//option[contains(text(),'Newest first')]]")
 	private WebElement sortFilterSelect;
 
 	@FindBy(xpath = "//button[contains(.,'Clear filters') or contains(@title,'Clear all filters')]")
@@ -131,7 +131,7 @@ public class Assessments extends AbstractComponent {
 	@FindBy(xpath = "//form//input[contains(@placeholder,'Search questions')]")
 	private WebElement questionSearchInput;
 
-	@FindBy(xpath = "//form//select[.//option[contains(text(),'All Topics')]]")
+	@FindBy(xpath = "//form//button[contains(.,'All Topics') or contains(.,'Topic')] | //form//select[.//option[contains(text(),'All Topics')]]")
 	private WebElement questionTopicFilterSelect;
 
 	@FindBy(xpath = "//form//button[contains(text(),'Cancel')]")
@@ -246,22 +246,19 @@ public class Assessments extends AbstractComponent {
 
 	@StepName("Filter Assessments by Status: {0}")
 	public void filterByStatus(String status) {
-		waitUtils.waitForVisibility(statusFilterSelect);
-		selectByVisibleText(statusFilterSelect, status);
+		selectDropdownOption(statusFilterSelect, status);
 		waitForLoadingToComplete();
 	}
 
 	@StepName("Filter Assessments by Linkage: {0}")
 	public void filterByLinkage(String linkage) {
-		waitUtils.waitForVisibility(linkageFilterSelect);
-		selectByVisibleText(linkageFilterSelect, linkage);
+		selectDropdownOption(linkageFilterSelect, linkage);
 		waitForLoadingToComplete();
 	}
 
 	@StepName("Sort Assessments by: {0}")
 	public void sortAssessments(String sortBy) {
-		waitUtils.waitForVisibility(sortFilterSelect);
-		selectByVisibleText(sortFilterSelect, sortBy);
+		selectDropdownOption(sortFilterSelect, sortBy);
 		waitForLoadingToComplete();
 	}
 
@@ -525,8 +522,7 @@ public class Assessments extends AbstractComponent {
 	@StepName("Filter Available Questions by Topic in Form: {0}")
 	public void filterAvailableQuestionsByTopic(String topic) {
 		switchQuestionTab("available");
-		waitUtils.waitForVisibility(questionTopicFilterSelect);
-		selectByVisibleText(questionTopicFilterSelect, topic);
+		selectDropdownOption(questionTopicFilterSelect, topic);
 	}
 
 	@StepName("Select Available Question: {0}")

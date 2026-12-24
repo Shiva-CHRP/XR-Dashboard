@@ -246,6 +246,10 @@ public class DeploymentSanityTest extends BaseTest {
 			reviewQueue.clickBackToQueue();
 			softAssert.assertTrue(reviewQueue.isPageLoaded(), "Should return back to Review Queue page");
 		}
+		reviewQueue.clickEditAndDeleteRequestsTab();
+		softAssert.assertTrue(reviewQueue.isEditAndDeleteRequestsLoaded(), "Edit & Delete Requests tab should load");
+		reviewQueue.clickChangeRequestStatusSubTab("Deleted Modules");
+		reviewQueue.clickSubmissionsTab();
 		softAssert.assertAll();
 	}
 
@@ -419,9 +423,11 @@ public class DeploymentSanityTest extends BaseTest {
 			softAssert.assertTrue(mdmDevices.isPageLoaded(), "MDM Devices page should remain loaded after cancelling modal");
 		}
 
-		// 2. Sub-Tab Switch: Devices & back to Organisations
+		// 2. Sub-Tab Switch: Devices, Primary Admin Requests & back to Organisations
 		mdmDevices.clickDevicesTab();
 		softAssert.assertTrue(mdmDevices.isPageLoaded(), "MDM Devices page should remain functional on Devices tab");
+		mdmDevices.clickPrimaryAdminRequestsTab();
+		softAssert.assertTrue(mdmDevices.getAdminRequestsRowCount() >= 0, "Primary Admin Requests tab should render cleanly");
 		mdmDevices.clickOrganisationsTab();
 		softAssert.assertTrue(mdmDevices.isPageLoaded(), "MDM Devices page should return to Organisations tab");
 
@@ -586,6 +592,40 @@ public class DeploymentSanityTest extends BaseTest {
 		adminNotifications.filterByCategory("All");
 		adminNotifications.filterByCategory("Unread");
 		adminNotifications.filterByCategory("All");
+		softAssert.assertAll();
+	}
+
+	// =========================================================================
+	// 20B. GOVERNANCE MODULES & TABS SANITY
+	// =========================================================================
+
+	@Test(priority = 20, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
+	@TestInfo(module = "Sanity - Governance Modules", description = "Verify Integration Hub, Product Templates, Service Notices, Recovery Centre, MDM Audit Logs, Screen Casting & Hosting Tab Presence", priority = "High")
+	public void Verify_Governance_And_Expansion_Modules_Sanity() {
+		integrationHub.clickIntegrationHub();
+		softAssert.assertTrue(integrationHub.isPageLoaded(), "Integration Hub should load");
+		softAssert.assertTrue(integrationHub.getVisibleTabsCount() >= 5, "Integration Hub should render multi-tab navigation");
+
+		productTemplates.clickProductTemplates();
+		softAssert.assertTrue(productTemplates.isPageLoaded(), "Product Templates page should load");
+
+		serviceNotices.clickServiceNotices();
+		softAssert.assertTrue(serviceNotices.isPageLoaded(), "Service Notices page should load");
+
+		superAdminRecoveryCenter.clickRecoveryCenter();
+		softAssert.assertTrue(superAdminRecoveryCenter.isPageLoaded(), "Recovery Centre page should load");
+
+		mdmDevices.clickMDMDevices();
+		mdmDevices.switchToAuditLogsTab();
+		softAssert.assertTrue(mdmDevices.isAuditLogsDisplayed(), "Super Admin MDM Audit Logs tab should load");
+
+		offlinePortalRelease.clickOfflinePortalRelease();
+		offlinePortalRelease.selectScreenCastingTab();
+		softAssert.assertTrue(offlinePortalRelease.isPageLoaded(), "Offline Releases Screen Casting tab should load");
+
+		organizationPage.clickOrganizations();
+		organizationPage.isHostingTabPresent();
+
 		softAssert.assertAll();
 	}
 

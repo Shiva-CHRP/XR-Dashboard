@@ -15,10 +15,10 @@ public class Synchronization extends AbstractComponent {
 		PageFactory.initElements(driver, this);
 	}
 
-	@FindBy(xpath = "//aside[contains(@class,'lg:flex')]//button[.//span[normalize-space()='Synchronization']] | //button[.//span[normalize-space()='Synchronization']]")
+	@FindBy(xpath = "//aside[contains(@class,'lg:flex')]//button[.//span[normalize-space()='Synchronisation' or normalize-space()='Synchronization']] | //button[.//span[normalize-space()='Synchronisation' or normalize-space()='Synchronization']]")
 	private WebElement synchronizationNavButton;
 
-	@FindBy(xpath = "//h1[contains(.,'Synchronization') or contains(.,'Sync')] | //header//h1")
+	@FindBy(xpath = "//h1[contains(.,'Synchronisation') or contains(.,'Synchronization') or contains(.,'Sync')] | //header//h1")
 	private WebElement pageHeaderTitle;
 
 	@FindBy(xpath = "//button[contains(normalize-space(),'Sync Now') or contains(normalize-space(),'Trigger Sync') or contains(.,'Sync')]")

@@ -85,23 +85,23 @@ public class LoginPage extends AbstractComponent {
 	@FindBy(xpath = "//h1[normalize-space()='Governance Dashboard' or contains(text(),'Dashboard')]")
 	private WebElement dashboardName;
 
-	@FindBy(xpath = "//button[.//*[local-name()='svg' and contains(@class,'lucide-chevron-up')] or contains(@class,'group flex items-center w-full rounded-xl')]")
+	@FindBy(xpath = "//button[@data-testid='account-pill'] | //button[.//*[local-name()='svg' and contains(@class,'lucide-chevron-up')] or contains(@class,'group flex items-center w-full rounded-xl')]")
 	private WebElement profileButton;
 
 	// Backward-compatibility alias for tests referencing pofileButton directly
 	public WebElement pofileButton;
 
-	@FindBy(xpath = "//button[.//span[contains(text(),'Sign Out') or contains(text(),'Logout') or contains(text(),'Signing out')] or .//*[local-name()='svg' and contains(@class,'lucide-log-out')]]")
+	@FindBy(xpath = "//*[@data-testid='account-footer']//button[contains(normalize-space(),'Sign Out') or contains(normalize-space(),'Sign out')] | //button[.//span[contains(text(),'Sign Out') or contains(text(),'Logout') or contains(text(),'Signing out')] or .//*[local-name()='svg' and contains(@class,'lucide-log-out')]]")
 	private WebElement logoutButton;
 
-	// Role Switcher in Top Navigation
-	@FindBy(xpath = "//div[contains(@class,'relative') and contains(@class,'sm:block')]/button[1]")
+	// Role Switcher in Top Navigation / AccountPill
+	@FindBy(xpath = "//button[@data-testid='account-pill'] | //div[contains(@class,'relative') and contains(@class,'sm:block')]/button[1]")
 	private WebElement roleDropdown;
 
-	@FindBy(xpath = "//div[contains(@class,'absolute') or contains(@class,'rounded-xl')]//button[contains(.,'Super Admin')]")
+	@FindBy(xpath = "//*[@data-testid='role-section']//button[contains(.,'Super Admin')] | //div[contains(@class,'absolute') or contains(@class,'rounded-xl')]//button[contains(.,'Super Admin')]")
 	private WebElement superAdminRole;
 
-	@FindBy(xpath = "//div[contains(@class,'absolute') or contains(@class,'rounded-xl')]//button[contains(.,'VR Developer')]")
+	@FindBy(xpath = "//*[@data-testid='role-section']//button[contains(.,'VR Developer')] | //div[contains(@class,'absolute') or contains(@class,'rounded-xl')]//button[contains(.,'VR Developer')]")
 	private WebElement vrDeveloperRole;
 
 
@@ -296,22 +296,12 @@ public class LoginPage extends AbstractComponent {
 
 	@StepName("Click on the Profile Button")
 	public void clickProfile() {
-		waitUtils.waitForClickable(profileButton);
-		try {
-			profileButton.click();
-		} catch (Exception e) {
-			clickUsingJS(profileButton);
-		}
+		openAccountPopover();
 	}
 
 	@StepName("Click on the Logout Button")
 	public void clickLogOut() {
-		waitUtils.waitForClickable(logoutButton);
-		try {
-			logoutButton.click();
-		} catch (Exception e) {
-			clickUsingJS(logoutButton);
-		}
+		signOutViaAccountPill();
 		waitUtils.waitForVisibility(emailAddress);
 	}
 
@@ -322,18 +312,12 @@ public class LoginPage extends AbstractComponent {
 
 	@StepName("Switch to Super Admin Role")
 	public void switchToSuperAdmin() {
-		waitUtils.waitForClickable(roleDropdown);
-		roleDropdown.click();
-		waitUtils.waitForClickable(superAdminRole);
-		superAdminRole.click();
+		switchRoleViaAccountPill("Super Admin");
 	}
 
 	@StepName("Switch to VR Developer Role")
 	public void switchToVRDeveloper() {
-		waitUtils.waitForClickable(roleDropdown);
-		roleDropdown.click();
-		waitUtils.waitForClickable(vrDeveloperRole);
-		vrDeveloperRole.click();
+		switchRoleViaAccountPill("VR Developer");
 	}
 
 	// Helper to safely check element presence without throwing

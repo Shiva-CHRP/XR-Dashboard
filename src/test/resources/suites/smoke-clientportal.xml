@@ -6,7 +6,7 @@
         <listener class-name="superadmin.listener.Listener"/>
     </listeners>
 
-    <test name="ClientPortal Multi-Role Smoke Tests" preserve-order="true">
+    <test name="ClientPortal Multi-Role Smoke Tests" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="clientportaladmin.tests.ClientSmokeTest"/>
             <class name="clientportalmanager.tests.ManagerSmokeTest"/>

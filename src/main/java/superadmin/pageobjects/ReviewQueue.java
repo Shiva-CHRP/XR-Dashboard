@@ -232,32 +232,12 @@ public class ReviewQueue extends AbstractComponent {
 
 	@StepName("Filter Review Queue by Status")
 	public void filterByStatus(String status) {
-		waitElementToBeClickable(statusFilterTrigger);
-		if ("select".equalsIgnoreCase(statusFilterTrigger.getTagName())) {
-			new Select(statusFilterTrigger).selectByVisibleText(status);
-		} else {
-			statusFilterTrigger.click();
-			WebElement option = driver.findElement(By.xpath(
-					"//div[@role='menu']//div[contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'"
-							+ status.toLowerCase() + "')] | //button[contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'"
-							+ status.toLowerCase() + "')] | //div[@role='option'][contains(translate(.,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'"
-							+ status.toLowerCase() + "')]"));
-			option.click();
-		}
+		selectDropdownOption(statusFilterTrigger, status);
 	}
 
 	@StepName("Filter Review Queue by Platform")
 	public void filterByPlatform(String platform) {
-		waitElementToBeClickable(platformFilterTrigger);
-		if ("select".equalsIgnoreCase(platformFilterTrigger.getTagName())) {
-			new Select(platformFilterTrigger).selectByVisibleText(platform);
-		} else {
-			platformFilterTrigger.click();
-			WebElement option = driver.findElement(By.xpath(
-					"//div[@role='menu']//div[contains(text(),'" + platform + "')] | //button[contains(text(),'" + platform
-							+ "')] | //div[@role='option'][contains(text(),'" + platform + "')]"));
-			option.click();
-		}
+		selectDropdownOption(platformFilterTrigger, platform);
 	}
 
 	// =========================================================================
@@ -524,5 +504,61 @@ public class ReviewQueue extends AbstractComponent {
 	public void clickApproveModule() {
 		clickApproveButton();
 		confirmDecisionInModal();
+	}
+
+	// =========================================================================
+	// Edit & Delete Change Requests Tab (ModuleReview -> ChangeRequests.jsx)
+	// =========================================================================
+
+	@StepName("Switch to Submissions Tab")
+	public void clickSubmissionsTab() {
+		By tabBy = By.xpath("//button[contains(normalize-space(),'Submissions')]");
+		WebElement tab = waitUtils.waitForVisibility(tabBy);
+		waitUtils.waitForClickable(tab);
+		try {
+			tab.click();
+		} catch (Exception e) {
+			clickUsingJS(tab);
+		}
+		waitForLoadingToComplete();
+	}
+
+	@StepName("Switch to Edit & Delete Requests Tab")
+	public void clickEditAndDeleteRequestsTab() {
+		By tabBy = By.xpath("//button[contains(normalize-space(),'Edit & Delete Requests')]");
+		WebElement tab = waitUtils.waitForVisibility(tabBy);
+		waitUtils.waitForClickable(tab);
+		try {
+			tab.click();
+		} catch (Exception e) {
+			clickUsingJS(tab);
+		}
+		waitForLoadingToComplete();
+	}
+
+	@StepName("Check if Edit & Delete Requests View is Loaded")
+	public boolean isEditAndDeleteRequestsLoaded() {
+		try {
+			return waitUtils.waitUntil(d ->
+					!d.findElements(By.xpath("//h1[contains(.,'Edit & Delete Requests')]")).isEmpty()
+							|| !d.findElements(By.xpath("//button[contains(normalize-space(),'Deleted Modules')]")).isEmpty()
+							|| !d.findElements(By.xpath("//input[contains(@placeholder,'Search module or developer')]")).isEmpty(),
+					10);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Switch Change Requests Pill Sub-Tab: {0}")
+	public void clickChangeRequestStatusSubTab(String label) {
+		By pillBy = By.xpath("//button[contains(normalize-space(),'" + label + "')]");
+		WebElement pill = waitUtils.waitForVisibility(pillBy);
+		waitUtils.waitForClickable(pill);
+		try {
+			pill.click();
+		} catch (Exception e) {
+			clickUsingJS(pill);
+		}
+		waitForLoadingToComplete();
 	}
 }

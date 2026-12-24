@@ -10,6 +10,8 @@ import org.openqa.selenium.logging.LogEntries;
 import org.openqa.selenium.logging.LogType;
 import org.openqa.selenium.remote.RemoteWebDriver;
 import org.testng.IAnnotationTransformer;
+import org.testng.ISuite;
+import org.testng.ISuiteListener;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
 import org.testng.annotations.ITestAnnotation;
@@ -22,13 +24,21 @@ import superadmin.reports.DashboardBuilder;
 import superadmin.reports.ExtentReportNG;
 import superadmin.reports.ExtentTestManager;
 import superadmin.reports.ModuleDashboard;
+import superadmin.reports.StudioDashboardGenerator;
+import superadmin.utils.ConfigReader;
 import superadmin.utils.DriverUtils;
 import superadmin.utils.ScreenshotUtils;
 import superadmin.utils.WebDriverFactory;
 
-public class Listener implements ITestListener, IAnnotationTransformer {
-	private long start;
+public class Listener implements ITestListener, ISuiteListener, IAnnotationTransformer {
+	private final ThreadLocal<Long> start = ThreadLocal.withInitial(() -> 0L);
+	private volatile long suiteStartMs = System.currentTimeMillis();
 	private static ExtentReports extent = ExtentReportNG.getInstance();
+
+	@Override
+	public void onStart(ISuite suite) {
+		suiteStartMs = System.currentTimeMillis();
+	}
 
 	@Override
 	public void transform(ITestAnnotation annotation, Class testClass, Constructor testConstructor, Method testMethod) {
@@ -38,7 +48,7 @@ public class Listener implements ITestListener, IAnnotationTransformer {
 	@Override
 	public void onTestStart(ITestResult result) {
 		WebDriver driver = WebDriverFactory.getDriver();
-		start = System.currentTimeMillis();
+		start.set(System.currentTimeMillis());
 		Method method = result.getMethod().getConstructorOrMethod().getMethod();
 		TestInfo info = method.getAnnotation(TestInfo.class);
 		String testName;
@@ -73,7 +83,8 @@ public class Listener implements ITestListener, IAnnotationTransformer {
 	public void onTestSuccess(ITestResult result) {
 		WebDriver driver = WebDriverFactory.getDriver();
 		long end = System.currentTimeMillis();
-		ExtentTestManager.getTest().info("Execution Time : " + (end - start) / 1000.0 + " sec");
+		long testStart = start.get();
+		ExtentTestManager.getTest().info("Execution Time : " + (end - testStart) / 1000.0 + " sec");
 		ExtentTestManager.getTest().pass("Test Passed");
 		Method method = result.getMethod().getConstructorOrMethod().getMethod();
 		TestInfo info = method.getAnnotation(TestInfo.class);
@@ -95,6 +106,7 @@ public class Listener implements ITestListener, IAnnotationTransformer {
 		DashboardBuilder.markPassed(groups);
 
 		DashboardBuilder.addTags(groups);
+		recordStudioScenario(result, "PASSED", DriverUtils.getCapabilities(driver), "");
 	}
 
 	@Override
@@ -134,20 +146,80 @@ public class Listener implements ITestListener, IAnnotationTransformer {
 	    if (info != null) {
 	        ModuleDashboard.markFailed(info.module());
 	    }
+	    String errMsg = result.getThrowable() != null ? result.getThrowable().getMessage() : "";
+	    recordStudioScenario(result, "FAILED", DriverUtils.getCapabilities(driver), errMsg);
 	}
 
 	@Override
 	public void onTestSkipped(ITestResult result) {
 		ExtentTestManager.getTest().skip("Test Skipped");
+		String errMsg = result.getThrowable() != null ? result.getThrowable().getMessage() : "";
+		recordStudioScenario(result, "SKIPPED", null, errMsg);
 	}
 
 	@Override
-	public void onFinish(org.testng.ITestContext context) {
-		DashboardBuilder.generateDashboard();
-		ExtentReportNG.getInstance().createTest("Execution Dashboard").info(DashboardBuilder.generateDashboard());
+	public void onFinish(ISuite suite) {
+		String suiteParam = (suite != null && suite.getXmlSuite() != null)
+				? suite.getXmlSuite().getAllParameters().get("reportStyle")
+				: null;
+		String reportStyle = ConfigReader.getReportStyle(suiteParam);
+
+		String dashboardHtml = DashboardBuilder.generateDashboard();
+		if ("studio".equals(reportStyle)) {
+			dashboardHtml += "<p style='margin-top:8px'><a href='../reports/StudioDashboard.html' target='_blank'>Open Studio Dashboard &#8599;</a></p>";
+		}
+		ExtentReportNG.getInstance().createTest("Execution Dashboard").info(dashboardHtml);
 		ModuleDashboard.generateDashboard();
 		ExtentReportNG.getInstance().createTest("Execution Module Dashboard").info(ModuleDashboard.generateDashboard());
 		extent.flush();
+
+		if ("studio".equals(reportStyle)) {
+			String suiteName = suite != null ? suite.getName() : "CHRP Simulation Suite";
+			java.util.Set<String> incGroupsSet = new java.util.LinkedHashSet<>();
+			int declaredCount = 0;
+			if (suite != null) {
+				java.util.Set<String> allDeclared = new java.util.TreeSet<>();
+				for (org.testng.ITestNGMethod m : suite.getAllMethods()) {
+					allDeclared.add(m.getQualifiedName());
+				}
+				for (org.testng.ITestNGMethod m : suite.getExcludedMethods()) {
+					allDeclared.add(m.getQualifiedName());
+				}
+				declaredCount = allDeclared.size();
+				if (suite.getXmlSuite() != null && suite.getXmlSuite().getIncludedGroups() != null) {
+					incGroupsSet.addAll(suite.getXmlSuite().getIncludedGroups());
+				}
+			}
+			String[] incGroups = incGroupsSet.toArray(new String[0]);
+			java.nio.file.Path studioPath = StudioDashboardGenerator.generate(
+					suiteName, incGroups, suiteStartMs, declaredCount, ExtentReportNG.getReportFilePath());
+			if (studioPath != null) {
+				System.out.println("Studio Dashboard generated: " + studioPath.toAbsolutePath());
+			}
+		}
+	}
+
+	private void recordStudioScenario(ITestResult result, String status, Capabilities cap, String errorMsg) {
+		Method method = result.getMethod().getConstructorOrMethod().getMethod();
+		TestInfo info = method.getAnnotation(TestInfo.class);
+		String methodName = result.getMethod().getMethodName();
+		String methodKey = result.getTestClass().getRealClass().getSimpleName() + "." + methodName;
+		String displayName = (info != null && !info.description().isEmpty()) ? info.description() : methodName;
+		String module = (info != null && !info.module().isEmpty())
+				? info.module()
+				: result.getTestClass().getRealClass().getSimpleName();
+		String priority = (info != null && !info.priority().isEmpty()) ? info.priority() : "Medium";
+		long rawDurationMs = result.getEndMillis() - result.getStartMillis();
+		long testStart = start.get();
+		if (rawDurationMs <= 0 && testStart > 0) {
+			rawDurationMs = System.currentTimeMillis() - testStart;
+		}
+		start.remove();
+		double durationSec = Math.max(0.0, rawDurationMs / 1000.0);
+		String browser = cap != null ? cap.getBrowserName() : ConfigReader.getBrowser();
+		StudioDashboardGenerator.recordScenario(
+				methodKey, displayName, module, priority, result.getMethod().getGroups(),
+				status, durationSec, errorMsg, browser);
 	}
 	
 	public void log(String message) {

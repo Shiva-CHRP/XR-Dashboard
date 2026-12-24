@@ -48,7 +48,7 @@ public class License extends AbstractComponent {
 	private WebElement exportButton;
 
 	// KPI Cards
-	@FindBy(xpath = "//div[contains(@class,'flex') or contains(@class,'grid')]//button[.//p[contains(text(),'Total Licences')]]//p[contains(@class,'text-4xl') or contains(@class,'font-bold')]")
+	@FindBy(xpath = "//div[contains(@class,'flex') or contains(@class,'grid')]//button[.//p[contains(text(),'Total Licenses') or contains(text(),'Total Licences')]]//p[contains(@class,'text-4xl') or contains(@class,'font-bold')]")
 	private WebElement totalLicencesKpi;
 
 	@FindBy(xpath = "//div[contains(@class,'flex') or contains(@class,'grid')]//button[.//p[contains(text(),'Expired') and not(contains(text(),'Expiring'))]]//p[contains(@class,'text-4xl') or contains(@class,'font-bold')]")
@@ -315,5 +315,14 @@ public class License extends AbstractComponent {
 		} catch (Exception e) {
 			return false;
 		}
+	}
+
+	@StepName("Confirm Identity Verification for Licence Key Copy")
+	public void confirmCopyKeyVerification(String password) {
+		WebElement pwdInput = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//input[@type='password']"));
+		clearAndType(pwdInput, password);
+		WebElement confirmBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Verify') or contains(normalize-space(),'Confirm') or contains(normalize-space(),'Copy')]"));
+		clickUsingJS(confirmBtn);
+		waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
 	}
 }

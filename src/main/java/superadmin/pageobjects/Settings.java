@@ -46,8 +46,8 @@ public class Settings extends AbstractComponent {
 	@FindBy(xpath = "//a[@href='/super-admin/settings'] | //button[normalize-space()='Settings']")
 	private WebElement settingsMenuLink;
 
-	// User pill at bottom of sidebar that triggers the user popover
-	@FindBy(xpath = "//aside//button[.//div[contains(@class,'rounded-full') and contains(@class,'bg-titan-primary')]] | //aside//button[contains(@class,'group') and .//p]")
+	// Top-right AccountPill trigger (replaces old sidebar user profile chip in Staging 3)
+	@FindBy(xpath = "//button[@data-testid='account-pill'] | //aside//button[.//div[contains(@class,'rounded-full') and contains(@class,'bg-titan-primary')]]")
 	private WebElement userProfilePill;
 
 	// =========================================================================
@@ -98,23 +98,42 @@ public class Settings extends AbstractComponent {
 	@StepName("Navigate to Super Admin Settings Page")
 	public void navigateToSettings() {
 		try {
-			// Try clicking user profile pill to open popover if settingsMenuLink not directly visible
 			List<WebElement> directLinks = driver.findElements(By.xpath("//a[@href='/super-admin/settings']"));
 			if (!directLinks.isEmpty() && directLinks.get(0).isDisplayed()) {
 				waitUtils.clickUsingJS(directLinks.get(0));
-			} else if (userProfilePill != null && userProfilePill.isDisplayed()) {
-				waitUtils.clickUsingJS(userProfilePill);
-				By popoverBy = By.xpath("//a[@href='/super-admin/settings'] | //button[normalize-space()='Settings']");
+			} else {
+				openAccountPopover();
+				By popoverBy = By.xpath("//*[@data-testid='account-popover']//a[@href='/super-admin/settings'] | //a[@href='/super-admin/settings'] | //button[normalize-space()='Settings']");
 				waitUtils.waitForClickable(popoverBy);
 				WebElement popoverLink = driver.findElement(popoverBy);
 				waitUtils.clickUsingJS(popoverLink);
-			} else {
-				driver.get(driver.getCurrentUrl().split("/super-admin")[0] + "/super-admin/settings");
 			}
 		} catch (Exception e) {
 			driver.get(driver.getCurrentUrl().split("/super-admin")[0] + "/super-admin/settings");
 		}
 		waitUtils.waitForUrlContains("/super-admin/settings");
+	}
+
+	@StepName("Open Privacy & Data Retention Section")
+	public void openDataRetentionPanel() {
+		By btnBy = By.xpath("//button[contains(normalize-space(),'Data retention') or contains(normalize-space(),'Data Retention') or contains(normalize-space(),'Advanced')]");
+		List<WebElement> btns = driver.findElements(btnBy);
+		if (!btns.isEmpty()) {
+			waitUtils.scrollIntoView(btns.get(0));
+			clickUsingJS(btns.get(0));
+		}
+	}
+
+	@StepName("Navigate to Privacy & Data Page (/super-admin/settings/privacy)")
+	public void navigateToPrivacyPage() {
+		openAccountPopover();
+		List<WebElement> links = driver.findElements(By.xpath("//a[contains(@href,'/privacy')] | //button[contains(normalize-space(),'Privacy')]"));
+		if (!links.isEmpty()) {
+			clickUsingJS(links.get(0));
+		} else {
+			driver.get(driver.getCurrentUrl().split("/super-admin")[0] + "/super-admin/settings/privacy");
+		}
+		waitUtils.waitForUrlContains("privacy", 5);
 	}
 
 	@StepName("Verify Settings Page is Loaded")
@@ -170,5 +189,14 @@ public class Settings extends AbstractComponent {
 		waitUtils.waitForVisibility(supportEmailInput);
 		supportEmailInput.clear();
 		supportEmailInput.sendKeys(email);
+	}
+
+	@StepName("Save Data Retention Settings")
+	public void saveDataRetentionSettings() {
+		openDataRetentionPanel();
+		List<WebElement> saveBtns = driver.findElements(By.xpath("//button[contains(normalize-space(),'Save') or contains(@aria-label,'Save')]"));
+		if (!saveBtns.isEmpty()) {
+			clickUsingJS(saveBtns.get(0));
+		}
 	}
 }

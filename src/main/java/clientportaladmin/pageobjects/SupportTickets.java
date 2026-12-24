@@ -19,13 +19,13 @@ public class SupportTickets extends AbstractComponent {
 		PageFactory.initElements(driver, this);
 	}
 
-	@FindBy(xpath = "//aside[contains(@class,'lg:flex')]//button[.//span[normalize-space()='Support Tickets'] or .//span[normalize-space()='Support']] | //button[.//span[normalize-space()='Support Tickets'] or .//span[normalize-space()='Support']]")
+	@FindBy(xpath = "//aside[contains(@class,'lg:flex')]//button[.//span[normalize-space()='Helpdesk' or normalize-space()='Support & Suggestions' or normalize-space()='Support Tickets' or normalize-space()='Support']] | //button[.//span[normalize-space()='Helpdesk' or normalize-space()='Support & Suggestions' or normalize-space()='Support Tickets' or normalize-space()='Support']]")
 	private WebElement supportNavButton;
 
-	@FindBy(xpath = "//h1[normalize-space()='Support Tickets'] | //header//h1[contains(.,'Support')]")
+	@FindBy(xpath = "//h1[normalize-space()='Helpdesk' or normalize-space()='Support & Suggestions' or normalize-space()='Support Tickets'] | //header//h1[contains(.,'Helpdesk') or contains(.,'Support')]")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'Raise Ticket')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]")
 	private WebElement raiseTicketButton;
 
 	@FindBy(xpath = "//button[contains(.,'Active')]")
@@ -37,13 +37,13 @@ public class SupportTickets extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Resolved')]")
 	private WebElement resolvedTab;
 
-	@FindBy(xpath = "//div[contains(@class,'modal-content')]//input[@placeholder='One line, e.g. Headset not syncing results' or contains(@placeholder,'Subject')] | //*[@role='dialog']//input")
+	@FindBy(xpath = "(//div[@role='dialog']//input[not(@type='file')])[1]")
 	private WebElement ticketSubjectInput;
 
 	@FindBy(xpath = "//div[contains(@class,'modal-content')]//textarea | //*[@role='dialog']//textarea")
 	private WebElement ticketDescriptionTextarea;
 
-	@FindBy(xpath = "//div[contains(@class,'modal-content')]//button[contains(normalize-space(),'Submit ticket') or normalize-space()='Submit'] | //*[@role='dialog']//button[contains(.,'Submit')]")
+	@FindBy(xpath = "//div[contains(@class,'modal-content')]//button[normalize-space()='Send' or contains(normalize-space(),'Submit ticket') or normalize-space()='Submit'] | //*[@role='dialog']//button[normalize-space()='Send' or contains(.,'Submit')]")
 	private WebElement submitTicketButton;
 
 	@FindBy(xpath = "//div[contains(@class,'modal-content')]//button[@aria-label='Close' or normalize-space()='Cancel'] | //*[@role='dialog']//button[@aria-label='Close' or normalize-space()='Cancel'] | //button[@aria-label='Close']")
@@ -62,9 +62,9 @@ public class SupportTickets extends AbstractComponent {
 		return waitUtils.waitForUrlContains("support") || (pageHeaderTitle != null && pageHeaderTitle.isDisplayed());
 	}
 
-	@StepName("Click Raise Ticket")
+	@StepName("Click Raise / New Ticket")
 	public void clickRaiseTicket() {
-		By raiseBtnBy = By.xpath("//button[contains(normalize-space(),'Raise Ticket')]");
+		By raiseBtnBy = By.xpath("//button[contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]");
 		waitUtils.waitForClickable(raiseBtnBy);
 		List<WebElement> btns = driver.findElements(raiseBtnBy);
 		if (!btns.isEmpty()) {
@@ -84,9 +84,9 @@ public class SupportTickets extends AbstractComponent {
 
 	@StepName("Fill Raise Ticket Form")
 	public void fillRaiseTicketForm(String subject, String description) {
-		waitUtils.waitForVisibility(ticketSubjectInput);
-		ticketSubjectInput.clear();
-		ticketSubjectInput.sendKeys(subject);
+		clearAndType(ticketSubjectInput, subject);
+		selectFirstComboboxOptionIfUnset("select category", 5);
+		selectFirstComboboxOptionIfUnset("select sub-category", 3);
 		waitUtils.waitForVisibility(ticketDescriptionTextarea);
 		ticketDescriptionTextarea.clear();
 		ticketDescriptionTextarea.sendKeys(description);
@@ -181,6 +181,33 @@ public class SupportTickets extends AbstractComponent {
 		clickRaiseTicket();
 		fillRaiseTicketForm(subject, description);
 		submitRaiseTicket();
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Reply to Support Ticket Row {0}")
+	public ToastResponse replyToTicket(int rowIndex, String message) {
+		clickTicketRow(rowIndex);
+		WebElement replyBox = waitUtils.waitForVisibility(By.xpath("//textarea[contains(@placeholder,'Reply') or contains(@placeholder,'message') or contains(@placeholder,'Write')]"));
+		clearAndType(replyBox, message);
+		WebElement sendBtn = waitUtils.waitForVisibility(By.xpath("//button[normalize-space()='Send' or contains(@aria-label,'Send')]"));
+		clickUsingJS(sendBtn);
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Submit Feature Suggestion: {0}")
+	public ToastResponse submitSuggestion(String title, String details) {
+		clickActionButton("Suggest", "Suggest a change");
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		List<WebElement> inputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@type='text' or not(@type)]"));
+		if (!inputs.isEmpty()) clearAndType(inputs.get(0), title);
+		List<WebElement> areas = driver.findElements(By.xpath("//div[@role='dialog']//textarea"));
+		if (!areas.isEmpty()) clearAndType(areas.get(0), details);
+		WebElement sendBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[normalize-space()='Send' or contains(normalize-space(),'Submit')]"));
+		clickUsingJS(sendBtn);
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;

@@ -140,7 +140,7 @@ public class RegisterOrganisationPage extends AbstractComponent {
 	@FindBy(xpath = "//button[normalize-space()='Licence']")
 	private WebElement licenceToggleButton;
 
-	@FindBy(xpath = "//button[normalize-space()='Free trial']")
+	@FindBy(xpath = "//button[normalize-space()='Free demo' or normalize-space()='Free trial']")
 	private WebElement freeTrialToggleButton;
 
 	@FindBy(xpath = "//label[contains(text(),'Period')]/following-sibling::div//button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[text()='Annually' or text()='Monthly']]")

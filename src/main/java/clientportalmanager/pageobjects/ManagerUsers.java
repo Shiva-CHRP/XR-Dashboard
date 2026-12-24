@@ -26,16 +26,16 @@ public class ManagerUsers extends AbstractComponent {
 	@FindBy(xpath = "//h1[contains(.,'Users') or contains(.,'Employees')] | //header//h1")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//button[(contains(.,'Users') and not(contains(.,'Contractor')) and not(contains(.,'Partner'))) or contains(.,'Internal') or contains(.,'MCL') or contains(.,'JIL')]")
+	@FindBy(xpath = "//main//button[(contains(.,'Users') and not(contains(.,'Contractor')) and not(contains(.,'Partner'))) or contains(.,'Internal') or contains(.,'MCL') or contains(.,'JIL')]")
 	private WebElement internalUsersTab;
 
-	@FindBy(xpath = "//button[contains(.,'Contractor') or contains(.,'Partner')]")
+	@FindBy(xpath = "//main//button[contains(.,'Contractor') or contains(.,'Partner')]")
 	private WebElement contractorUsersTab;
 
 	@FindBy(xpath = "//input[contains(translate(@placeholder,'SEARCH','search'),'search') or contains(@placeholder,'user') or contains(@placeholder,'contractor') or @type='search']")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'Add User')]")
+	@FindBy(xpath = "//main//button[contains(normalize-space(),'Add User')]")
 	private WebElement addUserButton;
 
 	@FindBy(xpath = "//table//tbody//tr")
@@ -45,13 +45,13 @@ public class ManagerUsers extends AbstractComponent {
 	private WebElement exportButton;
 
 	// Add User Modal Elements
-	@FindBy(xpath = "//input[contains(@placeholder,'Rahul Sharma')] | //label[contains(.,'Full Name')]/..//input")
+	@FindBy(xpath = "//div[@role='dialog']//input[contains(@placeholder,'Rahul Sharma') or preceding-sibling::label[contains(.,'Full Name')]]")
 	private WebElement fullNameInput;
 
-	@FindBy(xpath = "//input[contains(@placeholder,'EMP-01')] | //label[contains(.,'User ID')]/..//input")
+	@FindBy(xpath = "//div[@role='dialog']//input[contains(@placeholder,'EMP-01') or preceding-sibling::label[contains(.,'User ID')]]")
 	private WebElement employeeIdInput;
 
-	@FindBy(xpath = "//input[contains(@placeholder,'acme.com')] | //label[contains(.,'Email')]/..//input")
+	@FindBy(xpath = "//div[@role='dialog']//input[@type='email' or contains(@placeholder,'acme.com')]")
 	private WebElement emailInput;
 
 	@FindBy(xpath = "//div[contains(@class,'fixed') or @role='dialog']//button[normalize-space()='Add User']")
@@ -89,7 +89,7 @@ public class ManagerUsers extends AbstractComponent {
 
 	@StepName("Switch to Internal Users Tab")
 	public void clickInternalUsersTab() {
-		List<WebElement> tabs = driver.findElements(By.xpath("//button[(contains(.,'Users') and not(contains(.,'Contractor')) and not(contains(.,'Partner'))) or contains(.,'Internal') or contains(.,'MCL') or contains(.,'JIL')]"));
+		List<WebElement> tabs = driver.findElements(By.xpath("//main//button[(contains(.,'Users') and not(contains(.,'Contractor')) and not(contains(.,'Partner'))) or contains(.,'Internal') or contains(.,'MCL') or contains(.,'JIL')]"));
 		if (!tabs.isEmpty()) {
 			waitUtils.scrollIntoView(tabs.get(0));
 			waitUtils.clickUsingJS(tabs.get(0));
@@ -98,7 +98,7 @@ public class ManagerUsers extends AbstractComponent {
 
 	@StepName("Switch to Contractor Users Tab")
 	public void clickContractorUsersTab() {
-		List<WebElement> tabs = driver.findElements(By.xpath("//button[contains(.,'Contractor') or contains(.,'Partner')]"));
+		List<WebElement> tabs = driver.findElements(By.xpath("//main//button[contains(.,'Contractor') or contains(.,'Partner')]"));
 		if (!tabs.isEmpty()) {
 			waitUtils.scrollIntoView(tabs.get(0));
 			waitUtils.clickUsingJS(tabs.get(0));
@@ -108,24 +108,9 @@ public class ManagerUsers extends AbstractComponent {
 	@StepName("Search Users")
 	public void searchUsers(String query) {
 		By searchBy = By.xpath("//input[contains(translate(@placeholder,'SEARCH','search'),'search') or contains(@placeholder,'user') or contains(@placeholder,'contractor') or @type='search']");
-		try {
-			WebElement input = waitUtils.waitForVisibility(searchBy);
-			waitUtils.waitForClickable(input);
-			waitUtils.scrollIntoView(input);
-			try {
-				input.clear();
-			} catch (Exception e) {
-				input.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
-			}
-			input.sendKeys(query);
-		} catch (Exception e) {
-			List<WebElement> inputs = driver.findElements(searchBy);
-			if (!inputs.isEmpty()) {
-				((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
-						"arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input', { bubbles: true }));",
-						inputs.get(0), query);
-			}
-		}
+		WebElement input = waitUtils.waitForVisibility(searchBy);
+		clearAndType(input, query);
+		waitForTableSearchSettle(query);
 	}
 
 	@StepName("Clear Search")
@@ -135,142 +120,103 @@ public class ManagerUsers extends AbstractComponent {
 
 	@StepName("Get User Rows Count")
 	public int getUserRowsCount() {
-		return driver.findElements(By.xpath("//table//tbody//tr[not(.//td[@colSpan])]")).size();
+		return driver.findElements(By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")).size();
 	}
 
 	@StepName("Open Add User Modal")
 	public void clickAddUser() {
-		waitUtils.waitForClickable(addUserButton);
+		By addBtnBy = By.xpath("//main//button[contains(normalize-space(),'Add User')]");
+		WebElement btn = waitUtils.waitForVisibility(addBtnBy);
+		waitUtils.scrollIntoView(btn);
+		waitUtils.waitForClickable(btn);
 		try {
-			addUserButton.click();
+			btn.click();
 		} catch (Exception e) {
-			clickUsingJS(addUserButton);
+			clickUsingJS(btn);
 		}
-		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+		if (driver.findElements(By.xpath("//div[@role='dialog']")).isEmpty()) {
+			try {
+				clickUsingJS(btn);
+			} catch (Exception ignored) {
+			}
+		}
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 8);
+	}
+
+	private ToastResponse fillAndSubmitAddUserModal(ClientUserData user, boolean contractor) {
+		clickAddUser();
+		try {
+			By chipBy = contractor
+					? By.xpath("//*[@role='dialog']//button[contains(@class,'rounded-full')][2] | //*[@role='dialog']//button[contains(.,'Contractor') or contains(.,'Partner')]")
+					: By.xpath("//*[@role='dialog']//button[contains(@class,'rounded-full')][1]");
+			WebElement chip = driver.findElement(chipBy);
+			waitUtils.waitForClickable(chip);
+			chip.click();
+		} catch (Exception ignored) {
+		}
+
+		By nameBy = By.xpath("//div[@role='dialog']//input[contains(@placeholder,'Rahul Sharma') or preceding-sibling::label[contains(.,'Full Name')]]");
+		WebElement nameInput = waitUtils.waitForVisibility(nameBy);
+		clearAndType(nameInput, user.getFullName());
+
+		if (user.getEmployeeId() != null && !user.getEmployeeId().isEmpty()) {
+			By empIdBy = By.xpath("//div[@role='dialog']//input[contains(@placeholder,'EMP-01') or preceding-sibling::label[contains(.,'User ID')]]");
+			List<WebElement> empIdInputs = driver.findElements(empIdBy);
+			if (!empIdInputs.isEmpty()) {
+				clearAndType(empIdInputs.get(0), user.getEmployeeId());
+			}
+		}
+
+		if (contractor) {
+			selectFirstComboboxOptionIfUnset("contractor");
+			selectFirstComboboxOptionIfUnset("partner");
+		}
+		selectFirstComboboxOptionIfUnset("department");
+		selectFirstComboboxOptionIfUnset("designation");
+
+		if (user.getEmail() != null && !user.getEmail().isEmpty()) {
+			By emailBy = By.xpath("//div[@role='dialog']//input[@type='email' or contains(@placeholder,'acme.com')]");
+			List<WebElement> emailInputs = driver.findElements(emailBy);
+			if (!emailInputs.isEmpty()) {
+				clearAndType(emailInputs.get(0), user.getEmail());
+			}
+		}
+
+		By saveBtnBy = By.xpath("//div[contains(@class,'fixed') or @role='dialog']//button[normalize-space()='Add User']");
+		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
+		waitUtils.waitForClickable(saveBtn);
+		try {
+			saveBtn.click();
+		} catch (Exception e) {
+			clickUsingJS(saveBtn);
+		}
+
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 
 	@StepName("Manager Create Internal User")
 	public ToastResponse createInternalUser(ClientUserData user) {
 		clickInternalUsersTab();
-		clickAddUser();
-		try {
-			WebElement chip = driver.findElement(By.xpath("//*[@role='dialog']//button[contains(@class,'rounded-full')][1]"));
-			waitUtils.waitForClickable(chip);
-			chip.click();
-		} catch (Exception ignored) {
-		}
-
-		By nameBy = By.xpath("//input[contains(@placeholder,'Rahul Sharma')] | //label[contains(.,'Full Name')]/..//input");
-		WebElement nameInput = waitUtils.waitForVisibility(nameBy);
-		nameInput.clear();
-		nameInput.sendKeys(user.getFullName());
-
-		if (user.getEmployeeId() != null && !user.getEmployeeId().isEmpty()) {
-			By empIdBy = By.xpath("//input[contains(@placeholder,'EMP-01')] | //label[contains(.,'User ID')]/..//input");
-			List<WebElement> empIdInputs = driver.findElements(empIdBy);
-			if (!empIdInputs.isEmpty()) {
-				empIdInputs.get(0).clear();
-				empIdInputs.get(0).sendKeys(user.getEmployeeId());
-			}
-		}
-
-		if (user.getEmail() != null && !user.getEmail().isEmpty()) {
-			By emailBy = By.xpath("//input[contains(@placeholder,'acme.com')] | //label[contains(.,'Email')]/..//input");
-			List<WebElement> emailInputs = driver.findElements(emailBy);
-			if (!emailInputs.isEmpty()) {
-				emailInputs.get(0).clear();
-				emailInputs.get(0).sendKeys(user.getEmail());
-			}
-		}
-
-		By saveBtnBy = By.xpath("//div[contains(@class,'fixed') or @role='dialog']//button[normalize-space()='Add User']");
-		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
-		waitUtils.waitForClickable(saveBtn);
-		try {
-			saveBtn.click();
-		} catch (Exception e) {
-			clickUsingJS(saveBtn);
-		}
-
-		ToastResponse toast = toastUtils.captureToast();
-		toastUtils.waitForToastToDisappear();
-		return toast;
+		return fillAndSubmitAddUserModal(user, false);
 	}
 
 	@StepName("Manager Create Contractor User")
 	public ToastResponse createContractorUser(ClientUserData user) {
 		clickContractorUsersTab();
-		clickAddUser();
-		try {
-			WebElement chip = driver.findElement(By.xpath("//*[@role='dialog']//button[contains(@class,'rounded-full')][2] | //*[@role='dialog']//button[contains(.,'Contractor') or contains(.,'Partner')]"));
-			waitUtils.waitForClickable(chip);
-			chip.click();
-		} catch (Exception ignored) {
-		}
-
-		By nameBy = By.xpath("//input[contains(@placeholder,'Rahul Sharma')] | //label[contains(.,'Full Name')]/..//input");
-		WebElement nameInput = waitUtils.waitForVisibility(nameBy);
-		nameInput.clear();
-		nameInput.sendKeys(user.getFullName());
-
-		if (user.getEmployeeId() != null && !user.getEmployeeId().isEmpty()) {
-			By empIdBy = By.xpath("//input[contains(@placeholder,'EMP-01')] | //label[contains(.,'User ID')]/..//input");
-			List<WebElement> empIdInputs = driver.findElements(empIdBy);
-			if (!empIdInputs.isEmpty()) {
-				empIdInputs.get(0).clear();
-				empIdInputs.get(0).sendKeys(user.getEmployeeId());
-			}
-		}
-
-		if (user.getEmail() != null && !user.getEmail().isEmpty()) {
-			By emailBy = By.xpath("//input[contains(@placeholder,'acme.com')] | //label[contains(.,'Email')]/..//input");
-			List<WebElement> emailInputs = driver.findElements(emailBy);
-			if (!emailInputs.isEmpty()) {
-				emailInputs.get(0).clear();
-				emailInputs.get(0).sendKeys(user.getEmail());
-			}
-		}
-
-		By saveBtnBy = By.xpath("//div[contains(@class,'fixed') or @role='dialog']//button[normalize-space()='Add User']");
-		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
-		waitUtils.waitForClickable(saveBtn);
-		try {
-			saveBtn.click();
-		} catch (Exception e) {
-			clickUsingJS(saveBtn);
-		}
-
-		ToastResponse toast = toastUtils.captureToast();
-		toastUtils.waitForToastToDisappear();
-		return toast;
+		return fillAndSubmitAddUserModal(user, true);
 	}
 
 	@StepName("Manager Edit User Details")
 	public ToastResponse editUser(String currentName, String updatedName) {
 		searchUsers(currentName);
-		By actionMenuBy = By.xpath("//table//tbody//tr[1]//button[.//svg or @aria-haspopup='menu']");
-		WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
-		waitUtils.waitForClickable(actionMenu);
-		try {
-			actionMenu.click();
-		} catch (Exception e) {
-			clickUsingJS(actionMenu);
-		}
-
-		By editItemBy = By.xpath("//div[@role='menuitem' and contains(.,'Edit')]");
-		WebElement editItem = waitUtils.waitForVisibility(editItemBy);
-		waitUtils.waitForClickable(editItem);
-		try {
-			editItem.click();
-		} catch (Exception e) {
-			clickUsingJS(editItem);
-		}
+		clickFirstRowMenuItem(By.xpath("//div[@role='menuitem' and contains(.,'Edit')]"));
 
 		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
-		By nameInputBy = By.xpath("//div[@role='dialog']//label[contains(.,'Full Name')]/..//input | //div[@role='dialog']//input[1]");
+		By nameInputBy = By.xpath("//div[@role='dialog']//input[contains(@placeholder,'Rahul Sharma') or preceding-sibling::label[contains(.,'Full Name')]]");
 		WebElement nameInput = waitUtils.waitForVisibility(nameInputBy);
-		nameInput.clear();
-		nameInput.sendKeys(updatedName);
+		clearAndType(nameInput, updatedName);
 
 		By saveBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Save Changes') or contains(.,'Update') or contains(.,'Save')]");
 		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
@@ -289,30 +235,106 @@ public class ManagerUsers extends AbstractComponent {
 	@StepName("Manager Toggle User Status (Deactivate / Reactivate)")
 	public ToastResponse toggleUserStatus(String searchName) {
 		searchUsers(searchName);
-		By actionMenuBy = By.xpath("//table//tbody//tr[1]//button[.//svg or @aria-haspopup='menu']");
-		WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
-		waitUtils.waitForClickable(actionMenu);
+		By statusMenuItemBy = By.xpath("//div[@role='menuitem' and (contains(.,'Deactivate') or contains(.,'Reactivate'))]");
+		By actionMenuBy = By.xpath("(//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan])])[1]//button[@aria-haspopup='menu' or .//*[local-name()='svg' and (contains(@class,'ellipsis') or contains(@class,'more'))]]");
+		for (int attempt = 0; attempt < 3; attempt++) {
+			try {
+				WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
+				waitUtils.scrollIntoView(actionMenu);
+				waitUtils.waitForClickable(actionMenu);
+				if (attempt == 0) {
+					actionMenu.click();
+				} else {
+					new org.openqa.selenium.interactions.Actions(driver).moveToElement(actionMenu).click().perform();
+				}
+				waitUtils.waitUntil(d -> {
+					List<WebElement> items = d.findElements(statusMenuItemBy);
+					return !items.isEmpty() && items.get(0).isDisplayed();
+				}, 2);
+				break;
+			} catch (Exception ignored) {
+			}
+		}
+		WebElement item = waitUtils.waitForVisibility(statusMenuItemBy);
+		String clickedLabel = item.getText() == null ? "" : item.getText().trim().toLowerCase();
+		waitUtils.waitForClickable(item);
 		try {
-			actionMenu.click();
+			item.click();
 		} catch (Exception e) {
-			clickUsingJS(actionMenu);
+			clickUsingJS(item);
 		}
 
-		By toggleItemBy = By.xpath("//div[@role='menuitem' and (contains(.,'Deactivate') or contains(.,'Reactivate'))]");
-		WebElement toggleItem = waitUtils.waitForVisibility(toggleItemBy);
-		waitUtils.waitForClickable(toggleItem);
-		try {
-			toggleItem.click();
-		} catch (Exception e) {
-			clickUsingJS(toggleItem);
+		// Only Deactivate opens a confirmation modal; Reactivate triggers immediately.
+		if (clickedLabel.contains("deactivate")) {
+			By confirmBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Deactivate') or contains(.,'Confirm') or contains(.,'Yes')]");
+			try {
+				waitUtils.waitUntil(d -> !d.findElements(confirmBtnBy).isEmpty(), 3);
+			} catch (Exception ignored) {
+			}
+			List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
+			if (!confirmBtns.isEmpty()) {
+				try {
+					confirmBtns.get(0).click();
+				} catch (Exception e) {
+					clickUsingJS(confirmBtns.get(0));
+				}
+			}
 		}
 
-		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[contains(.,'Deactivate') or contains(.,'Confirm') or contains(.,'Yes')]");
-		List<WebElement> confirmBtns = driver.findElements(confirmBtnBy);
-		if (!confirmBtns.isEmpty()) {
-			confirmBtns.get(0).click();
-		}
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
 
+	@StepName("Manager View User Details via Row Menu: {0}")
+	public boolean viewUser(String searchName) {
+		searchUsers(searchName);
+		clickFirstRowMenuItem(By.xpath("//div[@role='menuitem' and contains(.,'View')]"));
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		boolean visible = !driver.findElements(By.xpath("//div[@role='dialog']")).isEmpty();
+		closeDialogIfOpen();
+		return visible;
+	}
+
+	@StepName("Manager Open Training Record via Row Menu: {0}")
+	public boolean openTrainingRecord(String searchName) {
+		searchUsers(searchName);
+		clickFirstRowMenuItem(By.xpath("//div[@role='menuitem' and contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'training record')]"));
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog'] | //main//h1 | //*[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'training record')]"));
+		boolean opened = !driver.findElements(By.xpath("//div[@role='dialog'] | //*[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'training record')]")).isEmpty();
+		closeDialogIfOpen();
+		return opened;
+	}
+
+	@StepName("Manager Attempt Duplicate Employee Creation: {0}")
+	public ToastResponse attemptDuplicateInternalUser(ClientUserData user) {
+		clickInternalUsersTab();
+		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//main//button[contains(normalize-space(),'Add User')]")));
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+		List<WebElement> chips = driver.findElements(By.xpath("//*[@role='dialog']//button[contains(@class,'rounded-full')][1]"));
+		if (!chips.isEmpty()) clickUsingJS(chips.get(0));
+		clearAndType(fullNameInput, user.getFullName());
+		if (user.getEmployeeId() != null && !user.getEmployeeId().isEmpty()) {
+			clearAndType(employeeIdInput, user.getEmployeeId());
+		}
+		selectFirstComboboxOptionIfUnset("department");
+		selectFirstComboboxOptionIfUnset("designation");
+		if (user.getEmail() != null && !user.getEmail().isEmpty()) {
+			clearAndType(emailInput, user.getEmail());
+		}
+		waitUtils.waitForClickable(saveUserButton);
+		clickUsingJS(saveUserButton);
+		ToastResponse resp = captureValidationErrorOrToast(8);
+		closeDialogIfOpen();
+		return resp;
+	}
+
+	@StepName("Manager Delete User: {0}")
+	public ToastResponse deleteUser(String searchName) {
+		searchUsers(searchName);
+		clickFirstRowMenuItem(By.xpath("//div[@role='menuitem' and (contains(.,'Delete') or contains(.,'Remove'))]"));
+		WebElement confirmBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Delete') or contains(normalize-space(),'Confirm')]"));
+		clickUsingJS(confirmBtn);
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;

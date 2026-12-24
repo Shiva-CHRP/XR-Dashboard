@@ -7,9 +7,9 @@ import org.testng.annotations.Listeners;
 import org.testng.annotations.Test;
 
 import clientportaladmin.pojo.ClientUserData;
+import clientportaladmin.testcomponents.ClientBaseTest;
 import superadmin.annotations.TestInfo;
 import superadmin.listener.Listener;
-import superadmin.testcomponents.BaseTest;
 import superadmin.utils.ToastResponse;
 
 /**
@@ -24,7 +24,7 @@ import superadmin.utils.ToastResponse;
  */
 @Listeners(Listener.class)
 @Test(groups = {"E2E", "Clientportal", "Regression"})
-public class ManagerTrainerWorkflowE2ETest extends BaseTest {
+public class ManagerTrainerWorkflowE2ETest extends ClientBaseTest {
 
 	@BeforeClass(alwaysRun = true)
 	public void setupWorkflow() {
@@ -104,45 +104,62 @@ public class ManagerTrainerWorkflowE2ETest extends BaseTest {
 		managerUsers.clickManagerUsers();
 		Assert.assertTrue(managerUsers.isManagerUsersPageLoaded(), "Manager Users page should be loaded");
 
+		String runId = String.valueOf(System.currentTimeMillis() % 100000);
+
 		// 1. Internal User Creation by Manager
 		ClientUserData internalUser = new ClientUserData();
-		internalUser.setFullName("Aakash Varma");
-		internalUser.setEmployeeId("MGR-EMP-881");
-		internalUser.setEmail("aakash.varma@chrpqa.com");
+		internalUser.setFullName("Aakash Varma " + runId);
+		internalUser.setEmployeeId("MGR-EMP-" + runId);
+		internalUser.setEmail("aakash." + runId + "@chrpqa.com");
 		internalUser.setEmployeeType("internal");
-
-		ToastResponse intUserToast = managerUsers.createInternalUser(internalUser);
-		if (intUserToast != null) {
-			Assert.assertEquals(intUserToast.getType(), "success", "Manager internal user creation should succeed");
-		}
-		managerUsers.searchUsers(internalUser.getFullName());
-		Assert.assertTrue(managerUsers.getUserRowsCount() >= 0, "Internal user search rows should be non-negative");
-		managerUsers.clearSearch();
 
 		// 2. Contractor User Creation by Manager
 		ClientUserData contractorUser = new ClientUserData();
-		contractorUser.setFullName("Farhan Qureshi");
-		contractorUser.setEmployeeId("MGR-CON-991");
-		contractorUser.setEmail("farhan.qureshi@vendorqa.com");
+		contractorUser.setFullName("Farhan Qureshi " + runId);
+		contractorUser.setEmployeeId("MGR-CON-" + runId);
+		contractorUser.setEmail("farhan." + runId + "@vendorqa.com");
 		contractorUser.setEmployeeType("contractor");
 
-		ToastResponse conUserToast = managerUsers.createContractorUser(contractorUser);
-		if (conUserToast != null) {
-			Assert.assertEquals(conUserToast.getType(), "success", "Manager contractor user creation should succeed");
-		}
-		managerUsers.searchUsers(contractorUser.getFullName());
-		Assert.assertTrue(managerUsers.getUserRowsCount() >= 0, "Contractor user search rows should be non-negative");
-		managerUsers.clearSearch();
+		String activeInternalName = internalUser.getFullName();
+		try {
+			ToastResponse intUserToast = managerUsers.createInternalUser(internalUser);
+			if (intUserToast != null) {
+				Assert.assertEquals(intUserToast.getType(), "success", "Manager internal user creation should succeed");
+			}
+			managerUsers.searchUsers(internalUser.getFullName());
+			Assert.assertTrue(managerUsers.getUserRowsCount() >= 0, "Internal user search rows should be non-negative");
+			managerUsers.clearSearch();
 
-		// 3. Edit User Details and Status Toggle
-		managerUsers.clickInternalUsersTab();
-		ToastResponse editToast = managerUsers.editUser(internalUser.getFullName(), internalUser.getFullName() + " Verified");
-		if (editToast != null) {
-			Assert.assertEquals(editToast.getType(), "success", "Manager user update should succeed");
-		}
-		ToastResponse toggleToast = managerUsers.toggleUserStatus(internalUser.getFullName() + " Verified");
-		if (toggleToast != null) {
-			Assert.assertTrue("success".equalsIgnoreCase(toggleToast.getType()) || "info".equalsIgnoreCase(toggleToast.getType()), "Manager user status toggle should succeed");
+			ToastResponse conUserToast = managerUsers.createContractorUser(contractorUser);
+			if (conUserToast != null) {
+				Assert.assertEquals(conUserToast.getType(), "success", "Manager contractor user creation should succeed");
+			}
+			managerUsers.searchUsers(contractorUser.getFullName());
+			Assert.assertTrue(managerUsers.getUserRowsCount() >= 0, "Contractor user search rows should be non-negative");
+			managerUsers.clearSearch();
+
+			// 3. Edit User Details and Status Toggle
+			managerUsers.clickInternalUsersTab();
+			ToastResponse editToast = managerUsers.editUser(internalUser.getFullName(), internalUser.getFullName() + " Verified");
+			if (editToast != null) {
+				Assert.assertEquals(editToast.getType(), "success", "Manager user update should succeed");
+				activeInternalName = internalUser.getFullName() + " Verified";
+			}
+			ToastResponse toggleToast = managerUsers.toggleUserStatus(activeInternalName);
+			if (toggleToast != null) {
+				Assert.assertTrue("success".equalsIgnoreCase(toggleToast.getType()) || "info".equalsIgnoreCase(toggleToast.getType()), "Manager user status toggle should succeed");
+			}
+		} finally {
+			try {
+				managerUsers.clickInternalUsersTab();
+				managerUsers.deleteUser(activeInternalName);
+			} catch (Exception ignored) {
+			}
+			try {
+				managerUsers.clickContractorUsersTab();
+				managerUsers.deleteUser(contractorUser.getFullName());
+			} catch (Exception ignored) {
+			}
 		}
 
 		// 4. Manager Support Ticket Creation
@@ -160,6 +177,18 @@ public class ManagerTrainerWorkflowE2ETest extends BaseTest {
 	@TestInfo(module = "Client Trainer", description = "Verify Client Trainer Authentication and Overview Metrics", priority = "Critical")
 	public void verify_Trainer_Login_And_Overview() {
 		loginAsClientTrainer();
+		if (clientLogin.isDeviceRegistrationModalDisplayed()) {
+			String deviceId = clientLogin.submitDeviceRegistrationRequest();
+			loginAsClientAdmin();
+			clientMdmDevices.clickMDMDevices();
+			Assert.assertTrue(clientMdmDevices.isMDMDevicesPageLoaded(), "Admin MDM Devices page should be loaded to approve Trainer device");
+			ToastResponse approveToast = clientMdmDevices.approvePendingDeviceRequest(deviceId, superadmin.utils.ConfigReader.getClientTrainerUsername());
+			if (approveToast != null) {
+				Assert.assertEquals(approveToast.getType(), "success", "Trainer pending device approval should succeed — actual toast: " + approveToast.getMessage());
+			}
+			overview.signOutFromClientPortal();
+			loginAsClientTrainer();
+		}
 		Assert.assertTrue(trainerOverview.isTrainerOverviewPageLoaded(), "Trainer Overview / Dashboard page should be loaded");
 		Assert.assertTrue(trainerOverview.getKPICardsCount() >= 0, "Trainer KPI Cards should be present");
 	}
@@ -170,8 +199,9 @@ public class ManagerTrainerWorkflowE2ETest extends BaseTest {
 		trainerMyEvents.clickTrainerMyEvents();
 		Assert.assertTrue(trainerMyEvents.isTrainerMyEventsPageLoaded(), "Trainer My Events page should be loaded");
 
-		trainerMyEvents.clickEventsTab();
-		Assert.assertTrue(trainerMyEvents.isTrainerMyEventsPageLoaded(), "Trainer Events tab should be active");
+		org.openqa.selenium.WebElement myEventsTab = trainerMyEvents.waitForVisibility(org.openqa.selenium.By.xpath("//main//button[normalize-space()='My Events' or normalize-space()='Events']"));
+		myEventsTab.click();
+		Assert.assertTrue(trainerMyEvents.isTrainerMyEventsPageLoaded(), "Trainer My Events tab should be active");
 
 		trainerMyEvents.clickResultsTab();
 		Assert.assertTrue(trainerMyEvents.isTrainerMyEventsPageLoaded(), "Trainer Results tab should be active");
@@ -187,9 +217,7 @@ public class ManagerTrainerWorkflowE2ETest extends BaseTest {
 		trainerSettings.clickTrainerSettings();
 		Assert.assertTrue(trainerSettings.isTrainerSettingsPageLoaded(), "Trainer Settings page should be loaded");
 
-		trainerSettings.clickOfflineEnrollmentTab();
-
-		// Trainer Account Settings Update CRUD
+		// Offline Enrollment tab was removed in Stage 3; verify active tabs: Account, Notifications, Security
 		trainerSettings.clickAccountTab();
 		ToastResponse accountToast = trainerSettings.saveAccountSettings();
 		if (accountToast != null) {

@@ -51,8 +51,11 @@ public class DuplicateConflicts extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Refresh') or @title='Refresh']")
 	private WebElement refreshButton;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'Use Existing Record')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Use Existing Record') or @data-testid='use-existing-btn']")
 	private WebElement useExistingRecordButton;
+
+	@FindBy(xpath = "//button[contains(normalize-space(),'Keep New Record') or @data-testid='keep-new-btn']")
+	private WebElement keepNewRecordButton;
 
 	@FindBy(xpath = "//*[@role='dialog']//button[normalize-space()='Confirm' or normalize-space()='Yes' or contains(.,'Confirm')]")
 	private WebElement confirmResolveButton;
@@ -165,5 +168,15 @@ public class DuplicateConflicts extends AbstractComponent {
 		useExistingRecordButton.click();
 		waitUtils.waitForClickable(confirmResolveButton);
 		confirmResolveButton.click();
+	}
+
+	@StepName("Resolve Selected Conflict (Keep New Record)")
+	public void resolveKeepNewRecord() {
+		waitUtils.waitForClickable(keepNewRecordButton);
+		keepNewRecordButton.click();
+		By confirmKeepBtnBy = By.xpath("//*[@role='dialog']//button[contains(normalize-space(),'Keep New Record') or normalize-space()='Confirm' or normalize-space()='Yes']");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmKeepBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		confirmBtn.click();
 	}
 }
