@@ -89,19 +89,39 @@ public class ManagerUsers extends AbstractComponent {
 
 	@StepName("Switch to Internal Users Tab")
 	public void clickInternalUsersTab() {
-		List<WebElement> tabs = driver.findElements(By.xpath("//main//button[(contains(.,'Users') and not(contains(.,'Contractor')) and not(contains(.,'Partner'))) or contains(.,'Internal') or contains(.,'MCL') or contains(.,'JIL')]"));
-		if (!tabs.isEmpty()) {
-			waitUtils.scrollIntoView(tabs.get(0));
-			waitUtils.clickUsingJS(tabs.get(0));
+		By tabBy = By.xpath("//main//button[(contains(.,'Users') and not(contains(.,'Contractor')) and not(contains(.,'Partner'))) or contains(.,'Internal') or contains(.,'MCL') or contains(.,'JIL')]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				List<WebElement> tabs = driver.findElements(tabBy);
+				if (!tabs.isEmpty()) {
+					waitUtils.scrollIntoView(tabs.get(0));
+					waitUtils.clickUsingJS(tabs.get(0));
+				}
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
+			}
 		}
 	}
 
 	@StepName("Switch to Contractor Users Tab")
 	public void clickContractorUsersTab() {
-		List<WebElement> tabs = driver.findElements(By.xpath("//main//button[contains(.,'Contractor') or contains(.,'Partner')]"));
-		if (!tabs.isEmpty()) {
-			waitUtils.scrollIntoView(tabs.get(0));
-			waitUtils.clickUsingJS(tabs.get(0));
+		By tabBy = By.xpath("//main//button[contains(.,'Contractor') or contains(.,'Partner')]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				List<WebElement> tabs = driver.findElements(tabBy);
+				if (!tabs.isEmpty()) {
+					waitUtils.scrollIntoView(tabs.get(0));
+					waitUtils.clickUsingJS(tabs.get(0));
+				}
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
+			}
 		}
 	}
 
@@ -125,7 +145,7 @@ public class ManagerUsers extends AbstractComponent {
 
 	@StepName("Open Add User Modal")
 	public void clickAddUser() {
-		By addBtnBy = By.xpath("//main//button[contains(normalize-space(),'Add User')]");
+		By addBtnBy = By.xpath("//main//button[contains(normalize-space(),'Add User') or normalize-space()='Add' or contains(@aria-label,'Add')]");
 		WebElement btn = waitUtils.waitForVisibility(addBtnBy);
 		waitUtils.scrollIntoView(btn);
 		waitUtils.waitForClickable(btn);
@@ -182,7 +202,7 @@ public class ManagerUsers extends AbstractComponent {
 			}
 		}
 
-		By saveBtnBy = By.xpath("//div[contains(@class,'fixed') or @role='dialog']//button[normalize-space()='Add User']");
+		By saveBtnBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Add User' or normalize-space()='Add' or normalize-space()='Save' or @type='submit']");
 		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
 		waitUtils.waitForClickable(saveBtn);
 		try {

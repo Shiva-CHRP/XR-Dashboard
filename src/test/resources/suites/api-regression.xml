@@ -22,6 +22,7 @@
             <package name="api.learning"/>
             <package name="api.notification"/>
             <package name="api.offline"/>
+            <package name="api.e2e"/>
         </packages>
     </test>
 

@@ -98,6 +98,26 @@ public class ApiRequests extends AbstractComponent {
 		waitUtils.waitForUrlContains("/super-admin/api-requests/", 5);
 	}
 
+	@StepName("Open First API Request Detail if Available")
+	public boolean openFirstRequestDetailIfAvailable() {
+		List<WebElement> btns = driver.findElements(By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])][1]//button[contains(.,'Review') or contains(.,'View')]"));
+		if (btns.isEmpty()) {
+			return false;
+		}
+		waitUtils.waitForClickable(btns.get(0));
+		try {
+			btns.get(0).click();
+		} catch (Exception e) {
+			clickUsingJS(btns.get(0));
+		}
+		return waitUtils.waitForUrlContains("/api-requests", 5);
+	}
+
+	@StepName("Check Review Decision Controls Visible")
+	public boolean areDecisionControlsVisible() {
+		return !driver.findElements(By.xpath("//button[contains(normalize-space(),'Approve') or contains(normalize-space(),'Reject') or contains(normalize-space(),'Request changes')]")).isEmpty();
+	}
+
 	@StepName("Submit Review Decision: {0}")
 	public ToastResponse submitReviewDecision(String decision, String comment) {
 		WebElement actionBtn = "Approved".equalsIgnoreCase(decision) ? approveButton

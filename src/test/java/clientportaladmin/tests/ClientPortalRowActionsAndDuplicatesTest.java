@@ -271,4 +271,133 @@ public class ClientPortalRowActionsAndDuplicatesTest extends ClientBaseTest {
 			Assert.assertEquals(archiveToast.getType(), "success", "Archive role cleanup failed: " + archiveToast.getMessage());
 		}
 	}
+
+	@Test(priority = 7)
+	@TestInfo(module = "Contractor Users Row Actions & Duplicates", description = "Verify Contractor User Duplicate rejection, Edit, Deactivate, Reactivate, and Delete", priority = "High")
+	public void verifyContractorUsersAllRowActionsAndDuplicate() {
+		String fullName = "AutoCon User " + suffix;
+		String editedName = fullName + " Ed";
+		String empCode = "CON" + suffix.substring(suffix.length() - 6);
+		String email = "autocon." + suffix + "@example.com";
+		String activeName = fullName;
+		boolean deleted = false;
+
+		ClientUserData contractorUser = new ClientUserData();
+		contractorUser.setFullName(fullName);
+		contractorUser.setEmployeeId(empCode);
+		contractorUser.setEmail(email);
+		contractorUser.setEmployeeType("contractor");
+
+		users.clickUsers();
+		users.switchToContractorUsersTab();
+		try {
+			ToastResponse createToast = users.createContractorUser(contractorUser);
+			Assert.assertEquals(createToast.getType(), "success", "Create contractor user failed: " + createToast.getMessage());
+
+			ToastResponse dupResp = users.attemptDuplicateContractorUser(contractorUser);
+			String dupMsg = dupResp.getMessage() == null ? "" : dupResp.getMessage().toLowerCase();
+			Assert.assertEquals(dupResp.getType(), "error", "Duplicate contractor user should return error, got: " + dupResp.getType() + " / " + dupResp.getMessage());
+			Assert.assertTrue(dupMsg.contains("already") || dupMsg.contains("exists") || dupMsg.contains("duplicate") || dupMsg.contains("in use"),
+					"Expected duplicate rejection message, got: " + dupResp.getMessage());
+
+			ToastResponse editToast = users.editUser(fullName, editedName);
+			Assert.assertEquals(editToast.getType(), "success", "Edit contractor user failed: " + editToast.getMessage());
+			activeName = editedName;
+
+			ToastResponse deactToast = users.toggleUserStatus(editedName);
+			Assert.assertTrue("success".equalsIgnoreCase(deactToast.getType()) || "info".equalsIgnoreCase(deactToast.getType()),
+					"Deactivate contractor user failed: " + deactToast.getMessage());
+
+			ToastResponse reactToast = users.toggleUserStatus(editedName);
+			Assert.assertTrue("success".equalsIgnoreCase(reactToast.getType()) || "info".equalsIgnoreCase(reactToast.getType()),
+					"Reactivate contractor user failed: " + reactToast.getMessage());
+
+			ToastResponse delToast = users.deleteUser(editedName);
+			Assert.assertEquals(delToast.getType(), "success", "Delete contractor user failed: " + delToast.getMessage());
+			deleted = true;
+		} finally {
+			if (!deleted) {
+				try {
+					users.switchToContractorUsersTab();
+					users.deleteUser(activeName);
+				} catch (Exception ignored) {
+				}
+			}
+			recoveryCenter.tryPurgeIfPresent(activeName);
+		}
+	}
+
+	@Test(priority = 8)
+	@TestInfo(module = "Client Masters Duplicate Matrix", description = "Verify duplicate creation rejection and cleanup across enabled Masters (Designation, Division, Plant, Category, Setup, Area)", priority = "High")
+	public void verifyRemainingMastersDuplicateValidation() {
+		String desigName = "AutoDupDesig_" + suffix;
+		designationMaster.clickDesignationMaster();
+		try {
+			Assert.assertEquals(designationMaster.createDesignation(desigName, "Dup test").getType(), "success");
+			Assert.assertEquals(designationMaster.attemptCreateDuplicateMaster(desigName, "Dup").getType(), "error", "Duplicate designation must be rejected");
+		} finally {
+			try { designationMaster.deleteDesignation(desigName); } catch (Exception ignored) {}
+			recoveryCenter.tryPurgeIfPresent(desigName);
+		}
+
+		if (divisionMaster.isDivisionMasterPresent()) {
+			String divName = "AutoDupDiv_" + suffix;
+			divisionMaster.clickDivisionMaster();
+			try {
+				Assert.assertEquals(divisionMaster.createDivision(divName, "Dup test").getType(), "success");
+				Assert.assertEquals(divisionMaster.attemptCreateDuplicateMaster(divName, "Dup").getType(), "error", "Duplicate division must be rejected");
+			} finally {
+				try { divisionMaster.deleteDivision(divName); } catch (Exception ignored) {}
+				recoveryCenter.tryPurgeIfPresent(divName);
+			}
+		}
+
+		if (plantMaster.isPlantMasterPresent()) {
+			String plantName = "AutoDupPlant_" + suffix;
+			plantMaster.clickPlantMaster();
+			try {
+				Assert.assertEquals(plantMaster.createPlant(plantName, "Dup test").getType(), "success");
+				Assert.assertEquals(plantMaster.attemptCreateDuplicateMaster(plantName, "Dup").getType(), "error", "Duplicate plant must be rejected");
+			} finally {
+				try { plantMaster.deletePlant(plantName); } catch (Exception ignored) {}
+				recoveryCenter.tryPurgeIfPresent(plantName);
+			}
+		}
+
+		if (categoryMaster.isCategoryMasterPresent()) {
+			String catName = "AutoDupCat_" + suffix;
+			categoryMaster.clickCategoryMaster();
+			try {
+				Assert.assertEquals(categoryMaster.createCategory(catName, "Dup test").getType(), "success");
+				Assert.assertEquals(categoryMaster.attemptCreateDuplicateMaster(catName, "Dup").getType(), "error", "Duplicate category must be rejected");
+			} finally {
+				try { categoryMaster.deleteCategory(catName); } catch (Exception ignored) {}
+				recoveryCenter.tryPurgeIfPresent(catName);
+			}
+		}
+
+		if (setupMaster.isSetupMasterPresent()) {
+			String setupName = "AutoDupSetup_" + suffix;
+			setupMaster.clickSetupMaster();
+			try {
+				Assert.assertEquals(setupMaster.createSetup(setupName, "Dup test").getType(), "success");
+				Assert.assertEquals(setupMaster.attemptCreateDuplicateMaster(setupName, "Dup").getType(), "error", "Duplicate setup must be rejected");
+			} finally {
+				try { setupMaster.deleteSetup(setupName); } catch (Exception ignored) {}
+				recoveryCenter.tryPurgeIfPresent(setupName);
+			}
+		}
+
+		if (areaMaster.isAreaMasterPresent()) {
+			String areaName = "AutoDupArea_" + suffix;
+			areaMaster.clickAreaMaster();
+			try {
+				Assert.assertEquals(areaMaster.createArea(areaName, "Dup test").getType(), "success");
+				Assert.assertEquals(areaMaster.attemptCreateDuplicateMaster(areaName, "Dup").getType(), "error", "Duplicate area must be rejected");
+			} finally {
+				try { areaMaster.deleteArea(areaName); } catch (Exception ignored) {}
+				recoveryCenter.tryPurgeIfPresent(areaName);
+			}
+		}
+	}
 }

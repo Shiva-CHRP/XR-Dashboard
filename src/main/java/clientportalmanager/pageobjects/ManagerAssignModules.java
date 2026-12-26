@@ -61,9 +61,18 @@ public class ManagerAssignModules extends AbstractComponent {
 
 	@StepName("Search Trainers")
 	public void searchTrainers(String query) {
-		waitUtils.waitForVisibility(trainerSearchInput);
-		trainerSearchInput.clear();
-		trainerSearchInput.sendKeys(query);
+		By searchBy = By.xpath("//input[contains(@placeholder,'Search Trainers') or contains(@placeholder,'Search')]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				WebElement input = waitUtils.waitForVisibility(searchBy);
+				clearAndType(input, query);
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
+			}
+		}
 	}
 
 	@StepName("Get Trainer Items Count")

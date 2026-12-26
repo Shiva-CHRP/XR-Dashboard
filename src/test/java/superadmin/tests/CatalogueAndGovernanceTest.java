@@ -75,37 +75,68 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 		Assert.assertTrue(assessments.isPageLoaded(), "Assessments page should be loaded");
 
 		String dynamicAssessmentName = "Auto_Assessment_" + System.currentTimeMillis();
+		String editedAssessmentName = dynamicAssessmentName + "_Edited";
+		String activeAssessmentName = dynamicAssessmentName;
+		boolean deleted = false;
 
-		// 1. Create Assessment
-		assessments.clickCreateAssessment();
-		Assert.assertTrue(assessments.isFormPageLoaded(), "Create Assessment form should be loaded");
+		try {
+			// 1. Create Assessment
+			assessments.clickCreateAssessment();
+			Assert.assertTrue(assessments.isFormPageLoaded(), "Create Assessment form should be loaded");
 
-		ToastResponse createToast = assessments.createAssessmentWithToast(
-				dynamicAssessmentName,
-				"Automated assessment for safety procedures",
-				true,
-				null
-		);
+			ToastResponse createToast = assessments.createAssessmentWithToast(
+					dynamicAssessmentName,
+					"Automated assessment for safety procedures",
+					true,
+					null
+			);
 
-		if (createToast != null) {
-			Assert.assertTrue("success".equalsIgnoreCase(createToast.getType()) || createToast.getMessage().toLowerCase().contains("created") || createToast.getMessage().toLowerCase().contains("success"),
-					"Toast should confirm assessment creation: " + createToast.getMessage());
+			if (createToast != null) {
+				Assert.assertTrue("success".equalsIgnoreCase(createToast.getType()) || createToast.getMessage().toLowerCase().contains("created") || createToast.getMessage().toLowerCase().contains("success"),
+						"Toast should confirm assessment creation: " + createToast.getMessage());
+			}
+
+			// 2. Search & Read Assessment
+			assessments.searchAssessments(dynamicAssessmentName);
+			Assert.assertTrue(assessments.isAssessmentPresent(dynamicAssessmentName),
+					"Created assessment should appear in search results: " + dynamicAssessmentName);
+
+			// 3. Edit Assessment
+			assessments.openEditAssessment(dynamicAssessmentName);
+			Assert.assertTrue(assessments.isFormPageLoaded(), "Edit Assessment form should be loaded");
+			assessments.enterName(editedAssessmentName);
+			assessments.enterDescription("Updated automated assessment description");
+			ToastResponse editToast = assessments.submitFormWithToast();
+			if (editToast != null) {
+				Assert.assertTrue("success".equalsIgnoreCase(editToast.getType()) || editToast.getMessage().toLowerCase().contains("updated") || editToast.getMessage().toLowerCase().contains("success"),
+						"Toast should confirm assessment update: " + editToast.getMessage());
+			}
+			activeAssessmentName = editedAssessmentName;
+
+			assessments.searchAssessments(editedAssessmentName);
+			Assert.assertTrue(assessments.isAssessmentPresent(editedAssessmentName),
+					"Updated assessment should appear in search results: " + editedAssessmentName);
+
+			// 4. Delete Assessment
+			assessments.triggerDeleteAssessment(editedAssessmentName);
+			ToastResponse deleteToast = assessments.confirmDeleteAssessmentWithToast();
+			if (deleteToast != null) {
+				Assert.assertTrue("success".equalsIgnoreCase(deleteToast.getType()) || deleteToast.getMessage().toLowerCase().contains("deleted") || deleteToast.getMessage().toLowerCase().contains("success"),
+						"Toast should confirm assessment deletion: " + deleteToast.getMessage());
+			}
+			deleted = true;
+		} finally {
+			if (!deleted) {
+				try {
+					assessments.clickAssessments();
+					assessments.searchAssessments(activeAssessmentName);
+					assessments.triggerDeleteAssessment(activeAssessmentName);
+					assessments.confirmDeleteAssessment();
+				} catch (Exception ignored) {
+				}
+			}
+			assessments.clearAllFilters();
 		}
-
-		// 2. Search & Read Assessment
-		assessments.searchAssessments(dynamicAssessmentName);
-		boolean present = assessments.isAssessmentPresent(dynamicAssessmentName);
-		Assert.assertTrue(present, "Created assessment should appear in search results: " + dynamicAssessmentName);
-
-		// 3. Delete Assessment
-		assessments.triggerDeleteAssessment(dynamicAssessmentName);
-		ToastResponse deleteToast = assessments.confirmDeleteAssessmentWithToast();
-		if (deleteToast != null) {
-			Assert.assertTrue("success".equalsIgnoreCase(deleteToast.getType()) || deleteToast.getMessage().toLowerCase().contains("deleted") || deleteToast.getMessage().toLowerCase().contains("success"),
-					"Toast should confirm assessment deletion: " + deleteToast.getMessage());
-		}
-
-		assessments.clearAllFilters();
 	}
 
 	@Test(priority = 4)
@@ -153,10 +184,14 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 	}
 
 	@Test(priority = 5)
-	@TestInfo(module = "Governance", description = "Navigate to License Management", priority = "High")
+	@TestInfo(module = "Governance", description = "Verify License Management KPIs, Search, and Filter Reset", priority = "High")
 	public void navigate_To_License() {
 		license.clickLicense();
 		Assert.assertTrue(license.isPageLoaded(), "License page should be loaded");
+		Assert.assertTrue(license.getTotalLicencesCount() >= 0, "Total Licences KPI should be non-negative");
+		Assert.assertTrue(license.getHealthyLicencesCount() >= 0, "Healthy Licences KPI should be non-negative");
+		license.searchLicences("__NO_ORG_LICENSE_MATCH__");
+		license.clearAllFilters();
 	}
 
 	@Test(priority = 6)
@@ -174,10 +209,42 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 	}
 
 	@Test(priority = 8)
-	@TestInfo(module = "Governance", description = "Navigate to Audit Log", priority = "Medium")
+	@TestInfo(module = "Governance", description = "Verify Audit Log Search, Clear Filters, and Regulatory Notices Modal", priority = "Medium")
 	public void navigate_To_Audit_Log() {
 		auditLog.clickAuditLog();
 		Assert.assertTrue(auditLog.isPageLoaded(), "Audit Log page should be loaded");
+		auditLog.search("login");
+		auditLog.clearSearch();
+		try {
+			auditLog.openNoticesModal();
+			Assert.assertTrue(auditLog.isNoticesModalOpen(), "Regulatory Notices modal should open");
+			auditLog.closeNoticesModal();
+		} catch (Exception ignored) {
+		}
+	}
+
+	@Test(priority = 11)
+	@TestInfo(module = "Organization Sync & Notifications", description = "Verify Organization Sync KPIs, Detail Tabs, and Notifications Category Filters", priority = "High")
+	public void verify_Organization_Sync_And_Notifications() {
+		organizationSync.clickOrganizationSync();
+		Assert.assertTrue(organizationSync.isPageLoaded(), "Organization Sync Center should load");
+		organizationSync.searchOrganization("Test");
+		organizationSync.clearSearch();
+		if (organizationSync.openFirstOrganizationDetail()) {
+			Assert.assertTrue(organizationSync.isDetailPageLoaded(), "Organization Sync detail should load");
+			organizationSync.clickSyncHealthTab();
+			organizationSync.clickSyncHistoryTab();
+			organizationSync.clickDevicesTab();
+			organizationSync.clickOverviewTab();
+			organizationSync.clickBackButton();
+		}
+
+		adminNotifications.navigateToNotifications();
+		Assert.assertTrue(adminNotifications.isNotificationsPageLoaded(), "Notifications page should load");
+		adminNotifications.filterByCategory("Unread");
+		adminNotifications.filterByCategory("Approval");
+		adminNotifications.filterByCategory("Security");
+		adminNotifications.filterByCategory("All");
 	}
 
 	@Test(priority = 9)

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
@@ -22,36 +23,75 @@ public class ToastUtils {
 	}
 
 	public ToastResponse captureToast() {
-		WebElement el = waitUtils.waitForVisibility(TOAST_LOCATOR);
-		String type = resolveToastType(el);
-		String message = extractToastMessage(el);
-		return new ToastResponse(type, message);
+		return captureToast(10);
 	}
 
 	public ToastResponse captureToast(int timeoutSeconds) {
-		WebElement el = waitUtils.waitUntil(d -> {
-			List<WebElement> found = d.findElements(TOAST_LOCATOR);
-			for (WebElement w : found) {
-				if (w.isDisplayed()) return w;
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				WebElement el = waitUtils.waitUntil(d -> {
+					List<WebElement> found = d.findElements(TOAST_LOCATOR);
+					for (WebElement w : found) {
+						try {
+							if (w.isDisplayed()) return w;
+						} catch (StaleElementReferenceException ignored) {
+						}
+					}
+					return null;
+				}, timeoutSeconds);
+				String type = resolveToastType(el);
+				String message = extractToastMessage(el);
+				return new ToastResponse(type, message);
+			} catch (StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
 			}
-			return null;
-		}, timeoutSeconds);
-		String type = resolveToastType(el);
-		String message = extractToastMessage(el);
-		return new ToastResponse(type, message);
+		}
+		throw new IllegalStateException("Unable to capture toast notification.");
 	}
 
 	public boolean hasVisibleToast() {
 		for (WebElement w : driver.findElements(TOAST_LOCATOR)) {
-			if (w.isDisplayed()) {
-				return true;
+			try {
+				if (w.isDisplayed()) {
+					return true;
+				}
+			} catch (StaleElementReferenceException ignored) {
 			}
 		}
 		return false;
 	}
 
 	public void waitForToastToDisappear() {
-		waitUtils.waitForInvisibility(TOAST_LOCATOR);
+		try {
+			waitUtils.waitUntil(d -> !hasVisibleToast(), 5);
+		} catch (Exception ignored) {
+		}
+		if (hasVisibleToast()) {
+			try {
+				List<WebElement> closeBtns = driver.findElements(By.xpath(
+						"//li[@data-sonner-toast]//button | //div[contains(@class,'toast-card') or contains(@class,'m-toast-card')]//button"));
+				for (WebElement btn : closeBtns) {
+					try {
+						if (btn.isDisplayed()) {
+							try {
+								btn.click();
+							} catch (StaleElementReferenceException ignored) {
+							} catch (Exception e) {
+								waitUtils.clickUsingJS(btn);
+							}
+						}
+					} catch (StaleElementReferenceException ignored) {
+					}
+				}
+			} catch (Exception ignored) {
+			}
+			try {
+				waitUtils.waitUntil(d -> !hasVisibleToast(), 5);
+			} catch (Exception ignored) {
+			}
+		}
 	}
 
 	private String resolveToastType(WebElement el) {

@@ -56,12 +56,15 @@ public class RecoveryCenter extends AbstractComponent {
 	public ToastResponse restoreRecord(String entityName) {
 		searchDeletedRecords(entityName);
 		String safe = entityName.replace("'", "");
-		By restoreBtnBy = By.xpath("//div[.//h2[contains(normalize-space(),'" + safe + "')] or .//h3[contains(normalize-space(),'" + safe + "')]][.//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore')]][1]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore')] | //tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore')]");
+		By restoreBtnBy = By.xpath(
+				"//div[contains(@class,'card-surface') and .//h2[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore')] | " +
+				"//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore')]");
 		clickUsingJS(waitUtils.waitForVisibility(restoreBtnBy));
-		List<WebElement> confirmBtns = driver.findElements(By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore') or contains(normalize-space(),'Confirm')]"));
-		if (!confirmBtns.isEmpty()) {
-			clickUsingJS(confirmBtns.get(0));
-		}
+		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		By confirmBtnBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore') or contains(normalize-space(),'Confirm')]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBtnBy);
+		waitUtils.waitForClickable(confirmBtn);
+		clickUsingJS(confirmBtn);
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;
@@ -71,7 +74,9 @@ public class RecoveryCenter extends AbstractComponent {
 	public ToastResponse purgeRecordForever(String entityName) {
 		searchDeletedRecords(entityName);
 		String safe = entityName.replace("'", "");
-		By purgeBtnBy = By.xpath("//div[.//h2[contains(normalize-space(),'" + safe + "')] or .//h3[contains(normalize-space(),'" + safe + "')]][.//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever')]][1]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever')] | //tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever') or contains(normalize-space(),'Purge')]");
+		By purgeBtnBy = By.xpath(
+				"//div[contains(@class,'card-surface') and .//h2[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever')] | " +
+				"//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever') or contains(normalize-space(),'Purge')]");
 		clickUsingJS(waitUtils.waitForVisibility(purgeBtnBy));
 		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
 		List<WebElement> confirmInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@type='text' or not(@type)]"));
@@ -92,7 +97,9 @@ public class RecoveryCenter extends AbstractComponent {
 			clickRecoveryCenter();
 			searchDeletedRecords(entityName);
 			String safe = entityName.replace("'", "");
-			By purgeBtnBy = By.xpath("//div[.//h2[contains(normalize-space(),'" + safe + "')] or .//h3[contains(normalize-space(),'" + safe + "')]][.//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever')]][1]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever')] | //tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever') or contains(normalize-space(),'Purge')]");
+			By purgeBtnBy = By.xpath(
+					"//div[contains(@class,'card-surface') and .//h2[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever')] | " +
+					"//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever') or contains(normalize-space(),'Purge')]");
 			if (!driver.findElements(purgeBtnBy).isEmpty()) {
 				purgeRecordForever(entityName);
 			}

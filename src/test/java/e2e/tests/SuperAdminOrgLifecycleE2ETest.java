@@ -153,8 +153,11 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 				organizationPage.saveOfflineConfigChanges();
 			} catch (Exception ignored) {}
 		} catch (Exception e) {
-			// Best-effort safety fallback if staging threshold reached
-			organizationPage.cancelOrganizationCreation();
+			try {
+				organizationPage.cancelOrganizationCreation();
+			} catch (Exception ignored) {
+			}
+			Assert.fail("Direct organization creation failed: " + e.getMessage(), e);
 		}
 	}
 
@@ -164,6 +167,12 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 		// 1. Navigate to Organisation Applications
 		orgApplications.clickApplications();
 		Assert.assertTrue(orgApplications.isPageLoaded(), "Organisation Applications screen should be loaded");
+		// Verify Rejected queue tab loads cleanly alongside Pending review
+		try {
+			orgApplications.filterByTab("Rejected");
+			orgApplications.filterByTab("Pending review");
+		} catch (Exception ignored) {
+		}
 
 		// 2. Retrieve public registration link
 		String registrationLink = orgApplications.getApplicationLinkValue();
@@ -233,6 +242,21 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownSuperAdminOrgLifecycle() {
+		// Clean up created E2E organizations from Staging
+		for (String orgName : new String[]{createdDirectOrgName, createdAppOrgName}) {
+			if (orgName == null || orgName.isBlank()) {
+				continue;
+			}
+			try {
+				organizationPage.clickOrganizations();
+				if (organizationPage.isOrganizationPresent(orgName)) {
+					organizationPage.clickDeleteFromRowMenu(orgName);
+					organizationPage.confirmDeleteOrganization(orgName);
+					toastUtils.waitForToastToDisappear();
+				}
+			} catch (Exception ignored) {
+			}
+		}
 		try {
 			loginPage.clickProfile();
 			loginPage.clickLogOut();

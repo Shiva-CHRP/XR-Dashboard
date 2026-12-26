@@ -13,6 +13,9 @@
             <class name="clientportaladmin.tests.ClientUserManagementTest"/>
             <class name="clientportaladmin.tests.ClientCurriculumAndContentTest"/>
             <class name="clientportaladmin.tests.ClientReportsAndSyncTest"/>
+            <class name="clientportaladmin.tests.ClientPortalModulesTest"/>
+            <class name="clientportaladmin.tests.ClientPortalCrudCoverageTest"/>
+            <class name="clientportaladmin.tests.ClientPortalRowActionsAndDuplicatesTest"/>
             <class name="clientportaladmin.tests.PublicCertificateVerifyTest"/>
         </classes>
     </test>

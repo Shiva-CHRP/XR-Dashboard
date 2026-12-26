@@ -57,9 +57,18 @@ public class AssignModules extends AbstractComponent {
 
 	@StepName("Search Trainers / Managers")
 	public void searchTrainers(String query) {
-		waitUtils.waitForVisibility(searchInput);
-		searchInput.clear();
-		searchInput.sendKeys(query);
+		By searchBy = By.xpath("//input[contains(@class,'fb-search-input') or contains(@placeholder,'Search') or contains(@placeholder,'search') or contains(@placeholder,'modules')]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				WebElement input = waitUtils.waitForVisibility(searchBy);
+				clearAndType(input, query);
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
+			}
+		}
 	}
 
 	@StepName("Search Managers")

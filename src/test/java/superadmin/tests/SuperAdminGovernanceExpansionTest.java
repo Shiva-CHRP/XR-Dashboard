@@ -10,6 +10,7 @@ import org.testng.asserts.SoftAssert;
 import superadmin.annotations.TestInfo;
 import superadmin.listener.Listener;
 import superadmin.testcomponents.BaseTest;
+import superadmin.utils.ToastResponse;
 
 /**
  * SuperAdminGovernanceExpansionTest - Feature verification for Super Admin governance modules:
@@ -43,6 +44,10 @@ public class SuperAdminGovernanceExpansionTest extends BaseTest {
 		for (String tab : hubTabs) {
 			integrationHub.selectHubTab(tab);
 		}
+
+		integrationHub.openCreateScheduleModal();
+		integrationHub.closeActiveDialog();
+		softAssert.assertTrue(integrationHub.hasExternalSystemSaveControls(), "External System tab should expose connection save/test controls");
 
 		apiRequests.clickApiRequests();
 		softAssert.assertTrue(apiRequests.isPageLoaded(), "API Requests tab inside Integration Hub should load");
@@ -83,6 +88,18 @@ public class SuperAdminGovernanceExpansionTest extends BaseTest {
 			if (organizationRbac.isPageLoaded()) {
 				softAssert.assertTrue(organizationRbac.getRbacTabsCount() >= 4, "Organization RBAC should expose governance tabs");
 				organizationRbac.selectRbacTab("Roles");
+				String roleName = "AutoSupOrgRole_" + System.currentTimeMillis();
+				try {
+					ToastResponse createToast = organizationRbac.createRole(roleName);
+					softAssert.assertEquals(createToast.getType(), "success", "Org role create toast should succeed");
+					ToastResponse dupResp = organizationRbac.attemptDuplicateRole(roleName);
+					softAssert.assertEquals(dupResp.getType(), "error", "Duplicate Org RBAC role should be rejected");
+				} finally {
+					try {
+						organizationRbac.archiveRole(roleName);
+					} catch (Exception ignored) {
+					}
+				}
 				organizationRbac.selectRbacTab("Assignments");
 			}
 		} catch (Exception ignored) {

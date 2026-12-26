@@ -42,7 +42,7 @@ public class DuplicateConflicts extends AbstractComponent {
 	@FindBy(xpath = "//button[@role='tab' and (starts-with(normalize-space(),'Resolved') or .//span[starts-with(normalize-space(),'Resolved')])]")
 	private WebElement resolvedTab;
 
-	@FindBy(xpath = "//table/tbody/tr[not(contains(@class,'empty')) and td[1]]")
+	@FindBy(xpath = "//table/tbody/tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")
 	private List<WebElement> conflictRows;
 
 	@FindBy(xpath = "//div[contains(.,'No duplicate conflicts') or contains(.,'clean and synced') or contains(.,'nothing to resolve')]")
@@ -115,7 +115,7 @@ public class DuplicateConflicts extends AbstractComponent {
 
 	@StepName("Get Conflicts Table Row Count")
 	public int getConflictsCount() {
-		return conflictRows.size();
+		return driver.findElements(By.xpath("//table/tbody/tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]")).size();
 	}
 
 	@StepName("Verify Empty State is Displayed")
@@ -136,9 +136,23 @@ public class DuplicateConflicts extends AbstractComponent {
 
 	@StepName("Click First Conflict Row")
 	public void clickFirstConflictRow() {
-		if (!conflictRows.isEmpty()) {
-			waitUtils.waitForClickable(conflictRows.get(0));
-			conflictRows.get(0).click();
+		By firstRowBy = By.xpath("(//table/tbody/tr[count(td) > 1 and not(.//td[@colSpan or @colspan])])[1]");
+		List<WebElement> rows = driver.findElements(firstRowBy);
+		if (!rows.isEmpty()) {
+			WebElement row = rows.get(0);
+			List<WebElement> viewBtns = row.findElements(By.xpath(".//button[contains(normalize-space(),'View') or contains(@aria-label,'View')]"));
+			WebElement target = !viewBtns.isEmpty() ? viewBtns.get(0) : row;
+			waitUtils.scrollIntoView(target);
+			waitUtils.waitForClickable(target);
+			try {
+				target.click();
+			} catch (Exception e) {
+				clickUsingJS(target);
+			}
+			try {
+				waitUtils.waitForVisibility(By.xpath("//*[@role='dialog']"));
+			} catch (Exception ignored) {
+			}
 		}
 	}
 

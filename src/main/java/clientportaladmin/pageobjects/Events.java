@@ -111,9 +111,19 @@ public class Events extends AbstractComponent {
 		if (!clearAll.isEmpty() && clearAll.get(0).isDisplayed()) {
 			clickUsingJS(clearAll.get(0));
 		}
-		waitUtils.waitForVisibility(searchInput);
-		clearAndType(searchInput, query);
-		searchInput.sendKeys(org.openqa.selenium.Keys.ENTER);
+		By searchBy = By.xpath("//input[contains(@placeholder,'Search events') or contains(@placeholder,'Search')]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				WebElement input = waitUtils.waitForVisibility(searchBy);
+				clearAndType(input, query);
+				input.sendKeys(org.openqa.selenium.Keys.ENTER);
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
+			}
+		}
 	}
 
 	@StepName("Get Event Rows Count")

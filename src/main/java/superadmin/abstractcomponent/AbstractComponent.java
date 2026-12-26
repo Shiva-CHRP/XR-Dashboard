@@ -311,31 +311,50 @@ public class AbstractComponent {
 	 * Opens the first data row's Radix action menu with re-render retry and clicks the requested item.
 	 */
 	protected void clickFirstRowMenuItem(By menuItemBy) {
-		By actionMenuBy = By.xpath("//table//tbody//tr[count(td) > 1][1]//button[@aria-haspopup='menu' or @aria-label='Row actions' or .//svg]");
+		By explicitMenuBy = By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])][1]//button[@aria-haspopup='menu' or @aria-label='Row actions']");
+		By fallbackMenuBy = By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])][1]//button[.//svg]");
 		for (int attempt = 0; attempt < 3; attempt++) {
 			try {
-				WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
+				List<WebElement> existingItems = driver.findElements(menuItemBy);
+				if (!existingItems.isEmpty() && existingItems.get(0).isDisplayed()) {
+					break;
+				}
+				By targetBy = !driver.findElements(explicitMenuBy).isEmpty() ? explicitMenuBy : fallbackMenuBy;
+				WebElement actionMenu = waitUtils.waitForVisibility(targetBy);
 				waitUtils.scrollIntoView(actionMenu);
 				waitUtils.waitForClickable(actionMenu);
 				if (attempt == 0) {
 					actionMenu.click();
-				} else {
+				} else if (attempt == 1) {
 					new org.openqa.selenium.interactions.Actions(driver).moveToElement(actionMenu).click().perform();
+				} else {
+					clickUsingJS(actionMenu);
 				}
 				waitUtils.waitUntil(d -> {
 					List<WebElement> items = d.findElements(menuItemBy);
 					return !items.isEmpty() && items.get(0).isDisplayed();
-				}, 2);
+				}, 3);
 				break;
 			} catch (Exception ignored) {
 			}
 		}
-		WebElement item = waitUtils.waitForVisibility(menuItemBy);
-		waitUtils.waitForClickable(item);
-		try {
-			item.click();
-		} catch (Exception e) {
-			clickUsingJS(item);
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				WebElement item = waitUtils.waitForVisibility(menuItemBy);
+				waitUtils.waitForClickable(item);
+				try {
+					item.click();
+				} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+					throw stale;
+				} catch (Exception e) {
+					clickUsingJS(item);
+				}
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
+			}
 		}
 	}
 
@@ -548,13 +567,24 @@ public class AbstractComponent {
 		String f = fullLabelSubstring.replace("'", "");
 		By btnBy = By.xpath(
 				"//button[normalize-space()='" + v + "' or contains(@aria-label,'" + f + "') or contains(normalize-space(),'" + f + "')]");
-		WebElement btn = waitUtils.waitForVisibility(btnBy);
-		waitUtils.scrollIntoView(btn);
-		waitUtils.waitForClickable(btn);
-		try {
-			btn.click();
-		} catch (Exception e) {
-			clickUsingJS(btn);
+		for (int attempt = 0; attempt < 3; attempt++) {
+			try {
+				WebElement btn = waitUtils.waitForVisibility(btnBy);
+				waitUtils.scrollIntoView(btn);
+				waitUtils.waitForClickable(btn);
+				try {
+					btn.click();
+				} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+					throw stale;
+				} catch (Exception e) {
+					clickUsingJS(btn);
+				}
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 2) {
+					throw stale;
+				}
+			}
 		}
 	}
 
@@ -566,22 +596,33 @@ public class AbstractComponent {
 		By tabBy = By.xpath(
 				"//button[@role='tab' and (normalize-space()='" + safe + "' or contains(normalize-space(),'" + safe + "'))] | " +
 				"//*[@role='tablist']//button[contains(normalize-space(),'" + safe + "')]");
-		List<WebElement> roleTabs = driver.findElements(tabBy);
-		WebElement tab;
-		if (!roleTabs.isEmpty()) {
-			tab = roleTabs.get(0);
-		} else {
-			By plainTabBy = By.xpath(
-					"//main//button[(normalize-space()='" + safe + "' or contains(normalize-space(),'" + safe + "')) and not(@aria-haspopup='menu')]");
-			List<WebElement> plainTabs = driver.findElements(plainTabBy);
-			tab = !plainTabs.isEmpty() ? plainTabs.get(0) : waitUtils.waitForVisibility(tabBy);
-		}
-		waitUtils.scrollIntoView(tab);
-		waitUtils.waitForClickable(tab);
-		try {
-			tab.click();
-		} catch (Exception e) {
-			clickUsingJS(tab);
+		By plainTabBy = By.xpath(
+				"//main//button[(normalize-space()='" + safe + "' or contains(normalize-space(),'" + safe + "')) and not(@aria-haspopup='menu')]");
+		for (int attempt = 0; attempt < 3; attempt++) {
+			try {
+				List<WebElement> roleTabs = driver.findElements(tabBy);
+				WebElement tab;
+				if (!roleTabs.isEmpty()) {
+					tab = roleTabs.get(0);
+				} else {
+					List<WebElement> plainTabs = driver.findElements(plainTabBy);
+					tab = !plainTabs.isEmpty() ? plainTabs.get(0) : waitUtils.waitForVisibility(tabBy);
+				}
+				waitUtils.scrollIntoView(tab);
+				waitUtils.waitForClickable(tab);
+				try {
+					tab.click();
+				} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+					throw stale;
+				} catch (Exception e) {
+					clickUsingJS(tab);
+				}
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 2) {
+					throw stale;
+				}
+			}
 		}
 	}
 
@@ -788,10 +829,21 @@ public class AbstractComponent {
 		for (WebElement e : driver.findElements(inlineErrBy)) {
 			String txt = e.getText() == null ? "" : e.getText().trim();
 			if (e.isDisplayed() && txt.length() > 2) {
+				try {
+					if (toastUtils.hasVisibleToast()) {
+						toastUtils.waitForToastToDisappear();
+					}
+				} catch (Exception ignored) {
+				}
 				return new ToastResponse("error", txt);
 			}
 		}
-		return toastUtils.captureToast(3);
+		ToastResponse resp = toastUtils.captureToast(3);
+		try {
+			toastUtils.waitForToastToDisappear();
+		} catch (Exception ignored) {
+		}
+		return resp;
 	}
 
 	/**

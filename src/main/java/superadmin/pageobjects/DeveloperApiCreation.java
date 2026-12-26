@@ -122,10 +122,25 @@ public class DeveloperApiCreation extends AbstractComponent {
 	@StepName("Save API Request Draft")
 	public ToastResponse saveDraft() {
 		waitUtils.waitForClickable(saveDraftButton);
-		saveDraftButton.click();
+		try {
+			saveDraftButton.click();
+		} catch (Exception e) {
+			clickUsingJS(saveDraftButton);
+		}
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;
+	}
+
+	@StepName("Check Draft or Request Present in Table: {0}")
+	public boolean isRequestPresent(String apiName) {
+		String safe = apiName.replace("'", "");
+		return !driver.findElements(By.xpath("//table//tr[.//*[contains(normalize-space(),'" + safe + "')]]")).isEmpty();
+	}
+
+	@StepName("Check API Form Still Active (Not Submitted)")
+	public boolean isFormStillOpen() {
+		return !driver.findElements(By.xpath("//input[@aria-label='API name']")).isEmpty();
 	}
 
 	@StepName("Get API Creation Table Rows Count")

@@ -16,7 +16,7 @@ public class BackendUserLicenseE2ETest extends ApiBaseTest {
     private String clientId;
     private String licenseId;
 
-    @Test(priority = 1, groups = {"API", "E2E"}, description = "E2E Step 1: Create new user in User Service")
+    @Test(priority = 1, groups = {"API", "E2E", "Regression"}, description = "E2E Step 1: Create new user in User Service")
     public void step1_CreateUser() {
         String email = "e2e_user_" + System.currentTimeMillis() + "@vems.com";
         CreateUserRequest userReq = new CreateUserRequest(email, "E2E", "User", "Admin");
@@ -29,7 +29,7 @@ public class BackendUserLicenseE2ETest extends ApiBaseTest {
         }
     }
 
-    @Test(priority = 2, dependsOnMethods = {"step1_CreateUser"}, groups = {"API", "E2E"}, description = "E2E Step 2: Create new client tenant in Client Service")
+    @Test(priority = 2, dependsOnMethods = {"step1_CreateUser"}, groups = {"API", "E2E", "Regression"}, description = "E2E Step 2: Create new client tenant in Client Service")
     public void step2_CreateClient() {
         String company = "E2E_Tenant_" + System.currentTimeMillis();
         CreateClientRequest clientReq = new CreateClientRequest(company, "contact@" + company.toLowerCase() + ".com", "+91-9876543210");
@@ -42,7 +42,7 @@ public class BackendUserLicenseE2ETest extends ApiBaseTest {
         }
     }
 
-    @Test(priority = 3, dependsOnMethods = {"step2_CreateClient"}, groups = {"API", "E2E"}, description = "E2E Step 3: Provision license for client tenant in License Service")
+    @Test(priority = 3, dependsOnMethods = {"step2_CreateClient"}, groups = {"API", "E2E", "Regression"}, description = "E2E Step 3: Provision license for client tenant in License Service")
     public void step3_ProvisionLicense() {
         String targetClientId = (clientId != null) ? clientId : "client_" + System.currentTimeMillis();
         CreateLicenseRequest licenseReq = new CreateLicenseRequest(targetClientId, "VEMS E2E Sim", 25, "2028-12-31");
@@ -55,7 +55,7 @@ public class BackendUserLicenseE2ETest extends ApiBaseTest {
         }
     }
 
-    @Test(priority = 4, dependsOnMethods = {"step3_ProvisionLicense"}, groups = {"API", "E2E"}, description = "E2E Step 4: Verify license query returns provisioned state")
+    @Test(priority = 4, dependsOnMethods = {"step3_ProvisionLicense"}, groups = {"API", "E2E", "Regression"}, description = "E2E Step 4: Verify license query returns provisioned state")
     public void step4_VerifyLicense() {
         if (licenseId != null) {
             Response response = licenseClient.getLicenseById(licenseId);
@@ -63,8 +63,14 @@ public class BackendUserLicenseE2ETest extends ApiBaseTest {
         }
     }
 
-    @Test(priority = 5, dependsOnMethods = {"step1_CreateUser"}, alwaysRun = true, groups = {"API", "E2E"}, description = "E2E Teardown: Clean up created user")
+    @Test(priority = 5, dependsOnMethods = {"step1_CreateUser"}, alwaysRun = true, groups = {"API", "E2E", "Regression"}, description = "E2E Teardown: Revoke created license and delete created client & user")
     public void step5_CleanupUser() {
+        if (licenseId != null) {
+            licenseClient.revokeLicense(licenseId);
+        }
+        if (clientId != null) {
+            clientApiClient.deleteClient(clientId);
+        }
         if (userId != null) {
             userClient.deleteUser(userId);
         }

@@ -42,6 +42,13 @@ public class ELearningPage extends AbstractComponent {
 
 	@StepName("Switch to Courses Tab")
 	public void switchToCoursesTab() {
+		List<WebElement> stage4Pills = driver.findElements(By.xpath(
+				"//main//button[contains(normalize-space(),'My courses') or normalize-space()='Active'] | //button[@role='tab' and contains(normalize-space(),'Courses')]"));
+		if (!stage4Pills.isEmpty()) {
+			waitUtils.scrollIntoView(stage4Pills.get(0));
+			clickUsingJS(stage4Pills.get(0));
+			return;
+		}
 		selectTabByLabel("Courses");
 	}
 

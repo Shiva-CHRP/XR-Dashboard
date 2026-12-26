@@ -103,4 +103,26 @@ public class OrgAdminRbacPage extends AbstractComponent {
 		toastUtils.waitForToastToDisappear();
 		return toast;
 	}
+
+	@StepName("Edit Org Role Permissions and Save: {0}")
+	public ToastResponse editRoleToggleFirstPermission(String roleName) {
+		switchTab("Roles");
+		String safe = roleName.replace("'", "");
+		By roleBtn = By.xpath("//*[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(normalize-space(),'Edit') or contains(normalize-space(),'Open')] | //button[contains(normalize-space(),'" + safe + "')]");
+		if (!driver.findElements(roleBtn).isEmpty()) {
+			clickUsingJS(driver.findElements(roleBtn).get(0));
+		}
+		List<WebElement> checkboxes = driver.findElements(By.xpath("//main//*[@role='checkbox' or @type='checkbox'] | //div[@role='dialog']//*[@role='checkbox' or @type='checkbox']"));
+		if (!checkboxes.isEmpty()) {
+			clickUsingJS(checkboxes.get(0));
+		}
+		List<WebElement> saveBtns = driver.findElements(By.xpath("//button[@type='submit' or contains(normalize-space(),'Save Changes') or normalize-space()='Save']"));
+		if (!saveBtns.isEmpty()) {
+			clickUsingJS(saveBtns.get(0));
+			ToastResponse toast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+			return toast;
+		}
+		return null;
+	}
 }

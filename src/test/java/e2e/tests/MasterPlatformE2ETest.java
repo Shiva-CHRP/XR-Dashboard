@@ -111,21 +111,19 @@ public class MasterPlatformE2ETest extends BaseTest {
 		Assert.assertTrue(developerOrganisations.isPageLoaded(), "Developer Organisations page should be loaded");
 
 		boolean orgSelected = developerOrganisations.openFirstOrganisationManageModules();
-		if (orgSelected && developerOrganisations.isOrgOverviewLoaded()) {
-			try {
-				developerOrganisations.uploadModuleBinary("src/test/resources/fixtures/sample_vr_module.apk");
-				developerOrganisations.enterModuleMetadata(
-						dynamicModuleName,
-						"v1.0.0",
-						"Targeted industrial simulation module for platform verification",
-						"Mandatory safety training module",
-						"Industrial Machinery",
-						"30 Mins"
-				);
-				developerOrganisations.submitModuleUpload();
-			} catch (Exception ignored) {
-			}
-		}
+		Assert.assertTrue(orgSelected, "An active organisation must be selectable by VR Developer");
+		Assert.assertTrue(developerOrganisations.isOrgOverviewLoaded(), "Organisation Overview should be loaded");
+
+		developerOrganisations.uploadModuleBinary("src/test/resources/fixtures/sample_vr_module.apk");
+		developerOrganisations.enterModuleMetadata(
+				dynamicModuleName,
+				"v1.0.0",
+				"Targeted industrial simulation module for platform verification",
+				"Mandatory safety training module",
+				"Industrial Machinery",
+				"30 Mins"
+		);
+		developerOrganisations.submitModuleUpload();
 
 		developerDashboard.clickDashboard();
 		Assert.assertTrue(developerDashboard.isPageLoaded(), "Developer Dashboard should reload cleanly");
@@ -144,17 +142,15 @@ public class MasterPlatformE2ETest extends BaseTest {
 		Assert.assertTrue(pendingCount >= 0, "Review Queue pending count should be queryable");
 
 		reviewQueue.searchPendingModules(dynamicModuleName);
-		if (reviewQueue.hasMatchingPendingModules()) {
-			reviewQueue.openModuleReviewDrawer(dynamicModuleName);
-			reviewQueue.enterReviewNotes("Master E2E Platform compliance audit passed. Approved for production catalog.");
-			reviewQueue.clickApproveModule();
+		Assert.assertTrue(reviewQueue.hasMatchingPendingModules(),
+				"Uploaded module '" + dynamicModuleName + "' must appear in Super Admin Review Queue");
+		reviewQueue.openModuleReviewDrawer(dynamicModuleName);
+		reviewQueue.enterReviewNotes("Master E2E Platform compliance audit passed. Approved for production catalog.");
+		reviewQueue.clickApproveModule();
 
-			try {
-				ToastResponse toast = toastUtils.captureToast();
-				toastUtils.waitForToastToDisappear();
-			} catch (Exception ignored) {
-			}
-		}
+		ToastResponse toast = toastUtils.captureToast();
+		Assert.assertEquals(toast.getType(), "success", "Module approval should emit success toast: " + toast.getMessage());
+		toastUtils.waitForToastToDisappear();
 	}
 
 	@Test(priority = 4, dependsOnMethods = {"step3_SuperAdmin_Review_And_Approve_Module"})
@@ -166,18 +162,18 @@ public class MasterPlatformE2ETest extends BaseTest {
 		int activeCount = moduleCatalogue.getActiveCount();
 		Assert.assertTrue(activeCount >= 0, "Catalogue active modules count should be valid");
 
-		// Filter and verify Details
+		// Filter and verify Details + Manage Access
 		moduleCatalogue.searchModules(dynamicModuleName);
-		if (moduleCatalogue.isModulePresentInCatalogue(dynamicModuleName)) {
-			moduleCatalogue.openModuleDetails(dynamicModuleName);
-			Assert.assertTrue(moduleCatalogue.isModuleDetailsModalDisplayed(), "Module Details dialog should be presented");
-			moduleCatalogue.closeModuleDetailsModal();
+		Assert.assertTrue(moduleCatalogue.isModulePresentInCatalogue(dynamicModuleName),
+				"Approved module '" + dynamicModuleName + "' must appear in Module Catalogue");
+		moduleCatalogue.openModuleDetails(dynamicModuleName);
+		Assert.assertTrue(moduleCatalogue.isModuleDetailsModalDisplayed(), "Module Details dialog should be presented");
+		moduleCatalogue.closeModuleDetailsModal();
 
-			// Allocate access
-			moduleCatalogue.openManageAccess(dynamicModuleName);
-			Assert.assertTrue(moduleCatalogue.isManageAccessModalDisplayed(), "Manage Access dialog should be presented");
-			moduleCatalogue.closeManageAccessModal();
-		}
+		// Allocate access
+		moduleCatalogue.openManageAccess(dynamicModuleName);
+		Assert.assertTrue(moduleCatalogue.isManageAccessModalDisplayed(), "Manage Access dialog should be presented");
+		moduleCatalogue.closeManageAccessModal();
 	}
 
 	@Test(priority = 5, dependsOnMethods = {"step4_ModuleCatalogue_Verify_Access_And_Lifecycle"})
@@ -237,6 +233,19 @@ public class MasterPlatformE2ETest extends BaseTest {
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownMasterPlatform() {
-		// Clean teardown handled by BaseTest quitDriver
+		// Clean up created E2E organization from Super Admin before driver teardown
+		if (targetOrgName != null && !targetOrgName.isBlank()) {
+			try {
+				driver.get(ConfigReader.getUrl());
+				loginAsSuperAdmin();
+				organizationPage.clickOrganizations();
+				if (organizationPage.isOrganizationPresent(targetOrgName)) {
+					organizationPage.clickDeleteFromRowMenu(targetOrgName);
+					organizationPage.confirmDeleteOrganization(targetOrgName);
+					toastUtils.waitForToastToDisappear();
+				}
+			} catch (Exception ignored) {
+			}
+		}
 	}
 }

@@ -108,4 +108,30 @@ public class ClientPortalModulesTest extends ClientBaseTest {
 		profilePrivacyPage.switchProfileTab("Privacy");
 		softAssert.assertAll();
 	}
+
+	@Test(priority = 6, dependsOnMethods = {"loginAndVerifyOrgSuperAdminRbac"})
+	@TestInfo(module = "Client Reports, Sync & Duplicate Conflicts", description = "Verify Reports 4 analytics tabs, Synchronization state, and Duplicate Conflicts detail modal", priority = "High")
+	public void verifyReportsSyncAndDuplicateConflicts() {
+		reportsAnalytics.clickReports();
+		softAssert.assertTrue(reportsAnalytics.isReportsPageLoaded(), "Reports & Analytics page should load");
+		reportsAnalytics.switchToTrainingPerformanceTab();
+		reportsAnalytics.switchToCertificationsTab();
+		reportsAnalytics.switchToLeaderboardsTab();
+		reportsAnalytics.switchToAnalyticsTab();
+
+		synchronization.clickSynchronization();
+		softAssert.assertTrue(synchronization.isSynchronizationPageLoaded(), "Synchronization page should load");
+
+		duplicateConflicts.clickDuplicateConflicts();
+		softAssert.assertTrue(duplicateConflicts.isDuplicateConflictsPageLoaded(), "Duplicate Conflicts page should load");
+		duplicateConflicts.switchToResolvedTab();
+		duplicateConflicts.switchToOpenTab();
+		duplicateConflicts.clickRefresh();
+		if (duplicateConflicts.getConflictsCount() > 0) {
+			duplicateConflicts.clickFirstConflictRow();
+			softAssert.assertTrue(duplicateConflicts.isDetailModalOpen(), "Conflict detail dialog should open on row click");
+			duplicateConflicts.closeDetailModal();
+		}
+		softAssert.assertAll();
+	}
 }

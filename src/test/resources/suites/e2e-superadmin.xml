@@ -12,6 +12,9 @@
             <class name="e2e.tests.VRModuleAndCatalogueE2ETest"/>
             <class name="superadmin.tests.OrganizationTest"/>
             <class name="superadmin.tests.CatalogueAndGovernanceTest"/>
+            <class name="superadmin.tests.SuperAdminGovernanceExpansionTest"/>
+            <class name="superadmin.tests.SuperAdminCrudCoverageTest"/>
+            <class name="superadmin.tests.SuperAdminRowActionsAndDuplicatesTest"/>
             <class name="superadmin.tests.DeveloperPortalTest"/>
             <class name="superadmin.tests.DeveloperApiCreationWorkflowTest"/>
         </classes>

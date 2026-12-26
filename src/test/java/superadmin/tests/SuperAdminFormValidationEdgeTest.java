@@ -56,4 +56,26 @@ public class SuperAdminFormValidationEdgeTest extends BaseTest {
 		softAssert.assertFalse(organizationPage.isAddOrganizationModalDisplayed(), "Modal should be cleanly dismissed after clicking Cancel");
 		softAssert.assertAll();
 	}
+
+	@Test(priority = 4)
+	@TestInfo(module = "Form Validation Edge Cases", description = "Verify VR Developer API Creation Step 1 blocks advancement when mandatory fields are blank", priority = "High")
+	public void verify_VR_Developer_Api_Creation_Blank_Mandatory_Fields() {
+		try {
+			loginPage.switchToVRDeveloper();
+			developerApiCreation.clickApiCreation();
+			developerApiCreation.clickCreateApiRequest();
+			try {
+				developerApiCreation.clickNextStep();
+			} catch (Exception ignored) {
+			}
+			softAssert.assertTrue(developerApiCreation.isFormStillOpen(),
+					"Blank Step 1 mandatory fields must prevent leaving API Information step");
+		} finally {
+			try {
+				loginPage.switchToSuperAdmin();
+			} catch (Exception ignored) {
+			}
+		}
+		softAssert.assertAll();
+	}
 }

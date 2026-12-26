@@ -25,7 +25,7 @@ public class ManagerSupportTickets extends AbstractComponent {
 	@FindBy(xpath = "//h1[normalize-space()='Helpdesk' or normalize-space()='Support & Suggestions' or normalize-space()='Support Tickets'] | //header//h1[contains(.,'Helpdesk') or contains(.,'Support')]")
 	private WebElement pageHeaderTitle;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Create ticket') or contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]")
 	private WebElement raiseTicketButton;
 
 	@FindBy(xpath = "//div[contains(@class,'modal-content')]//input[@placeholder='One line, e.g. Headset not syncing results' or contains(@placeholder,'Subject')] | //*[@role='dialog']//input")
@@ -60,7 +60,7 @@ public class ManagerSupportTickets extends AbstractComponent {
 
 	@StepName("Click Raise / New Ticket")
 	public void clickRaiseTicket() {
-		By raiseBtnBy = By.xpath("//button[contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]");
+		By raiseBtnBy = By.xpath("//button[contains(normalize-space(),'Create ticket') or contains(normalize-space(),'New ticket') or contains(normalize-space(),'Raise Ticket')]");
 		WebElement btn = waitUtils.waitForVisibility(raiseBtnBy);
 		waitUtils.waitForClickable(btn);
 		try {

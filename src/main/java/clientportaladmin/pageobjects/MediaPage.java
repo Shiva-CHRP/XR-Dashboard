@@ -47,7 +47,8 @@ public class MediaPage extends AbstractComponent {
 
 	@StepName("Get Visible Album Tabs Count")
 	public int getVisibleTabsCount() {
-		List<WebElement> tabs = driver.findElements(By.xpath("//button[@role='tab']"));
+		List<WebElement> tabs = driver.findElements(By.xpath(
+				"//button[@role='tab'] | //main//button[normalize-space()='Images' or normalize-space()='Videos' or contains(normalize-space(),'Inside XR') or contains(normalize-space(),'Outside')]"));
 		return (int) tabs.stream().filter(WebElement::isDisplayed).count();
 	}
 

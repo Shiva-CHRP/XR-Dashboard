@@ -213,6 +213,11 @@ public class ClientPortalCrudCoverageTest extends ClientBaseTest {
 				Assert.assertEquals(createToast.getType(), "success", "Role creation toast must succeed: " + createToast.getMessage());
 				Assert.assertTrue(orgAdminRbacPage.isRolePresent(roleName), "Created custom role should appear in list");
 
+				try {
+					orgAdminRbacPage.editRoleToggleFirstPermission(roleName);
+				} catch (Exception ignored) {
+				}
+
 				ToastResponse archiveToast = orgAdminRbacPage.archiveRole(roleName);
 				Assert.assertEquals(archiveToast.getType(), "success", "Role archive toast must succeed: " + archiveToast.getMessage());
 			}
@@ -222,10 +227,12 @@ public class ClientPortalCrudCoverageTest extends ClientBaseTest {
 	}
 
 	@Test(priority = 7)
-	@TestInfo(module = "Certificates Validity & Templates", description = "Verify Certificate Validity settings, Custom Templates, and Profile Privacy controls", priority = "High")
+	@TestInfo(module = "Certificates Validity & Templates", description = "Verify Certificate Validity settings, Custom Templates tabs, and Profile Privacy controls", priority = "High")
 	public void verifyCertificatesValidityTemplatesAndProfile() {
 		certificateTemplates.clickCertificateTemplates();
 		Assert.assertTrue(certificateTemplates.isCertificateTemplatesLoaded(), "Certificate Templates must load");
+		certificateTemplates.clickCustomTemplatesTab();
+		certificateTemplates.clickBuiltInTemplatesTab();
 
 		certificates.clickCertificates();
 		certificates.openValidityPanel();
@@ -234,5 +241,45 @@ public class ClientPortalCrudCoverageTest extends ClientBaseTest {
 		profilePrivacyPage.openProfileViaAccountPill();
 		Assert.assertTrue(profilePrivacyPage.isPageLoaded(), "Profile & Privacy page must load");
 		profilePrivacyPage.switchProfileTab("Privacy");
+	}
+
+	@Test(priority = 8)
+	@TestInfo(module = "Client Recovery Center Restore & Purge", description = "Verify soft-deleted Department Restore and Permanent Purge inside Client Recovery Center", priority = "Critical")
+	public void verifyClientRecoveryCenterRestoreAndPurge() {
+		String deptName = "AutoRec_Dept_" + suffix;
+		boolean deleted = false;
+		departmentMaster.clickDepartmentMaster();
+		Assert.assertTrue(departmentMaster.isDepartmentMasterLoaded(), "Department Master must load");
+
+		try {
+			ToastResponse createToast = departmentMaster.createDepartment(deptName, "Recovery verification record");
+			Assert.assertEquals(createToast.getType(), "success", "Create department toast failed: " + createToast.getMessage());
+
+			ToastResponse softDelToast = departmentMaster.deleteDepartment(deptName);
+			Assert.assertEquals(softDelToast.getType(), "success", "Soft-delete department toast failed: " + softDelToast.getMessage());
+
+			recoveryCenter.clickRecoveryCenter();
+			Assert.assertTrue(recoveryCenter.isRecoveryCenterLoaded(), "Recovery Center must load");
+			ToastResponse restoreToast = recoveryCenter.restoreRecord(deptName);
+			Assert.assertEquals(restoreToast.getType(), "success", "Restore from Recovery Center failed: " + restoreToast.getMessage());
+
+			departmentMaster.clickDepartmentMaster();
+			ToastResponse secondDelToast = departmentMaster.deleteDepartment(deptName);
+			Assert.assertEquals(secondDelToast.getType(), "success", "Second delete toast failed: " + secondDelToast.getMessage());
+
+			recoveryCenter.clickRecoveryCenter();
+			ToastResponse purgeToast = recoveryCenter.purgeRecordForever(deptName);
+			Assert.assertEquals(purgeToast.getType(), "success", "Permanent purge from Recovery Center failed: " + purgeToast.getMessage());
+			deleted = true;
+		} finally {
+			if (!deleted) {
+				try {
+					departmentMaster.clickDepartmentMaster();
+					departmentMaster.deleteDepartment(deptName);
+				} catch (Exception ignored) {
+				}
+				recoveryCenter.tryPurgeIfPresent(deptName);
+			}
+		}
 	}
 }

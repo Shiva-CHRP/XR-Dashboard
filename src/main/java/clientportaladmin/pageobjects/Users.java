@@ -131,9 +131,18 @@ public class Users extends AbstractComponent {
 	@StepName("Search Users")
 	public void searchUsers(String query) {
 		By searchBy = By.xpath("//main//input[contains(translate(@placeholder,'SEARCH','search'),'search') or contains(@placeholder,'user') or contains(@placeholder,'contractor') or @type='search']");
-		WebElement input = waitUtils.waitForVisibility(searchBy);
-		clearAndType(input, query);
-		waitForTableSearchSettle(query);
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				WebElement input = waitUtils.waitForVisibility(searchBy);
+				clearAndType(input, query);
+				waitForTableSearchSettle(query);
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) {
+					throw stale;
+				}
+			}
+		}
 	}
 
 	@StepName("Open Add User Modal")
@@ -340,18 +349,24 @@ public class Users extends AbstractComponent {
 		By actionMenuBy = By.xpath("(//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan])])[1]//button[@aria-haspopup='menu' or .//*[local-name()='svg' and (contains(@class,'ellipsis') or contains(@class,'more'))]]");
 		for (int attempt = 0; attempt < 3; attempt++) {
 			try {
+				List<WebElement> existingItems = driver.findElements(statusMenuItemBy);
+				if (!existingItems.isEmpty() && existingItems.get(0).isDisplayed()) {
+					break;
+				}
 				WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
 				waitUtils.scrollIntoView(actionMenu);
 				waitUtils.waitForClickable(actionMenu);
 				if (attempt == 0) {
 					actionMenu.click();
-				} else {
+				} else if (attempt == 1) {
 					new org.openqa.selenium.interactions.Actions(driver).moveToElement(actionMenu).click().perform();
+				} else {
+					clickUsingJS(actionMenu);
 				}
 				waitUtils.waitUntil(d -> {
 					List<WebElement> items = d.findElements(statusMenuItemBy);
 					return !items.isEmpty() && items.get(0).isDisplayed();
-				}, 2);
+				}, 3);
 				break;
 			} catch (Exception ignored) {
 			}
@@ -389,11 +404,27 @@ public class Users extends AbstractComponent {
 
 	@StepName("Open 4-Step Mapped CSV User Import Dialog")
 	public void openMappedImportDialog() {
-		waitUtils.waitForClickable(importCsvButton);
+		By importTriggerBy = By.xpath("//main//button[normalize-space()='Import' or contains(normalize-space(),'Import CSV') or contains(@aria-label,'Import')]");
+		WebElement trigger = waitUtils.waitForVisibility(importTriggerBy);
+		waitUtils.scrollIntoView(trigger);
+		waitUtils.waitForClickable(trigger);
 		try {
-			importCsvButton.click();
+			trigger.click();
 		} catch (Exception e) {
-			clickUsingJS(importCsvButton);
+			clickUsingJS(trigger);
+		}
+		if (!waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty()
+				|| !d.findElements(By.xpath("//*[@role='menuitem' and (contains(normalize-space(),'mapping') or contains(normalize-space(),'Import CSV'))]")).isEmpty(), 4)) {
+			clickUsingJS(trigger);
+		}
+		List<WebElement> mappedItems = driver.findElements(By.xpath("//*[@role='menuitem' and (contains(normalize-space(),'mapping') or contains(normalize-space(),'Mapped'))]"));
+		if (!mappedItems.isEmpty()) {
+			clickUsingJS(mappedItems.get(0));
+		} else {
+			List<WebElement> csvItems = driver.findElements(By.xpath("//*[@role='menuitem' and contains(normalize-space(),'Import')]"));
+			if (!csvItems.isEmpty()) {
+				clickUsingJS(csvItems.get(0));
+			}
 		}
 		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
 	}
@@ -401,7 +432,8 @@ public class Users extends AbstractComponent {
 	@StepName("Select File in Mapped CSV User Import Dialog: {0}")
 	public void uploadMappedCsvFile(String absoluteFilePath) {
 		By fileInputBy = By.xpath("//div[@role='dialog']//input[@type='file']");
-		WebElement input = waitUtils.waitForVisibility(fileInputBy);
+		waitUtils.waitUntil(d -> !d.findElements(fileInputBy).isEmpty(), 6);
+		WebElement input = driver.findElements(fileInputBy).get(0);
 		input.sendKeys(absoluteFilePath);
 	}
 
@@ -440,6 +472,28 @@ public class Users extends AbstractComponent {
 		if (user.getEmployeeId() != null && !user.getEmployeeId().isEmpty()) {
 			clearAndType(employeeIdInput, user.getEmployeeId());
 		}
+		selectFirstComboboxOptionIfUnset("department");
+		selectFirstComboboxOptionIfUnset("designation");
+		if (user.getEmail() != null && !user.getEmail().isEmpty()) {
+			enterEmail(user.getEmail());
+		}
+		clickSaveUser();
+		ToastResponse resp = captureValidationErrorOrToast(8);
+		closeDialogIfOpen();
+		return resp;
+	}
+
+	@StepName("Attempt Duplicate Contractor User (Email / Employee ID)")
+	public ToastResponse attemptDuplicateContractorUser(ClientUserData user) {
+		switchToContractorUsersTab();
+		clickAddUser();
+		selectModalContractorEmployee();
+		enterFullName(user.getFullName());
+		if (user.getEmployeeId() != null && !user.getEmployeeId().isEmpty()) {
+			clearAndType(employeeIdInput, user.getEmployeeId());
+		}
+		selectFirstComboboxOptionIfUnset("contractor");
+		selectFirstComboboxOptionIfUnset("partner");
 		selectFirstComboboxOptionIfUnset("department");
 		selectFirstComboboxOptionIfUnset("designation");
 		if (user.getEmail() != null && !user.getEmail().isEmpty()) {

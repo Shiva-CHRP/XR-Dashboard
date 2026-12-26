@@ -41,6 +41,14 @@ public class ClientApiClient {
                 .get(ApiEndpoints.CLIENTS_ID);
     }
 
+    public Response deleteClient(String clientId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("id", clientId)
+            .when()
+                .delete(ApiEndpoints.CLIENTS_ID);
+    }
+
     public Response getDepartments() {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)

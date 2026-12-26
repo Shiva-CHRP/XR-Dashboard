@@ -121,4 +121,23 @@ public class ManagerAndTrainerEdgeTest extends ClientBaseTest {
 		events.searchEvents("");
 		softAssert.assertAll();
 	}
+
+	@Test(priority = 6)
+	@TestInfo(module = "Manager & Trainer Edge Cases", description = "Verify Trainer My Events empty state handling on non-existent query", priority = "Medium")
+	public void verify_Trainer_My_Events_Non_Existent_Search() {
+		loginAsClientTrainer();
+		if (clientLogin.isDeviceRegistrationModalDisplayed()) {
+			clientLogin.submitDeviceRegistrationRequest();
+			softAssert.assertTrue(clientLogin.isDeviceRegistrationModalDisplayed() || driver.getCurrentUrl().contains("/login"),
+					"Unregistered trainer device modal handled safely");
+			softAssert.assertAll();
+			return;
+		}
+		trainerMyEvents.clickTrainerMyEvents();
+		softAssert.assertTrue(trainerMyEvents.isTrainerMyEventsPageLoaded(), "Trainer My Events page should load");
+		trainerMyEvents.searchEvents("__NO_TRAINER_EVT_404__");
+		softAssert.assertTrue(trainerMyEvents.isEmptyTableStateDisplayed(), "Trainer My Events should render empty state for unknown query");
+		trainerMyEvents.searchEvents("");
+		softAssert.assertAll();
+	}
 }

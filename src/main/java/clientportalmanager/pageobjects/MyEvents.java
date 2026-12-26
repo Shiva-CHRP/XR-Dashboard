@@ -218,15 +218,99 @@ public class MyEvents extends AbstractComponent {
 	public ToastResponse createEvent(String eventName, String location) {
 		clickCreateEvent();
 		waitUtils.waitUntil(d -> isCreateEventPageLoaded(), 6);
+
 		WebElement nameInput = waitUtils.waitForVisibility(By.xpath(
 				"(//input[not(@type='date') and not(@type='time') and not(@type='checkbox') and not(@type='search')])[1]"));
 		clearAndType(nameInput, eventName);
+
 		List<WebElement> inputs = driver.findElements(By.xpath("//input[not(@type='date') and not(@type='time') and not(@type='checkbox') and not(@type='search')]"));
 		if (inputs.size() >= 2 && location != null) {
 			clearAndType(inputs.get(1), location);
 		}
+
+		// Populate future date via native React value setter
+		String futureDate = java.time.LocalDate.now().plusDays(10 + (int) (System.currentTimeMillis() % 14)).toString();
+		List<WebElement> dates = driver.findElements(By.xpath("//input[@type='date']"));
+		for (WebElement d : dates) {
+			if (d.getAttribute("value") == null || d.getAttribute("value").isEmpty()) {
+				setNativeInputValue(d, futureDate);
+			}
+		}
+
+		// Populate valid 24h time
+		List<WebElement> times = driver.findElements(By.xpath("//input[@type='time']"));
+		for (WebElement t : times) {
+			if (t.getAttribute("value") == null || t.getAttribute("value").isEmpty()) {
+				setNativeInputValue(t, "10:00");
+			}
+		}
+
+		// Select first available training module (required even for Save as Draft in Stage 4)
+		List<WebElement> selectModulesBtns = driver.findElements(By.xpath("//button[contains(normalize-space(),'Select Modules')]"));
+		if (!selectModulesBtns.isEmpty()) {
+			waitUtils.scrollIntoView(selectModulesBtns.get(0));
+			clickUsingJS(selectModulesBtns.get(0));
+			By firstCheckboxBy = By.xpath("//div[@role='dialog']//input[@type='checkbox']");
+			WebElement firstCb = waitUtils.waitForVisibility(firstCheckboxBy);
+			if (!firstCb.isSelected()) {
+				clickUsingJS(firstCb);
+			}
+			By confirmModsBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Confirm') or contains(normalize-space(),'Save') or contains(normalize-space(),'Apply')][not(@disabled)]");
+			clickUsingJS(waitUtils.waitForVisibility(confirmModsBy));
+			waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
+		}
+
+		// Select first available trainer if picker enabled
+		List<WebElement> selectTrainerBtns = driver.findElements(By.xpath("//button[contains(normalize-space(),'Select Trainer') and not(@disabled)]"));
+		if (!selectTrainerBtns.isEmpty()) {
+			waitUtils.scrollIntoView(selectTrainerBtns.get(0));
+			clickUsingJS(selectTrainerBtns.get(0));
+			By anyTrainerBy = By.xpath("//div[@role='dialog']//button[contains(@class,'trainer-row')]");
+			try {
+				waitUtils.waitUntil(d -> !d.findElements(anyTrainerBy).isEmpty(), 4);
+			} catch (Exception ignored) {
+			}
+			By firstTrainerBy = By.xpath("(//div[@role='dialog']//button[contains(@class,'trainer-row') and not(@disabled)])[1]");
+			List<WebElement> availTrainers = driver.findElements(firstTrainerBy);
+			if (!availTrainers.isEmpty()) {
+				clickUsingJS(availTrainers.get(0));
+				By confirmTrainerBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Confirm') or contains(normalize-space(),'Save')][not(@disabled)]");
+				clickUsingJS(waitUtils.waitForVisibility(confirmTrainerBy));
+			} else {
+				closeDialogIfOpen();
+			}
+			try {
+				waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
+			} catch (Exception ignored) {
+			}
+		}
+
+		// Assign first available employee when department has eligible users
+		List<WebElement> assignBtns = driver.findElements(By.xpath("//main//button[(normalize-space()='+ Assign' or normalize-space()='Assign') and not(@disabled)]"));
+		if (!assignBtns.isEmpty()) {
+			waitUtils.scrollIntoView(assignBtns.get(0));
+			clickUsingJS(assignBtns.get(0));
+			By firstEmpCbBy = By.xpath("(//div[@role='dialog']//div[@role='presentation' and not(contains(@style,'not-allowed'))]//button[@role='checkbox'])[1]");
+			try {
+				waitUtils.waitUntil(d -> !d.findElements(firstEmpCbBy).isEmpty(), 4);
+			} catch (Exception ignored) {
+			}
+			List<WebElement> empCbs = driver.findElements(firstEmpCbBy);
+			if (!empCbs.isEmpty()) {
+				clickUsingJS(empCbs.get(0));
+				By confirmEmpBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Confirm') or contains(normalize-space(),'Save')][not(@disabled)]");
+				clickUsingJS(waitUtils.waitForVisibility(confirmEmpBy));
+			} else {
+				closeDialogIfOpen();
+			}
+			try {
+				waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
+			} catch (Exception ignored) {
+			}
+		}
+
 		WebElement submitBtn = waitUtils.waitForVisibility(By.xpath(
-				"//button[@type='submit' or contains(normalize-space(),'Create') or contains(normalize-space(),'Publish') or normalize-space()='Save']"));
+				"//button[contains(normalize-space(),'Save as Draft') or normalize-space()='Save Draft'] | //button[@type='submit' or contains(normalize-space(),'Publish') or normalize-space()='Save']"));
 		waitUtils.scrollIntoView(submitBtn);
 		clickUsingJS(submitBtn);
 		ToastResponse toast = toastUtils.captureToast();
