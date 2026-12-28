@@ -612,7 +612,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 20B. GOVERNANCE MODULES & TABS SANITY
 	// =========================================================================
 
-	@Test(priority = 20, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
+	@Test(priority = 21, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
 	@TestInfo(module = "Sanity - Super Admin eLearning", description = "Verify Super Admin eLearning Courses Screen, Tabs & Search", priority = "High")
 	public void Verify_Elearning_Courses_Screen_And_Tabs() {
 		elearningCourses.clickElearningCourses();
@@ -622,7 +622,7 @@ public class DeploymentSanityTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 20, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
+	@Test(priority = 22, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
 	@TestInfo(module = "Sanity - Governance Modules", description = "Verify Integration Hub (API Requests), Product Templates, Service Notices, Recovery Centre, Analytics, Privacy, MDM Audit Logs, Screen Casting & Hosting Tab Presence", priority = "High")
 	public void Verify_Governance_And_Expansion_Modules_Sanity() {
 		integrationHub.clickIntegrationHub();
@@ -670,7 +670,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 21. ROLE SWITCH TO VR DEVELOPER
 	// =========================================================================
 
-	@Test(priority = 21, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
+	@Test(priority = 23, dependsOnMethods = {"Verify_Login_Screen_And_Authenticate"})
 	@TestInfo(module = "Sanity - Role Switch", description = "Switch Role to VR Developer", priority = "Critical")
 	public void Verify_Role_Switch_To_VR_Developer() {
 		loginPage.switchToVRDeveloper();
@@ -682,7 +682,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 22. VR DEVELOPER DASHBOARD
 	// =========================================================================
 
-	@Test(priority = 22, dependsOnMethods = {"Verify_Role_Switch_To_VR_Developer"})
+	@Test(priority = 24, dependsOnMethods = {"Verify_Role_Switch_To_VR_Developer"})
 	@TestInfo(module = "Sanity - Developer Dashboard", description = "Verify VR Developer Dashboard Screen & Stats", priority = "High")
 	public void Verify_VR_Developer_Dashboard_Screen() {
 		developerDashboard.clickDeveloperDashboard();
@@ -694,7 +694,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 23. VR DEVELOPER SUBMISSION TRACKER
 	// =========================================================================
 
-	@Test(priority = 23, dependsOnMethods = {"Verify_VR_Developer_Dashboard_Screen"})
+	@Test(priority = 25, dependsOnMethods = {"Verify_VR_Developer_Dashboard_Screen"})
 	@TestInfo(module = "Sanity - Submission Tracker", description = "Verify VR Developer Submission Tracker Screen & View Detail", priority = "Medium")
 	public void Verify_VR_Developer_Submission_Tracker_Screen() {
 		submissionTracker.clickSubmissionTracker();
@@ -714,7 +714,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 24. VR DEVELOPER MY ORGANISATIONS
 	// =========================================================================
 
-	@Test(priority = 24, dependsOnMethods = {"Verify_VR_Developer_Submission_Tracker_Screen"})
+	@Test(priority = 26, dependsOnMethods = {"Verify_VR_Developer_Submission_Tracker_Screen"})
 	@TestInfo(module = "Sanity - Developer Organisations", description = "Verify VR Developer My Organisations Screen, View Modes, Manage Modules & Upload Wizard", priority = "Medium")
 	public void Verify_VR_Developer_Organisations_Screen() {
 		developerOrganisations.clickDeveloperOrganisations();
@@ -742,7 +742,7 @@ public class DeploymentSanityTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 25, dependsOnMethods = {"Verify_VR_Developer_Organisations_Screen"})
+	@Test(priority = 27, dependsOnMethods = {"Verify_VR_Developer_Organisations_Screen"})
 	@TestInfo(module = "Sanity - Developer API Creation", description = "Verify VR Developer API Creation Screen & Tabs", priority = "Medium")
 	public void Verify_VR_Developer_API_Creation_Screen() {
 		developerApiCreation.clickApiCreation();
@@ -757,7 +757,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 26. VR DEVELOPER PROFILE
 	// =========================================================================
 
-	@Test(priority = 26, dependsOnMethods = {"Verify_VR_Developer_API_Creation_Screen"})
+	@Test(priority = 28, dependsOnMethods = {"Verify_VR_Developer_API_Creation_Screen"})
 	@TestInfo(module = "Sanity - Developer Profile", description = "Verify VR Developer Profile Screen", priority = "Medium")
 	public void Verify_VR_Developer_Profile_Screen() {
 		developerProfile.clickDeveloperProfile();
@@ -769,7 +769,7 @@ public class DeploymentSanityTest extends BaseTest {
 	// 27. SWITCH BACK TO SUPER ADMIN & LOGOUT
 	// =========================================================================
 
-	@Test(priority = 27, dependsOnMethods = {"Verify_VR_Developer_Profile_Screen"})
+	@Test(priority = 29, dependsOnMethods = {"Verify_VR_Developer_Profile_Screen"})
 	@TestInfo(module = "Sanity - Logout", description = "Switch Back to Super Admin and Sign Out", priority = "Critical")
 	public void Switch_Back_To_Super_Admin_And_Logout() throws InterruptedException {
 		loginPage.switchToSuperAdmin();

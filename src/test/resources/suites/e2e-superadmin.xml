@@ -8,14 +8,17 @@
 
     <test name="SuperAdmin Lifecycle E2E Tests" preserve-order="true" group-by-instances="true">
         <classes>
-            <class name="e2e.tests.SuperAdminOrgLifecycleE2ETest"/>
-            <class name="e2e.tests.VRModuleAndCatalogueE2ETest"/>
+            <!-- Super Admin Organizations & Lifecycle -->
             <class name="superadmin.tests.OrganizationTest"/>
+            <class name="e2e.tests.SuperAdminOrgLifecycleE2ETest"/>
+            <!-- Super Admin Catalogue, Curriculum & Governance -->
             <class name="superadmin.tests.CatalogueAndGovernanceTest"/>
             <class name="superadmin.tests.SuperAdminGovernanceExpansionTest"/>
             <class name="superadmin.tests.SuperAdminCrudCoverageTest"/>
             <class name="superadmin.tests.SuperAdminRowActionsAndDuplicatesTest"/>
+            <!-- VR Developer & Cross-Role Workflows -->
             <class name="superadmin.tests.DeveloperPortalTest"/>
+            <class name="e2e.tests.VRModuleAndCatalogueE2ETest"/>
             <class name="superadmin.tests.DeveloperApiCreationWorkflowTest"/>
         </classes>
     </test>
