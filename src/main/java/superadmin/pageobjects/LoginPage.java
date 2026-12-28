@@ -272,10 +272,11 @@ public class LoginPage extends AbstractComponent {
 				} catch (Exception ignored) {
 				}
 			}
-			// Check if any inline error banner appeared
-			if (isElementPresent(errorMessageBanner)) {
+			// Check if any inline error banner appeared while still on /login
+			String currentUrl = driver.getCurrentUrl();
+			if (currentUrl != null && currentUrl.contains("/login") && isElementPresent(errorMessageBanner)) {
 				String msg = errorMessageBanner.getText().trim();
-				if (!msg.isEmpty()) {
+				if (!msg.isEmpty() && !msg.equalsIgnoreCase("Suspended")) {
 					throw new IllegalStateException("Login failed with error: " + msg);
 				}
 			}

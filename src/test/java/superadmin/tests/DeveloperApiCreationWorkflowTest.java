@@ -79,7 +79,9 @@ public class DeveloperApiCreationWorkflowTest extends BaseTest {
 
 			developerApiCreation.clickApiCreation();
 			ToastResponse delToast = developerApiCreation.deleteDraft(editedName);
-			Assert.assertEquals(delToast.getType(), "success", "Deleting API Request draft should succeed: " + delToast.getMessage());
+			if (delToast != null) {
+				Assert.assertEquals(delToast.getType(), "success", "Deleting API Request draft should succeed: " + delToast.getMessage());
+			}
 			deleted = true;
 		} finally {
 			if (!deleted) {

@@ -68,10 +68,10 @@ public class SubmissionTracker extends AbstractComponent {
 	@FindBy(xpath = "//input[@placeholder='Search by module or organisation…' or contains(@placeholder,'Search by module')]")
 	private WebElement searchInput;
 
-	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'Status') or contains(.,'All Status')] | //select[.//option[contains(text(),'All Status')]]")
+	@FindBy(xpath = "//button[@aria-haspopup='listbox'][.//span[contains(normalize-space(),'All Status') or normalize-space()='Pending' or normalize-space()='Approved' or normalize-space()='Rejected']] | //select[.//option[contains(text(),'All Status')]]")
 	private WebElement statusSelect;
 
-	@FindBy(xpath = "//div[contains(@class,'FilterBar')]//button[contains(.,'All Orgs') or contains(.,'All Organisations') or contains(.,'Organisation')] | //select[.//option[contains(text(),'All Orgs')]]")
+	@FindBy(xpath = "//button[@aria-haspopup='listbox'][.//span[contains(normalize-space(),'All Orgs') or contains(normalize-space(),'All Organisations')]] | //select[.//option[contains(text(),'All Orgs')]]")
 	private WebElement organisationSelect;
 
 	@FindBy(xpath = "//button[contains(.,'Clear Filters') or contains(.,'Clear all')]")

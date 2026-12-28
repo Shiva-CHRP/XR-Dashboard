@@ -162,7 +162,13 @@ public class SuperAdminCrudCoverageTest extends BaseTest {
 		} finally {
 			if (!deleted) {
 				try {
-					serviceNotices.deleteNoticeTemplate(tplName);
+					// If an Edit modal is stuck on "Saving", refresh to dismiss backdrop before deleting
+					driver.navigate().refresh();
+					serviceNotices.clickServiceNotices();
+					serviceNotices.selectTab("Templates");
+					if (serviceNotices.isTemplatePresent(tplName)) {
+						serviceNotices.deleteNoticeTemplate(tplName);
+					}
 				} catch (Exception ignored) {
 				}
 			}
@@ -173,44 +179,68 @@ public class SuperAdminCrudCoverageTest extends BaseTest {
 	@TestInfo(module = "Super Admin Recovery Centre", description = "Verify Recovery Centre soft-deleted Question Restore and Purge flow", priority = "High")
 	public void verifyRecoveryCenterRestoreAndPurge() {
 		String questionText = "AutoCrud Recovery Question " + suffix;
-		questionBank.clickQuestionBank();
-		questionBank.clickCreateQuestion();
-		questionBank.createQuestion(questionText, "General Safety", "OptA", "OptB", "OptC", "OptD", "A", "Auto recovery explanation");
-		questionBank.searchQuestions(questionText);
-		questionBank.triggerDeleteQuestion(questionText);
-		questionBank.confirmDeleteQuestion();
+		boolean purged = false;
+		try {
+			questionBank.clickQuestionBank();
+			questionBank.clickCreateQuestion();
+			questionBank.createQuestion(questionText, "General Safety", "OptA", "OptB", "OptC", "OptD", "A", "Auto recovery explanation");
+			questionBank.searchQuestions(questionText);
+			questionBank.triggerDeleteQuestion(questionText);
+			questionBank.confirmDeleteQuestion();
 
-		superAdminRecoveryCenter.clickRecoveryCenter();
-		Assert.assertTrue(superAdminRecoveryCenter.isPageLoaded(), "Recovery Centre page must load");
-		ToastResponse restoreToast = superAdminRecoveryCenter.restoreRecord(questionText);
-		Assert.assertEquals(restoreToast.getType(), "success", "Restore toast must succeed: " + restoreToast.getMessage());
+			superAdminRecoveryCenter.clickRecoveryCenter();
+			Assert.assertTrue(superAdminRecoveryCenter.isPageLoaded(), "Recovery Centre page must load");
+			ToastResponse restoreToast = superAdminRecoveryCenter.restoreRecord(questionText);
+			Assert.assertEquals(restoreToast.getType(), "success", "Restore toast must succeed: " + restoreToast.getMessage());
 
-		questionBank.clickQuestionBank();
-		questionBank.searchQuestions(questionText);
-		questionBank.triggerDeleteQuestion(questionText);
-		questionBank.confirmDeleteQuestion();
+			questionBank.clickQuestionBank();
+			questionBank.searchQuestions(questionText);
+			questionBank.triggerDeleteQuestion(questionText);
+			questionBank.confirmDeleteQuestion();
 
-		superAdminRecoveryCenter.clickRecoveryCenter();
-		ToastResponse purgeToast = superAdminRecoveryCenter.purgeRecordForever(questionText);
-		Assert.assertEquals(purgeToast.getType(), "success", "Permanent purge toast must succeed: " + purgeToast.getMessage());
+			superAdminRecoveryCenter.clickRecoveryCenter();
+			ToastResponse purgeToast = superAdminRecoveryCenter.purgeRecordForever(questionText);
+			Assert.assertEquals(purgeToast.getType(), "success", "Permanent purge toast must succeed: " + purgeToast.getMessage());
+			purged = true;
+		} finally {
+			if (!purged) {
+				try {
+					questionBank.clickQuestionBank();
+					questionBank.searchQuestions(questionText);
+					if (questionBank.isQuestionPresent(questionText)) {
+						questionBank.triggerDeleteQuestion(questionText);
+						questionBank.confirmDeleteQuestion();
+					}
+				} catch (Exception ignored) {}
+				superAdminRecoveryCenter.tryPurgeIfPresent(questionText);
+			}
+		}
 	}
 
 	@Test(priority = 6)
 	@TestInfo(module = "Organization RBAC CRUD", description = "Verify Organization RBAC custom Role Create and Archive flow", priority = "High")
 	public void verifyOrganizationRbacRoleCrud() {
+		String roleName = "AutoCrud_SA_Role_" + suffix;
+		boolean archived = false;
 		organizationPage.clickOrganizations();
 		organizationPage.openFirstOrganizationManage();
 		try {
 			organizationPage.clickManageRbacButton();
 			if (organizationRbac.isPageLoaded()) {
-				String roleName = "AutoCrud_SA_Role_" + suffix;
 				ToastResponse createToast = organizationRbac.createRole(roleName);
 				Assert.assertEquals(createToast.getType(), "success", "Role creation toast must succeed: " + createToast.getMessage());
 				ToastResponse archiveToast = organizationRbac.archiveRole(roleName);
 				Assert.assertEquals(archiveToast.getType(), "success", "Role archive toast must succeed: " + archiveToast.getMessage());
+				archived = true;
 			}
 		} catch (Exception ignored) {
 			// Skip gracefully if target org has RBAC gated
+		} finally {
+			if (!archived) {
+				try {
+					organizationRbac.archiveRole(roleName);
+				} catch (Exception ignored) {}
+			}
 		}
 	}
 

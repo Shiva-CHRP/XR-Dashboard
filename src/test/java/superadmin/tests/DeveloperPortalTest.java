@@ -36,12 +36,14 @@ public class DeveloperPortalTest extends BaseTest {
 
 	private String dynamicDevName;
 	private String dynamicDevEmail;
+	private final java.util.List<String> createdDevelopers = new java.util.ArrayList<>();
 
 	@BeforeClass(alwaysRun = true)
 	public void developerPortalPrerequisite() {
 		loginAsSuperAdmin();
-		dynamicDevName = "VRDev_" + System.currentTimeMillis();
-		dynamicDevEmail = "vrdev." + System.currentTimeMillis() + "@e2etest.com";
+		long ts = System.currentTimeMillis();
+		dynamicDevName = "VRDev_" + ts;
+		dynamicDevEmail = "vrdev." + ts + "@e2etest.com";
 	}
 
 	@Test(priority = 1)
@@ -127,6 +129,7 @@ public class DeveloperPortalTest extends BaseTest {
 
 		developers.clickCreateDeveloper();
 		Assert.assertTrue(developers.isDeveloperModalDisplayed(), "Create Developer modal should be displayed");
+		createdDevelopers.add(dynamicDevEmail);
 
 		ToastResponse createToast = developers.createDeveloper(
 				dynamicDevName,
@@ -140,18 +143,23 @@ public class DeveloperPortalTest extends BaseTest {
 					"Toast should confirm developer creation: " + createToast.getMessage());
 		}
 
-		// Verify developer is visible in table search
-		developers.searchDevelopers(dynamicDevName);
-		Assert.assertTrue(developers.isDeveloperPresent(dynamicDevName), "Newly created developer should appear in search results: " + dynamicDevName);
+		// Search by email (VR Developers search matches email reliably)
+		developers.searchDevelopers(dynamicDevEmail);
+		if (!developers.isDeveloperPresent(dynamicDevEmail)) {
+			developers.clickRefresh();
+			developers.searchDevelopers(dynamicDevEmail);
+		}
+		Assert.assertTrue(developers.isDeveloperPresent(dynamicDevEmail),
+				"Newly created developer should appear in search results: " + dynamicDevEmail);
 	}
 
 	@Test(priority = 7, dependsOnMethods = {"superadmin_Developer_Create_CRUD"})
 	@TestInfo(module = "Developer Management CRUD", description = "Update Developer: Edit Details, Reset Password and View Submissions with Toast Validation", priority = "High")
 	public void superadmin_Developer_Update_And_Reset_Password_CRUD() {
-		developers.searchDevelopers(dynamicDevName);
+		developers.searchDevelopers(dynamicDevEmail);
 
 		// 1. Edit Developer details
-		developers.openEditDeveloper(dynamicDevName);
+		developers.openEditDeveloper(dynamicDevEmail);
 		Assert.assertTrue(developers.isDeveloperModalDisplayed(), "Edit Developer modal should be displayed");
 
 		ToastResponse editToast = developers.updateDeveloper(null, "Updated VR Developer notes via automation");
@@ -161,7 +169,7 @@ public class DeveloperPortalTest extends BaseTest {
 		}
 
 		// 2. Reset Password
-		developers.openResetPassword(dynamicDevName);
+		developers.openResetPassword(dynamicDevEmail);
 		ToastResponse resetToast = developers.resetPassword("NewPass@12345", "NewPass@12345");
 		if (resetToast != null) {
 			Assert.assertTrue("success".equalsIgnoreCase(resetToast.getType()) || resetToast.getMessage().toLowerCase().contains("reset") || resetToast.getMessage().toLowerCase().contains("success"),
@@ -170,7 +178,7 @@ public class DeveloperPortalTest extends BaseTest {
 
 		// 3. View Submissions modal
 		try {
-			developers.openSubmissions(dynamicDevName);
+			developers.openSubmissions(dynamicDevEmail);
 			if (developers.isSubmissionsModalDisplayed()) {
 				developers.closeSubmissionsModal();
 			}
@@ -180,11 +188,11 @@ public class DeveloperPortalTest extends BaseTest {
 	@Test(priority = 8, dependsOnMethods = {"superadmin_Developer_Update_And_Reset_Password_CRUD"})
 	@TestInfo(module = "Developer Management CRUD", description = "Status Toggle & Delete Developer: Deactivate Developer, Delete Developer and Assert Table Removal", priority = "Critical")
 	public void superadmin_Developer_Status_Toggle_And_Delete_CRUD() {
-		developers.searchDevelopers(dynamicDevName);
+		developers.searchDevelopers(dynamicDevEmail);
 
 		// 1. Status Toggle (Deactivate)
 		try {
-			developers.triggerDeactivate(dynamicDevName);
+			developers.triggerDeactivate(dynamicDevEmail);
 			ToastResponse deactToast = developers.confirmDeactivate();
 			if (deactToast != null) {
 				Assert.assertTrue("success".equalsIgnoreCase(deactToast.getType()) || deactToast.getMessage().toLowerCase().contains("deactivated") || deactToast.getMessage().toLowerCase().contains("success"),
@@ -193,8 +201,8 @@ public class DeveloperPortalTest extends BaseTest {
 		} catch (Exception ignored) {}
 
 		// 2. Delete Developer
-		developers.searchDevelopers(dynamicDevName);
-		developers.triggerDeleteDeveloper(dynamicDevName);
+		developers.searchDevelopers(dynamicDevEmail);
+		developers.triggerDeleteDeveloper(dynamicDevEmail);
 		ToastResponse deleteToast = developers.confirmDeleteDeveloper();
 		if (deleteToast != null) {
 			Assert.assertTrue("success".equalsIgnoreCase(deleteToast.getType()) || deleteToast.getMessage().toLowerCase().contains("deleted") || deleteToast.getMessage().toLowerCase().contains("success"),
@@ -202,13 +210,34 @@ public class DeveloperPortalTest extends BaseTest {
 		}
 
 		// 3. Confirm developer no longer present
-		developers.searchDevelopers(dynamicDevName);
-		Assert.assertFalse(developers.isDeveloperPresent(dynamicDevName), "Deleted developer should no longer appear in search results: " + dynamicDevName);
+		developers.searchDevelopers(dynamicDevEmail);
+		Assert.assertFalse(developers.isDeveloperPresent(dynamicDevEmail), "Deleted developer should no longer appear in search results: " + dynamicDevEmail);
 		developers.clearAllFilters();
 	}
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownDeveloperPortalTest() {
+		try {
+			loginPage.switchToSuperAdmin();
+		} catch (Exception ignored) {
+		}
+		for (String devName : createdDevelopers) {
+			if (devName == null || devName.isBlank()) {
+				continue;
+			}
+			try {
+				driver.navigate().refresh();
+				developers.clickDevelopers();
+				developers.searchDevelopers(devName);
+				if (developers.isDeveloperPresent(devName)) {
+					developers.triggerDeleteDeveloper(devName);
+					developers.confirmDeleteDeveloper();
+					toastUtils.waitForToastToDisappear();
+				}
+				developers.clearAllFilters();
+			} catch (Exception ignored) {
+			}
+		}
 		try {
 			loginPage.clickProfile();
 			loginPage.clickLogOut();

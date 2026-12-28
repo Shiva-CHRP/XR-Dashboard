@@ -324,7 +324,13 @@ public class QuestionBank extends AbstractComponent {
 	public ToastResponse confirmDeleteQuestionWithToast() {
 		waitUtils.waitForClickable(confirmDeleteButton);
 		confirmDeleteButton.click();
-		ToastResponse toast = toastUtils.captureToast();
+		// Question delete updates state without showing a Sonner toast in Staging 3
+		waitUtils.waitUntil(d -> toastUtils.hasVisibleToast() || driver.findElements(By.xpath("//div[@role='dialog']")).isEmpty());
+		ToastResponse toast = null;
+		if (toastUtils.hasVisibleToast()) {
+			toast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+		}
 		try {
 			waitUtils.waitForInvisibility(deleteModalTitle);
 			} catch (Exception ignored) {	}
@@ -454,12 +460,29 @@ public class QuestionBank extends AbstractComponent {
 	public ToastResponse submitFormWithToast() {
 		waitUtils.waitForClickable(formSubmitButton);
 		formSubmitButton.click();
-		ToastResponse toast = toastUtils.captureToast();
-		try {
-			waitUtils.waitForVisibility(pageTitle);
-			} catch (Exception ignored) {	}
-		return toast;
+		// Question Bank create/update redirects to listing without showing a Sonner toast in Staging 3
+		waitUtils.waitUntil(d -> toastUtils.hasVisibleToast() || isQuestionBankListVisible());
+		if (toastUtils.hasVisibleToast()) {
+			ToastResponse toast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+			try {
+				waitUtils.waitForVisibility(pageTitle);
+			} catch (Exception ignored) {}
+			return toast;
 		}
+		waitUtils.waitForVisibility(pageTitle);
+		return null;
+	}
+
+	private boolean isQuestionBankListVisible() {
+		try {
+			return driver.getCurrentUrl() != null
+					&& driver.getCurrentUrl().endsWith("/question-bank")
+					&& !driver.findElements(By.xpath("//h1[normalize-space()='Question Bank']")).isEmpty();
+		} catch (Exception e) {
+			return false;
+		}
+	}
 
 	@StepName("Cancel Question Form")
 	public void cancelForm() {

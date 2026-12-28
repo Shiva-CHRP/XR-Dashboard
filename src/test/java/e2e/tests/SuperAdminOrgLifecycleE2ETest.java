@@ -53,6 +53,7 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 
 	private String createdDirectOrgName;
 	private String createdAppOrgName;
+	private final java.util.List<String> createdOrganizations = new java.util.ArrayList<>();
 
 	@BeforeClass(alwaysRun = true)
 	public void setupSuperAdminSession() {
@@ -70,6 +71,7 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 
 		// 2. Customize with dynamic uniqueness
 		createdDirectOrgName = "E2E_" + TestDataUtil.getRandomOrgName();
+		createdOrganizations.add(createdDirectOrgName);
 		String dynamicDomain = "e2e-" + System.currentTimeMillis() + ".xrdashboard.com";
 		String dynamicPhone = TestDataUtil.getRandomPhone();
 		String dynamicEmail = "admin." + System.currentTimeMillis() + "@e2etest.com";
@@ -181,6 +183,7 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 
 		// 3. Customize dynamic test data for all 5 cards
 		createdAppOrgName = "AppE2E_" + System.currentTimeMillis();
+		createdOrganizations.add(createdAppOrgName);
 		appData.setOrgName(createdAppOrgName);
 		appData.setPortalDomain("app-" + System.currentTimeMillis() + ".xrdashboard.com");
 		appData.setAdminEmail("app.admin." + System.currentTimeMillis() + "@e2etest.com");
@@ -242,18 +245,20 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownSuperAdminOrgLifecycle() {
-		// Clean up created E2E organizations from Staging
-		for (String orgName : new String[]{createdDirectOrgName, createdAppOrgName}) {
+		// Clean up ALL created E2E organizations from Staging (across all DataProvider runs)
+		for (String orgName : createdOrganizations) {
 			if (orgName == null || orgName.isBlank()) {
 				continue;
 			}
 			try {
 				organizationPage.clickOrganizations();
+				organizationPage.searchOrganization(orgName);
 				if (organizationPage.isOrganizationPresent(orgName)) {
 					organizationPage.clickDeleteFromRowMenu(orgName);
 					organizationPage.confirmDeleteOrganization(orgName);
 					toastUtils.waitForToastToDisappear();
 				}
+				organizationPage.clearSearch();
 			} catch (Exception ignored) {
 			}
 		}

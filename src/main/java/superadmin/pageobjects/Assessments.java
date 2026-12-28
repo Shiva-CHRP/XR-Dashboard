@@ -413,7 +413,13 @@ public class Assessments extends AbstractComponent {
 	public ToastResponse confirmDeleteAssessmentWithToast() {
 		waitUtils.waitForClickable(confirmDeleteButton);
 		confirmDeleteButton.click();
-		ToastResponse toast = toastUtils.captureToast();
+		// Assessment delete updates state without showing a Sonner toast in Staging 3
+		waitUtils.waitUntil(d -> toastUtils.hasVisibleToast() || driver.findElements(By.xpath("//div[@role='dialog']")).isEmpty());
+		ToastResponse toast = null;
+		if (toastUtils.hasVisibleToast()) {
+			toast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+		}
 		try {
 			waitUtils.waitForInvisibility(deleteModalTitle);
 		} catch (Exception ignored) {}
@@ -563,11 +569,28 @@ public class Assessments extends AbstractComponent {
 	public ToastResponse submitFormWithToast() {
 		waitUtils.waitForClickable(formSubmitButton);
 		formSubmitButton.click();
-		ToastResponse toast = toastUtils.captureToast();
+		// Assessment create/update redirects to listing without showing a Sonner toast in Staging 3
+		waitUtils.waitUntil(d -> toastUtils.hasVisibleToast() || isAssessmentsListVisible());
+		if (toastUtils.hasVisibleToast()) {
+			ToastResponse toast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+			try {
+				waitUtils.waitForVisibility(pageTitle);
+			} catch (Exception ignored) {}
+			return toast;
+		}
+		waitUtils.waitForVisibility(pageTitle);
+		return null;
+	}
+
+	private boolean isAssessmentsListVisible() {
 		try {
-			waitUtils.waitForVisibility(pageTitle);
-		} catch (Exception ignored) {}
-		return toast;
+			return driver.getCurrentUrl() != null
+					&& driver.getCurrentUrl().endsWith("/assessments")
+					&& !driver.findElements(By.xpath("//h1[normalize-space()='Assessments']")).isEmpty();
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	@StepName("Cancel Assessment Form")

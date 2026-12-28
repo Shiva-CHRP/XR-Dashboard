@@ -110,7 +110,7 @@ public class DeveloperOrganisations extends AbstractComponent {
 	@FindBy(xpath = "//div[contains(@class,'rounded-xl')]//p[contains(@class,'text-2xl') and contains(@class,'font-bold')]")
 	private WebElement orgDetailNameHeading;
 
-	@FindBy(xpath = "//button[contains(.,'Upload New Module')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Upload New Module') or contains(normalize-space(),'Upload module') or contains(normalize-space(),'Upload Module')]")
 	private WebElement uploadNewModuleButton;
 
 	@FindBy(xpath = "//ul//li[contains(@class,'flex flex-col')]")
@@ -176,7 +176,7 @@ public class DeveloperOrganisations extends AbstractComponent {
 	private WebElement uploadSubmitModuleButton;
 
 	// Leave-page confirmation modal
-	@FindBy(xpath = "//div[@role='dialog']//h2[contains(text(),'Leave this page?') or contains(text(),'Leave')] | //h2[contains(text(),'Leave this page?')]")
+	@FindBy(xpath = "//div[@role='dialog']//*[self::h2 or self::h3][contains(normalize-space(),'Leave')] | //*[self::h2 or self::h3][contains(normalize-space(),'Leave this page')]")
 	private WebElement leavePageModalTitle;
 
 	@FindBy(xpath = "//button[normalize-space()='Stay on Page']")
@@ -400,7 +400,7 @@ public class DeveloperOrganisations extends AbstractComponent {
 				By cardBy = By.xpath("//div[contains(@class,'grid')]//div[contains(@class,'rounded-2xl') and contains(@class,'bg-titan-card')]");
 				List<WebElement> cards = driver.findElements(cardBy);
 				if (!cards.isEmpty()) {
-					WebElement manageBtn = cards.get(0).findElement(By.xpath(".//button[contains(.,'Manage Modules')]"));
+					WebElement manageBtn = cards.get(0).findElement(By.xpath(".//button[contains(normalize-space(),'Manage Modules') or contains(normalize-space(),'Manage modules')]"));
 					waitUtils.waitForClickable(manageBtn);
 					clickUsingJS(manageBtn);
 					waitUtils.waitForVisibility(orgOverviewTitle);
@@ -410,7 +410,7 @@ public class DeveloperOrganisations extends AbstractComponent {
 				By rowBy = By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan])]");
 				List<WebElement> rows = driver.findElements(rowBy);
 				if (!rows.isEmpty()) {
-					WebElement manageBtn = rows.get(0).findElement(By.xpath(".//button[contains(.,'Manage Modules')]"));
+					WebElement manageBtn = rows.get(0).findElement(By.xpath(".//button[contains(normalize-space(),'Manage Modules') or contains(normalize-space(),'Manage modules')]"));
 					waitUtils.waitForClickable(manageBtn);
 					clickUsingJS(manageBtn);
 					waitUtils.waitForVisibility(orgOverviewTitle);
@@ -521,10 +521,13 @@ public class DeveloperOrganisations extends AbstractComponent {
 		if (setup != null && !setup.isEmpty()) {
 			try { selectDropdownOption(uploadSetupSelect, setup); } catch (Exception ignored) {}
 		}
-		if (version != null && !version.isEmpty() && uploadVersionInput.isEnabled()) {
+		if (version != null && !version.isEmpty()) {
 			try {
-				uploadVersionInput.clear();
-				uploadVersionInput.sendKeys(version);
+				List<WebElement> versionInputs = driver.findElements(By.xpath("//input[@name='version' or @placeholder='1.0.0']"));
+				if (!versionInputs.isEmpty() && versionInputs.get(0).isDisplayed() && versionInputs.get(0).isEnabled()) {
+					versionInputs.get(0).clear();
+					versionInputs.get(0).sendKeys(version);
+				}
 			} catch (Exception ignored) {}
 		}
 		if (desc != null && !desc.isEmpty()) {

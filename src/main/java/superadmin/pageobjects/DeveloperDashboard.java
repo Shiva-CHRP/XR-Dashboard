@@ -117,6 +117,10 @@ public class DeveloperDashboard extends AbstractComponent {
 		} catch (Exception e) {
 			clickUsingJS(developerDashboardLink);
 		}
+		List<WebElement> leaveBtns = driver.findElements(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Leave')]"));
+		if (!leaveBtns.isEmpty() && leaveBtns.get(0).isDisplayed()) {
+			clickUsingJS(leaveBtns.get(0));
+		}
 		waitUtils.waitUntil(ExpectedConditions.or(
 				ExpectedConditions.visibilityOf(developerNameHeading),
 				ExpectedConditions.urlContains("/developer")

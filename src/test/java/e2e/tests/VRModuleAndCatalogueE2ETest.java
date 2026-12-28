@@ -43,6 +43,7 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 	public void verify_VR_Developer_Module_Upload_Cancellation() {
 		// 1. Switch to VR Developer Role
 		loginPage.switchToVRDeveloper();
+		developerDashboard.clickDeveloperDashboard();
 		Assert.assertTrue(developerDashboard.isPageLoaded(), "VR Developer Dashboard should be loaded");
 
 		// 2. Navigate to Developer Organisations and select target org
@@ -310,6 +311,30 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownVRModuleLifecycle() {
+		if (dynamicModuleName != null && !dynamicModuleName.isBlank()) {
+			try {
+				loginPage.switchToSuperAdmin();
+			} catch (Exception ignored) {}
+			try {
+				reviewQueue.clickReviewQueue();
+				reviewQueue.searchModule(dynamicModuleName);
+				if (reviewQueue.isModulePresentInQueue(dynamicModuleName)) {
+					if (reviewQueue.openReviewDetailForModule(dynamicModuleName)) {
+						reviewQueue.rejectModuleWithRationale("Automated E2E test cleanup");
+						toastUtils.waitForToastToDisappear();
+					}
+				}
+			} catch (Exception ignored) {}
+			try {
+				moduleCatalogue.clickModuleCatalogue();
+				moduleCatalogue.clickActiveTab();
+				moduleCatalogue.searchModule(dynamicModuleName);
+				if (moduleCatalogue.isModulePresent(dynamicModuleName)) {
+					moduleCatalogue.archiveModuleAfterSearch(dynamicModuleName);
+					toastUtils.waitForToastToDisappear();
+				}
+			} catch (Exception ignored) {}
+		}
 		try {
 			loginPage.clickProfile();
 			loginPage.clickLogOut();

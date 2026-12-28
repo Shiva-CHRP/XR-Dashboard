@@ -167,8 +167,11 @@ public class Developers extends AbstractComponent {
 	public boolean isPageLoaded() {
 		try {
 			waitForLoadingToComplete();
-			waitUtils.waitForVisibility(pageTitle);
-			return pageTitle.isDisplayed();
+			waitUtils.waitUntil(d -> {
+				List<WebElement> titles = d.findElements(By.xpath("//h1[contains(normalize-space(),'VR Developers') or contains(normalize-space(),'Developers')]"));
+				return !titles.isEmpty() && titles.get(0).isDisplayed();
+			});
+			return true;
 		} catch (Exception e) {
 			return false;
 		}
@@ -190,7 +193,7 @@ public class Developers extends AbstractComponent {
 
 	public void waitForLoadingToComplete() {
 		try {
-			By loader = By.xpath("//div[contains(@class,'animate-spin') or contains(@class,'PageLoader')]");
+			By loader = By.xpath("//*[contains(@class,'animate-spin') or contains(@class,'animate-pulse') or contains(@class,'PageLoader')]");
 			waitUtils.waitForInvisibility(loader);
 		} catch (Exception ignored) {}
 	}
@@ -269,8 +272,15 @@ public class Developers extends AbstractComponent {
 		List<String> names = new ArrayList<>();
 		for (WebElement row : developerTableRows) {
 			try {
-				WebElement nameEl = row.findElement(By.xpath(".//td[1]//p[contains(@class,'font-semibold') or contains(@class,'font-medium')]"));
-				names.add(nameEl.getText().trim());
+				List<WebElement> cells = row.findElements(By.xpath(".//td[1]//p[contains(@class,'font-semibold') or contains(@class,'font-medium')] | .//td[2]//p[contains(@class,'font-semibold') or contains(@class,'font-medium')] | .//td[2]//span[contains(@class,'font-semibold') or contains(@class,'font-medium')]"));
+				if (!cells.isEmpty()) {
+					names.add(cells.get(0).getText().trim());
+				} else {
+					List<WebElement> tds = row.findElements(By.tagName("td"));
+					if (tds.size() >= 2) {
+						names.add(tds.get(1).getText().trim());
+					}
+				}
 			} catch (Exception ignored) {}
 		}
 		return names;
@@ -278,8 +288,11 @@ public class Developers extends AbstractComponent {
 
 	@StepName("Check if Developer is Present: {0}")
 	public boolean isDeveloperPresent(String name) {
-		return getDisplayedDeveloperNames().stream()
-				.anyMatch(n -> n.equalsIgnoreCase(name) || n.contains(name));
+		if (name == null || name.isBlank()) {
+			return false;
+		}
+		return findDeveloperRow(name) != null
+				|| getDisplayedDeveloperNames().stream().anyMatch(n -> n.equalsIgnoreCase(name) || n.contains(name));
 	}
 
 	public WebElement findDeveloperRow(String name) {
@@ -443,7 +456,8 @@ public class Developers extends AbstractComponent {
 
 		waitUtils.waitForClickable(modalSubmitButton);
 		modalSubmitButton.click();
-		ToastResponse toast = toastUtils.captureToast();
+		ToastResponse toast = toastUtils.captureToast(25);
+		toastUtils.waitForToastToDisappear();
 		try {
 			waitUtils.waitForInvisibility(developerModalTitle);
 		} catch (Exception ignored) {}
@@ -481,7 +495,7 @@ public class Developers extends AbstractComponent {
 		}
 		waitUtils.waitForClickable(modalSubmitButton);
 		modalSubmitButton.click();
-		ToastResponse toast = toastUtils.captureToast();
+		ToastResponse toast = toastUtils.captureToast(25);
 		try {
 			waitUtils.waitForInvisibility(developerModalTitle);
 		} catch (Exception ignored) {}

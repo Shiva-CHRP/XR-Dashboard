@@ -42,16 +42,16 @@ public class DeveloperProfile extends AbstractComponent {
 	// 2. Personal Information Card
 	// =========================================================================
 
-	@FindBy(xpath = "//label[text()='Full Name']/following-sibling::p")
+	@FindBy(xpath = "//input[@id='profile-full-name'] | //label[text()='Full Name']/following-sibling::p")
 	private WebElement fullNameText;
 
-	@FindBy(xpath = "//label[text()='Email']/following-sibling::p")
+	@FindBy(xpath = "//input[@id='profile-email'] | //label[text()='Email']/following-sibling::p")
 	private WebElement emailText;
 
-	@FindBy(xpath = "//label[text()='Roles']/following-sibling::div//span")
+	@FindBy(xpath = "//ul[@aria-label]//li//span | //label[text()='Roles']/following-sibling::div//span")
 	private List<WebElement> roleChips;
 
-	@FindBy(xpath = "//label[text()='Total Submissions']/following-sibling::p")
+	@FindBy(xpath = "//div[@data-testid='fact-submissions']//dd | //label[text()='Total Submissions']/following-sibling::p")
 	private WebElement totalSubmissionsText;
 
 	// =========================================================================
@@ -108,12 +108,20 @@ public class DeveloperProfile extends AbstractComponent {
 	@StepName("Get Full Name on Developer Profile")
 	public String getFullName() {
 		waitUtils.waitForVisibility(fullNameText);
+		if ("input".equalsIgnoreCase(fullNameText.getTagName())) {
+			String val = fullNameText.getAttribute("value");
+			return val != null ? val.trim() : "";
+		}
 		return fullNameText.getText().trim();
 	}
 
 	@StepName("Get Email on Developer Profile")
 	public String getEmail() {
 		waitUtils.waitForVisibility(emailText);
+		if ("input".equalsIgnoreCase(emailText.getTagName())) {
+			String val = emailText.getAttribute("value");
+			return val != null ? val.trim() : "";
+		}
 		return emailText.getText().trim();
 	}
 

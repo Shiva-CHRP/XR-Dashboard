@@ -4,12 +4,14 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.chromium.ChromiumDriver;
 import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
@@ -62,7 +64,9 @@ public class WebDriverFactory {
             }
             EdgeOptions options = new EdgeOptions();
             configureChromeOptions(options, isHeadless);
-            driver.set(new EdgeDriver(options));
+            EdgeDriver edgeDriver = new EdgeDriver(options);
+            configureChromiumGeolocation(edgeDriver);
+            driver.set(edgeDriver);
         } else {
             try {
                 WebDriverManager.chromedriver().setup();
@@ -71,7 +75,9 @@ public class WebDriverFactory {
             }
             ChromeOptions options = new ChromeOptions();
             configureChromeOptions(options, isHeadless);
-            driver.set(new ChromeDriver(options));
+            ChromeDriver chromeDriver = new ChromeDriver(options);
+            configureChromiumGeolocation(chromeDriver);
+            driver.set(chromeDriver);
         }
         SeleniumListener listener = new SeleniumListener();
         EventFiringDecorator<WebDriver> decorator =
@@ -112,6 +118,29 @@ public class WebDriverFactory {
             options.addArguments("--no-sandbox");
             options.addArguments("--disable-dev-shm-usage");
             options.addArguments("--disable-gpu");
+        }
+    }
+
+    private static void configureChromiumGeolocation(ChromiumDriver chromiumDriver) {
+        try {
+            List<String> permissions = List.of("geolocation", "notifications");
+            for (String origin : ConfigReader.getConfiguredOrigins()) {
+                Map<String, Object> grantParams = new HashMap<>();
+                grantParams.put("origin", origin);
+                grantParams.put("permissions", permissions);
+                chromiumDriver.executeCdpCommand("Browser.grantPermissions", grantParams);
+            }
+        } catch (Exception e) {
+            System.out.println("CDP Browser.grantPermissions warning: " + e.getMessage());
+        }
+        try {
+            Map<String, Object> geoParams = new HashMap<>();
+            geoParams.put("latitude", ConfigReader.getGeoLatitude());
+            geoParams.put("longitude", ConfigReader.getGeoLongitude());
+            geoParams.put("accuracy", ConfigReader.getGeoAccuracy());
+            chromiumDriver.executeCdpCommand("Emulation.setGeolocationOverride", geoParams);
+        } catch (Exception e) {
+            System.out.println("CDP Emulation.setGeolocationOverride warning: " + e.getMessage());
         }
     }
 

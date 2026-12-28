@@ -125,7 +125,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//input[@placeholder='Full name']")
 	private WebElement adminFullName;
 
-	@FindBy(xpath = "//input[@type='tel'][@placeholder='e.g. 9876543210' or contains(@placeholder,'9876543210')]")
+	@FindBy(xpath = "//input[@type='tel' and not(@disabled)]")
 	private WebElement phoneNumber;
 
 	@FindBy(xpath = "//input[@type='email'][@placeholder='admin@company.com']")
@@ -248,7 +248,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(normalize-space(),'Cancel')]")
 	private WebElement cancelButton;
 
-	@FindBy(xpath = "//button[contains(text(),'Create Organization') or contains(text(),'Create Organisation')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Create Organization') or contains(normalize-space(),'Create Organisation') or (normalize-space()='Create' and ancestor::div[contains(@class,'justify-end')])]")
 	private WebElement createOrganizationButton;
 
 	@FindBy(xpath = "//button[contains(text(),'Next') or contains(.,'Next')]")
@@ -607,14 +607,23 @@ public class OrganizationPage extends AbstractComponent {
 		countryDropdown.click();
 
 		try {
-			WebElement searchCountry = driver.findElement(By.xpath("//input[@placeholder='Search country...']"));
+			WebElement searchCountry = waitUtils.waitForVisibility(By.xpath("//div[@role='listbox']//input | //input[contains(@placeholder,'Search country') or contains(@placeholder,'Search')]"));
+			searchCountry.clear();
 			searchCountry.sendKeys(country);
 		} catch (Exception ignored) {
 		}
 
-		WebElement option = driver.findElement(By.xpath(
-				"//button[@role='option']//span[normalize-space()='" + country + "'] | //div[@role='option'][normalize-space()='" + country + "']"));
-		option.click();
+		String safe = country.replace("'", "");
+		By optionBy = By.xpath(
+				"//button[@role='option'][starts-with(normalize-space(),'" + safe + "') or .//span[starts-with(normalize-space(),'" + safe + "')]] | " +
+				"//div[@role='option'][starts-with(normalize-space(),'" + safe + "')]");
+		waitUtils.waitForClickable(optionBy);
+		WebElement option = driver.findElement(optionBy);
+		try {
+			option.click();
+		} catch (Exception e) {
+			clickUsingJS(option);
+		}
 	}
 
 	@StepName("Get Timezone")
@@ -625,22 +634,32 @@ public class OrganizationPage extends AbstractComponent {
 	@StepName("Select Multi Languages: {0}")
 	public void selectMultiLanguages(List<String> languages) {
 		if (languages == null || languages.isEmpty()) return;
+		waitUtils.scrollIntoView(defaultLanguageDropdown);
 		waitElementToBeClickable(defaultLanguageDropdown);
-		defaultLanguageDropdown.click();
+		try {
+			defaultLanguageDropdown.click();
+		} catch (Exception e) {
+			clickUsingJS(defaultLanguageDropdown);
+		}
 
 		for (String language : languages) {
 			try {
-				WebElement searchLanguage = driver.findElement(By.xpath("//input[@placeholder='Search languages...' or @placeholder='Search...']"));
+				WebElement searchLanguage = driver.findElement(By.xpath("//div[@role='listbox']//input | //input[@placeholder='Search languages...' or @placeholder='Search...']"));
 				searchLanguage.clear();
 				searchLanguage.sendKeys(language);
 			} catch (Exception ignored) {
 			}
 
+			String safe = language.replace("'", "");
 			By optionLocator = By.xpath(
-					"//button[@role='option']//span[normalize-space()='" + language + "'] | //div[@role='option'][normalize-space()='" + language + "']");
+					"//button[@role='option'][.//span[normalize-space()='" + safe + "'] or normalize-space()='" + safe + "'] | //div[@role='option'][normalize-space()='" + safe + "']");
 			List<WebElement> options = driver.findElements(optionLocator);
 			if (!options.isEmpty() && options.get(0).isDisplayed()) {
-				options.get(0).click();
+				try {
+					options.get(0).click();
+				} catch (Exception e) {
+					clickUsingJS(options.get(0));
+				}
 			} else {
 				By addNewLangLocator = By.xpath("//button[contains(.,'Add New Language') or contains(.,'Create language')]");
 				List<WebElement> addNewBtns = driver.findElements(addNewLangLocator);
@@ -825,8 +844,13 @@ public class OrganizationPage extends AbstractComponent {
 
 	@StepName("Select Start with Trial")
 	public void selectStartWithTrial() {
+		waitUtils.scrollIntoView(startWithTrial);
 		waitElementToBeClickable(startWithTrial);
-		startWithTrial.click();
+		try {
+			startWithTrial.click();
+		} catch (Exception e) {
+			clickUsingJS(startWithTrial);
+		}
 	}
 
 	@StepName("Select License Period")

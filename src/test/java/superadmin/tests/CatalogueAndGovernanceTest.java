@@ -43,29 +43,47 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 		Assert.assertTrue(curriculumCatalogue.isPageLoaded(), "Curriculum Catalogue page should be loaded");
 
 		String currTitle = "AutoCrud_Curriculum_" + System.currentTimeMillis();
-		curriculumCatalogue.clickCreateCurriculum();
-		curriculumCatalogue.createCurriculum(
-				currTitle,
-				"Automated CRUD lifecycle verification curriculum",
-				"Safety",
-				"1",
-				"30",
-				java.util.Arrays.asList("auto", "safety"),
-				false,
-				"");
-		curriculumCatalogue.searchCurriculum(currTitle);
-		Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(currTitle), "Created curriculum must appear in catalogue");
-
 		String updatedCurrTitle = currTitle + "_Edited";
-		curriculumCatalogue.openCurriculumEdit(currTitle);
-		curriculumCatalogue.enterTitle(updatedCurrTitle);
-		curriculumCatalogue.submitForm();
-		curriculumCatalogue.searchCurriculum(updatedCurrTitle);
-		Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(updatedCurrTitle), "Updated curriculum must appear in catalogue");
+		String activeCurrTitle = currTitle;
+		boolean deleted = false;
 
-		curriculumCatalogue.triggerDeleteCurriculum(updatedCurrTitle);
-		curriculumCatalogue.confirmDeleteCurriculum();
-		curriculumCatalogue.clearAllFilters();
+		try {
+			curriculumCatalogue.clickCreateCurriculum();
+			curriculumCatalogue.createCurriculum(
+					currTitle,
+					"Automated CRUD lifecycle verification curriculum",
+					"Safety",
+					"1",
+					"30",
+					java.util.Arrays.asList("auto", "safety"),
+					false,
+					"");
+			curriculumCatalogue.searchCurriculum(currTitle);
+			Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(currTitle), "Created curriculum must appear in catalogue");
+
+			curriculumCatalogue.openCurriculumEdit(currTitle);
+			curriculumCatalogue.enterTitle(updatedCurrTitle);
+			curriculumCatalogue.submitForm();
+			activeCurrTitle = updatedCurrTitle;
+			curriculumCatalogue.searchCurriculum(updatedCurrTitle);
+			Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(updatedCurrTitle), "Updated curriculum must appear in catalogue");
+
+			curriculumCatalogue.triggerDeleteCurriculum(updatedCurrTitle);
+			curriculumCatalogue.confirmDeleteCurriculum();
+			deleted = true;
+		} finally {
+			if (!deleted) {
+				try {
+					curriculumCatalogue.clickCurriculumCatalogue();
+					curriculumCatalogue.searchCurriculum(activeCurrTitle);
+					if (curriculumCatalogue.isCurriculumPresent(activeCurrTitle)) {
+						curriculumCatalogue.triggerDeleteCurriculum(activeCurrTitle);
+						curriculumCatalogue.confirmDeleteCurriculum();
+					}
+				} catch (Exception ignored) {}
+			}
+			curriculumCatalogue.clearAllFilters();
+		}
 	}
 
 	@Test(priority = 3)
@@ -146,41 +164,55 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 		Assert.assertTrue(questionBank.isPageLoaded(), "Question Bank page should be loaded");
 
 		String dynamicQuestionText = "Is safety equipment mandatory during plant walkthrough? " + System.currentTimeMillis();
+		boolean deleted = false;
 
-		// 1. Create Question
-		questionBank.clickCreateQuestion();
-		Assert.assertTrue(questionBank.isFormPageLoaded(), "Create Question form should be loaded");
+		try {
+			// 1. Create Question
+			questionBank.clickCreateQuestion();
+			Assert.assertTrue(questionBank.isFormPageLoaded(), "Create Question form should be loaded");
 
-		ToastResponse createToast = questionBank.createQuestionWithToast(
-				dynamicQuestionText,
-				"General Safety",
-				"Yes, always mandatory",
-				"No, optional",
-				"Only on weekends",
-				"Never required",
-				"A",
-				"PPE is mandatory at all times on the industrial floor."
-		);
+			ToastResponse createToast = questionBank.createQuestionWithToast(
+					dynamicQuestionText,
+					"General Safety",
+					"Yes, always mandatory",
+					"No, optional",
+					"Only on weekends",
+					"Never required",
+					"A",
+					"PPE is mandatory at all times on the industrial floor."
+			);
 
-		if (createToast != null) {
-			Assert.assertTrue("success".equalsIgnoreCase(createToast.getType()) || createToast.getMessage().toLowerCase().contains("created") || createToast.getMessage().toLowerCase().contains("success"),
-					"Toast should confirm question creation: " + createToast.getMessage());
+			if (createToast != null) {
+				Assert.assertTrue("success".equalsIgnoreCase(createToast.getType()) || createToast.getMessage().toLowerCase().contains("created") || createToast.getMessage().toLowerCase().contains("success"),
+						"Toast should confirm question creation: " + createToast.getMessage());
+			}
+
+			// 2. Search & Read Question
+			questionBank.searchQuestions(dynamicQuestionText);
+			boolean present = questionBank.isQuestionPresent(dynamicQuestionText);
+			Assert.assertTrue(present, "Created question should appear in search results: " + dynamicQuestionText);
+
+			// 3. Delete Question
+			questionBank.triggerDeleteQuestion(dynamicQuestionText);
+			ToastResponse deleteToast = questionBank.confirmDeleteQuestionWithToast();
+			if (deleteToast != null) {
+				Assert.assertTrue("success".equalsIgnoreCase(deleteToast.getType()) || deleteToast.getMessage().toLowerCase().contains("deleted") || deleteToast.getMessage().toLowerCase().contains("success"),
+						"Toast should confirm question deletion: " + deleteToast.getMessage());
+			}
+			deleted = true;
+		} finally {
+			if (!deleted) {
+				try {
+					questionBank.clickQuestionBank();
+					questionBank.searchQuestions(dynamicQuestionText);
+					if (questionBank.isQuestionPresent(dynamicQuestionText)) {
+						questionBank.triggerDeleteQuestion(dynamicQuestionText);
+						questionBank.confirmDeleteQuestion();
+					}
+				} catch (Exception ignored) {}
+			}
+			questionBank.clearAllFilters();
 		}
-
-		// 2. Search & Read Question
-		questionBank.searchQuestions(dynamicQuestionText);
-		boolean present = questionBank.isQuestionPresent(dynamicQuestionText);
-		Assert.assertTrue(present, "Created question should appear in search results: " + dynamicQuestionText);
-
-		// 3. Delete Question
-		questionBank.triggerDeleteQuestion(dynamicQuestionText);
-		ToastResponse deleteToast = questionBank.confirmDeleteQuestionWithToast();
-		if (deleteToast != null) {
-			Assert.assertTrue("success".equalsIgnoreCase(deleteToast.getType()) || deleteToast.getMessage().toLowerCase().contains("deleted") || deleteToast.getMessage().toLowerCase().contains("success"),
-					"Toast should confirm question deletion: " + deleteToast.getMessage());
-		}
-
-		questionBank.clearAllFilters();
 	}
 
 	@Test(priority = 5)

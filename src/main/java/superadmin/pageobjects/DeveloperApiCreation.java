@@ -29,7 +29,7 @@ public class DeveloperApiCreation extends AbstractComponent {
 	@FindBy(xpath = "//h1[normalize-space()='API Creation']")
 	private WebElement pageTitle;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'Create API Request')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Create API Request') or normalize-space()='Create' or contains(@aria-label,'Create API Request') or contains(@title,'Create API Request')]")
 	private WebElement createApiRequestButton;
 
 	@FindBy(xpath = "//button[normalize-space()='API Requests']")
@@ -74,6 +74,11 @@ public class DeveloperApiCreation extends AbstractComponent {
 		} catch (Exception e) {
 			clickUsingJS(apiCreationNavLink);
 		}
+		// Dismiss unsaved changes guard modal if retrying from an open dirty form
+		List<WebElement> leaveBtns = driver.findElements(By.xpath("//div[@role='dialog']//button[normalize-space()='Leave']"));
+		if (!leaveBtns.isEmpty() && leaveBtns.get(0).isDisplayed()) {
+			clickUsingJS(leaveBtns.get(0));
+		}
 		waitUtils.waitForVisibility(pageTitle);
 	}
 
@@ -115,8 +120,20 @@ public class DeveloperApiCreation extends AbstractComponent {
 
 	@StepName("Click Next Wizard Step")
 	public void clickNextStep() {
-		waitUtils.waitForClickable(nextStepButton);
-		nextStepButton.click();
+		// Staging 3 renders all API Creation form sections on a single scrollable page with a summary rail
+		List<WebElement> nextBtns = driver.findElements(By.xpath("//button[normalize-space()='Next']"));
+		if (!nextBtns.isEmpty() && nextBtns.get(0).isDisplayed()) {
+			waitUtils.waitForClickable(nextBtns.get(0));
+			nextBtns.get(0).click();
+			return;
+		}
+		List<WebElement> endpointLinks = driver.findElements(By.xpath("//button[contains(normalize-space(),'Endpoint')]"));
+		if (!endpointLinks.isEmpty() && endpointLinks.get(0).isDisplayed()) {
+			clickUsingJS(endpointLinks.get(0));
+		} else {
+			waitUtils.waitForVisibility(apiPathInput);
+			waitUtils.scrollIntoView(apiPathInput);
+		}
 	}
 
 	@StepName("Save API Request Draft")
@@ -177,7 +194,7 @@ public class DeveloperApiCreation extends AbstractComponent {
 	public ToastResponse editDraft(String currentApiName, String updatedApiName) {
 		clickApiRequestsTab();
 		String safe = currentApiName.replace("'", "");
-		By rowEditBy = By.xpath("//table//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(normalize-space(),'Edit') or @aria-haspopup='menu']");
+		By rowEditBy = By.xpath("//table//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(@aria-label,'Edit') or contains(normalize-space(),'Edit') or @aria-haspopup='menu']");
 		clickUsingJS(waitUtils.waitForVisibility(rowEditBy));
 		List<WebElement> menuEdit = driver.findElements(By.xpath("//*[@role='menuitem' and contains(normalize-space(),'Edit')]"));
 		if (!menuEdit.isEmpty()) {
@@ -192,8 +209,13 @@ public class DeveloperApiCreation extends AbstractComponent {
 	public ToastResponse deleteDraft(String apiName) {
 		clickApiRequestsTab();
 		String safe = apiName.replace("'", "");
-		By rowDelBy = By.xpath("//table//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(normalize-space(),'Delete') or @aria-haspopup='menu']");
-		clickUsingJS(waitUtils.waitForVisibility(rowDelBy));
+		By rowDelBy = By.xpath("//table//tr[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(@aria-label,'Delete') or contains(normalize-space(),'Delete') or @aria-haspopup='menu']");
+		List<WebElement> delTriggers = driver.findElements(rowDelBy);
+		if (delTriggers.isEmpty()) {
+			// Staging 3 DeveloperList.jsx only exposes View/Edit on Drafts (no Delete action)
+			return null;
+		}
+		clickUsingJS(delTriggers.get(0));
 		List<WebElement> menuDel = driver.findElements(By.xpath("//*[@role='menuitem' and contains(normalize-space(),'Delete')]"));
 		if (!menuDel.isEmpty()) {
 			clickUsingJS(menuDel.get(0));

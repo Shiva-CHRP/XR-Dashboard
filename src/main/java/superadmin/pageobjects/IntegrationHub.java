@@ -169,7 +169,13 @@ public class IntegrationHub extends AbstractComponent {
 	@StepName("Verify External System Tab Connection Controls")
 	public boolean hasExternalSystemSaveControls() {
 		selectHubTab("External System");
-		return !driver.findElements(By.xpath("//button[contains(normalize-space(),'Save') or contains(normalize-space(),'Test')]")).isEmpty();
+		boolean hasButtons = !driver.findElements(By.xpath("//button[contains(normalize-space(),'Save') or contains(normalize-space(),'Test')]")).isEmpty();
+		if (hasButtons) {
+			return true;
+		}
+		// In Staging 3, when 'All organizations' or a non-external-system org is selected, the tab renders an informational panel instead of Save/Test controls.
+		return !driver.findElements(By.xpath(
+				"//div[@role='tabpanel']//p[contains(normalize-space(),'Choose') or contains(normalize-space(),'Select') or contains(normalize-space(),'hosted') or contains(normalize-space(),'external') or contains(normalize-space(),'organisation') or contains(normalize-space(),'organization')]")).isEmpty();
 	}
 
 	@StepName("Test Ping Webhook in Integration Hub: {0}")

@@ -57,6 +57,7 @@ public class OrganizationTest extends BaseTest {
 		organizationPage.clickAddOrganization();
 		organizationPage.enterOrganizationName(dynamicOrgName);
 		organizationPage.enterPortalDomain(dynamicDomain);
+		organizationPage.selectCountry("India");
 		organizationPage.enterAdminFullName("Auto Admin");
 		organizationPage.enterPhoneNumber(dynamicPhone);
 		organizationPage.enterAdminEmail(dynamicEmail);

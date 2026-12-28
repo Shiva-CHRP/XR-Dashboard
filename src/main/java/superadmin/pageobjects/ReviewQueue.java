@@ -112,10 +112,10 @@ public class ReviewQueue extends AbstractComponent {
 	@FindBy(xpath = "//textarea[contains(@placeholder,'Describe the reason for your decision')]")
 	private WebElement decisionRationaleTextarea;
 
-	@FindBy(xpath = "//button[contains(.,'Approve') and .//*[local-name()='svg' and contains(@class,'lucide-check-circle')]]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Approve') and not(contains(normalize-space(),'Approve & Assign'))]")
 	private WebElement approveButton;
 
-	@FindBy(xpath = "//button[contains(.,'Reject') and .//*[local-name()='svg' and contains(@class,'lucide-x-circle')]]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Reject') and not(contains(normalize-space(),'Confirm Rejection'))]")
 	private WebElement rejectButton;
 
 	// Decision Confirmation Modal
@@ -384,14 +384,24 @@ public class ReviewQueue extends AbstractComponent {
 
 	@StepName("Click Approve Button")
 	public void clickApproveButton() {
+		waitUtils.scrollIntoView(approveButton);
 		waitElementToBeClickable(approveButton);
-		approveButton.click();
+		try {
+			approveButton.click();
+		} catch (Exception e) {
+			clickUsingJS(approveButton);
+		}
 	}
 
 	@StepName("Click Reject Button")
 	public void clickRejectButton() {
+		waitUtils.scrollIntoView(rejectButton);
 		waitElementToBeClickable(rejectButton);
-		rejectButton.click();
+		try {
+			rejectButton.click();
+		} catch (Exception e) {
+			clickUsingJS(rejectButton);
+		}
 	}
 
 	@StepName("Confirm Decision in Modal Dialog")

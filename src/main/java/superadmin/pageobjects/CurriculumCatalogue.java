@@ -129,10 +129,10 @@ public class CurriculumCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(@class,'TitanDropdown') or .//span[contains(text(),'Select a category') or contains(text(),'Category')]]")
 	private WebElement formCategoryDropdownTrigger;
 
-	@FindBy(xpath = "//div[contains(.,'Hrs')]/input")
+	@FindBy(xpath = "//input[@id='curriculum-curriculumform-duration-optional'] | //div[contains(.,'Hrs')]/input")
 	private WebElement durationHoursInput;
 
-	@FindBy(xpath = "//div[contains(.,'Mins')]/input")
+	@FindBy(xpath = "//input[@id='curriculum-curriculumform-duration-optional']/following::input[@type='number'][1] | //div[contains(.,'Mins')]/input")
 	private WebElement durationMinsInput;
 
 	@FindBy(xpath = "//input[contains(@placeholder,'tag') or contains(@placeholder,'Type tag')]")

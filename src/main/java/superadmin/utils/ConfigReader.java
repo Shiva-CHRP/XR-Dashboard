@@ -387,4 +387,57 @@ public class ConfigReader {
 		String val = get("orgSuperAdminPassword");
 		return (val != null && !val.trim().isEmpty()) ? val.trim() : getClientPassword();
 	}
+
+	public static double getGeoLatitude() {
+		return getDoubleProperty("geo.latitude", 17.3850);
+	}
+
+	public static double getGeoLongitude() {
+		return getDoubleProperty("geo.longitude", 78.4867);
+	}
+
+	public static double getGeoAccuracy() {
+		return getDoubleProperty("geo.accuracy", 50.0);
+	}
+
+	private static double getDoubleProperty(String key, double defaultValue) {
+		String raw = get(key);
+		if (raw == null || raw.trim().isEmpty()) {
+			return defaultValue;
+		}
+		try {
+			return Double.parseDouble(raw.trim());
+		} catch (NumberFormatException e) {
+			return defaultValue;
+		}
+	}
+
+	/** Returns distinct scheme://authority origins for all configured portal URLs. */
+	public static java.util.List<String> getConfiguredOrigins() {
+		java.util.Set<String> origins = new java.util.LinkedHashSet<>();
+		String[] candidates = new String[] {
+			getUrl(),
+			getClientUrl(),
+			prop.getProperty("stage.url"),
+			prop.getProperty("stage.clientUrl"),
+			prop.getProperty("prod.url"),
+			prop.getProperty("prod.clientUrl"),
+			prop.getProperty("url"),
+			prop.getProperty("clientUrl")
+		};
+		for (String raw : candidates) {
+			if (raw == null || raw.trim().isEmpty()) {
+				continue;
+			}
+			try {
+				java.net.URI uri = java.net.URI.create(raw.trim());
+				if (uri.getScheme() != null && uri.getAuthority() != null) {
+					origins.add(uri.getScheme() + "://" + uri.getAuthority());
+				}
+			} catch (IllegalArgumentException ignored) {
+				// Skip malformed URLs
+			}
+		}
+		return new java.util.ArrayList<>(origins);
+	}
 }
