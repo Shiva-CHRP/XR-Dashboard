@@ -309,9 +309,19 @@ public class ClientPortalConfigE2ETest extends BaseTest {
 		Assert.assertTrue(rowCount >= 0, "User role rows count should be non-negative");
 
 		if (rowCount > 0) {
-			ToastResponse roleAssignToast = roleAssignment.assignRoleToUser("QA", "Trainer");
-			if (roleAssignToast != null) {
-				Assert.assertEquals(roleAssignToast.getType(), "success", "Role assignment should succeed");
+			boolean toggled = false;
+			try {
+				ToastResponse roleAssignToast = roleAssignment.assignRoleToUser("QA", "Trainer");
+				if (roleAssignToast != null) {
+					Assert.assertEquals(roleAssignToast.getType(), "success", "Role assignment should succeed");
+					toggled = true;
+				}
+			} finally {
+				if (toggled) {
+					try {
+						roleAssignment.revokeUserRole("QA", "Trainer");
+					} catch (Exception ignored) {}
+				}
 			}
 		}
 	}
@@ -374,16 +384,20 @@ public class ClientPortalConfigE2ETest extends BaseTest {
 			}
 		}
 
-		// Support Tickets Management
+		// Support Tickets Management (non-leaking: inspect existing ticket detail or open/cancel Create modal)
 		supportTickets.clickSupportTickets();
 		Assert.assertTrue(supportTickets.isSupportTicketsPageLoaded(), "Support Tickets page should be loaded");
 
-		ToastResponse ticketToast = supportTickets.raiseSupportTicket("Headset Sync Timeout", "Device failed to sync offline modules after restart in facility Area 4.");
-		if (ticketToast != null) {
-			Assert.assertEquals(ticketToast.getType(), "success", "Support ticket creation should succeed");
-		}
 		supportTickets.switchToActiveTab();
 		Assert.assertTrue(supportTickets.getTicketRowsCount() >= 0, "Active ticket rows count should be non-negative");
+		if (supportTickets.openFirstTicketDetail()) {
+			supportTickets.clickSupportTickets();
+		} else {
+			supportTickets.openCreateTicketModalAndCancel();
+		}
+		supportTickets.switchToInProgressTab();
+		supportTickets.switchToResolvedTab();
+		supportTickets.switchToActiveTab();
 	}
 
 	@Test(priority = 7)
@@ -436,6 +450,49 @@ public class ClientPortalConfigE2ETest extends BaseTest {
 		// Return to Overview
 		overview.clickOverview();
 		Assert.assertTrue(overview.isOverviewLoaded(), "Client Overview dashboard should be loaded");
+	}
+
+	@Test(priority = 8)
+	@TestInfo(module = "Admin Detail Views", description = "Verify Trainers Detail, Curriculum Detail, VR Modules Detail, and Employee Training Record views", priority = "Medium")
+	public void verify_Admin_Detail_Views_Coverage() {
+		// 1. Trainers Roster / Performance & Detail drill-down
+		trainers.clickTrainers();
+		Assert.assertTrue(trainers.isTrainersPageLoaded(), "Trainers page should load");
+		if (trainers.openFirstTrainerDetail()) {
+			if (driver.getCurrentUrl().contains("/trainers/")) {
+				trainers.clickTrainers();
+			} else {
+				try {
+					trainers.closeTrainerDetailsModal();
+				} catch (Exception ignored) {
+					users.closeDialogIfOpen();
+				}
+			}
+		}
+
+		// 2. Curriculum Browse / My Curriculums & Detail drill-down
+		curriculum.clickCurriculum();
+		Assert.assertTrue(curriculum.isCurriculumLoaded(), "Curriculum page should load");
+		curriculum.clickMyCurriculums();
+		curriculum.clickBrowseCatalogue();
+		if (curriculum.openFirstCurriculumDetail()) {
+			curriculum.clickCurriculum();
+		}
+
+		// 3. VR Modules Catalogue & Detail drill-down (when enabled in sidebar)
+		if (vrModules.isVRModulesPresent()) {
+			vrModules.clickVRModules();
+			Assert.assertTrue(vrModules.isVRModulesPageLoaded(), "VR Modules page should load");
+			if (vrModules.openFirstVRModuleDetail()) {
+				vrModules.clickVRModules();
+			}
+		}
+
+		// 4. Training Record / Employee Progress view
+		if (!driver.findElements(org.openqa.selenium.By.xpath("//aside//button[.//span[contains(normalize-space(),'Training Record')]]")).isEmpty()) {
+			trainingRecordPage.clickTrainingRecord();
+			Assert.assertTrue(trainingRecordPage.isPageLoaded(), "Admin Training Record page should load");
+		}
 	}
 
 	@AfterClass(alwaysRun = true)

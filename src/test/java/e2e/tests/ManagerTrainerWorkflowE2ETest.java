@@ -77,6 +77,7 @@ public class ManagerTrainerWorkflowE2ETest extends ClientBaseTest {
 		String activeTitle = evtTitle;
 		boolean deleted = false;
 
+		// 3. Manager Event Cancel -> Delete -> Recovery Center Restore -> Delete Forever Loop
 		myEvents.clickManagerMyEvents();
 		Assert.assertTrue(myEvents.isMyEventsPageLoaded(), "Manager My Events page should be loaded");
 
@@ -103,9 +104,33 @@ public class ManagerTrainerWorkflowE2ETest extends ClientBaseTest {
 			}
 
 			myEvents.clickManagerMyEvents();
-			ToastResponse delToast = myEvents.deleteEvent(editedTitle);
+			Assert.assertTrue(myEvents.verifyShortCancelReasonBlocked(activeTitle, "Short reason"),
+					"Cancel modal must block reasons shorter than 20 characters");
+			ToastResponse cancelToast = myEvents.cancelEvent(activeTitle, "Automated Manager E2E cancellation flow verification reason exceeding 20 chars.");
+			if (cancelToast != null) {
+				Assert.assertEquals(cancelToast.getType(), "success", "Manager event cancel should succeed: " + cancelToast.getMessage());
+			}
+			Assert.assertTrue(myEvents.getEventStatus(activeTitle).toLowerCase().contains("cancel"),
+					"Event row should display Cancelled badge after cancel");
+
+			myEvents.clickManagerMyEvents();
+			ToastResponse delToast = myEvents.deleteEvent(activeTitle);
 			if (delToast != null) {
-				Assert.assertEquals(delToast.getType(), "success", "Manager event delete cleanup should succeed");
+				Assert.assertEquals(delToast.getType(), "success", "Manager event delete to Recovery Center should succeed");
+			}
+
+			// Verify deleted event appears in Recovery Center, restore it, then delete permanently if permitted
+			managerRecoveryCenter.clickManagerRecoveryCenter();
+			if (managerRecoveryCenter.isManagerRecoveryCenterPageLoaded() && managerRecoveryCenter.isRecordVisible(activeTitle)) {
+				ToastResponse restoreToast = managerRecoveryCenter.restoreRecord(activeTitle);
+				if (restoreToast != null) {
+					Assert.assertEquals(restoreToast.getType(), "success", "Recovery Center restore should succeed: " + restoreToast.getMessage());
+				}
+				myEvents.clickManagerMyEvents();
+				Assert.assertTrue(myEvents.hasEventWithName(activeTitle), "Restored event should reappear in Manager My Events");
+				myEvents.deleteEvent(activeTitle);
+				managerRecoveryCenter.clickManagerRecoveryCenter();
+				managerRecoveryCenter.deleteForeverRecord(activeTitle);
 			}
 			deleted = true;
 		} finally {
@@ -196,13 +221,13 @@ public class ManagerTrainerWorkflowE2ETest extends ClientBaseTest {
 			}
 		}
 
-		// 4. Manager Support Ticket Creation
+		// 4. Manager Support Tickets (non-leaking: inspect existing ticket detail or open/cancel Create modal)
 		managerSupportTickets.clickSupportTickets();
 		Assert.assertTrue(managerSupportTickets.isSupportTicketsPageLoaded(), "Manager Support Tickets page should be loaded");
-
-		ToastResponse ticketToast = managerSupportTickets.raiseSupportTicket("VR Headset Calibration Fault", "Device 3 loses 6DOF tracking after 10 minutes of operation in facility room 2.");
-		if (ticketToast != null) {
-			Assert.assertEquals(ticketToast.getType(), "success", "Manager support ticket creation should succeed");
+		if (!managerSupportTickets.openFirstTicketDetail()) {
+			managerSupportTickets.openCreateTicketModalAndCancel();
+		} else {
+			managerSupportTickets.clickSupportTickets();
 		}
 		Assert.assertTrue(managerSupportTickets.getTicketRowsCount() >= 0, "Manager ticket rows count should be non-negative");
 	}
@@ -238,21 +263,71 @@ public class ManagerTrainerWorkflowE2ETest extends ClientBaseTest {
 	@Test(priority = 6)
 	@TestInfo(module = "Client Trainer", description = "Verify Client Trainer Authentication and Overview Metrics", priority = "Critical")
 	public void verify_Trainer_Login_And_Overview() {
-		loginAsClientTrainer();
-		if (clientLogin.isDeviceRegistrationModalDisplayed()) {
-			String deviceId = clientLogin.submitDeviceRegistrationRequest();
-			loginAsClientAdmin();
-			clientMdmDevices.clickMDMDevices();
-			Assert.assertTrue(clientMdmDevices.isMDMDevicesPageLoaded(), "Admin MDM Devices page should be loaded to approve Trainer device");
-			ToastResponse approveToast = clientMdmDevices.approvePendingDeviceRequest(deviceId, superadmin.utils.ConfigReader.getClientTrainerUsername());
-			if (approveToast != null) {
-				Assert.assertEquals(approveToast.getType(), "success", "Trainer pending device approval should succeed — actual toast: " + approveToast.getMessage());
+		String handoffEventName = "E2E_MGR_TRN_" + System.currentTimeMillis();
+		boolean handoffCreated = false;
+		String trainerEmail = superadmin.utils.ConfigReader.getClientTrainerUsername();
+		String trainerHint = trainerEmail != null && trainerEmail.contains("@")
+				? trainerEmail.substring(0, trainerEmail.indexOf('@')).split("\\.")[0]
+				: "";
+		try {
+			myEvents.clickManagerMyEvents();
+			try {
+				ToastResponse pubToast = myEvents.createAndPublishEventForTrainer(handoffEventName, "Manager Handoff Lab", trainerHint);
+				if (pubToast != null && "success".equalsIgnoreCase(pubToast.getType())) {
+					handoffCreated = true;
+				}
+			} catch (IllegalStateException busy) {
+				// Trainer busy or no trainers designated under Manager on Staging — return cleanly before switching roles
+				myEvents.clickManagerMyEvents();
 			}
-			overview.signOutFromClientPortal();
+			try {
+				overview.signOutFromClientPortal();
+				waitUtils.waitForUrlContains("/login", 5);
+			} catch (Exception ignored) {}
+
+			// Switch to Trainer and verify handoff event visibility + RBAC when created
 			loginAsClientTrainer();
+			if (clientLogin.isDeviceRegistrationModalDisplayed()) {
+				String deviceId = clientLogin.submitDeviceRegistrationRequest();
+				loginAsClientAdmin();
+				clientMdmDevices.clickMDMDevices();
+				Assert.assertTrue(clientMdmDevices.isMDMDevicesPageLoaded(), "Admin MDM Devices page should be loaded to approve Trainer device");
+				ToastResponse approveToast = clientMdmDevices.approvePendingDeviceRequest(deviceId, trainerEmail);
+				if (approveToast != null) {
+					Assert.assertEquals(approveToast.getType(), "success", "Trainer pending device approval should succeed — actual toast: " + approveToast.getMessage());
+				}
+				overview.signOutFromClientPortal();
+				loginAsClientTrainer();
+			}
+			Assert.assertTrue(trainerOverview.isTrainerOverviewPageLoaded(), "Trainer Overview / Dashboard page should be loaded");
+			Assert.assertTrue(trainerOverview.getKPICardsCount() >= 0, "Trainer KPI Cards should be present");
+
+			if (handoffCreated) {
+				trainerMyEvents.clickTrainerMyEvents();
+				trainerMyEvents.clickEventsTab();
+				if (trainerMyEvents.hasEventWithName(handoffEventName)) {
+					Assert.assertTrue(trainerMyEvents.openEventDetailByName(handoffEventName), "Trainer should open Manager-assigned event detail");
+					Assert.assertTrue(trainerSessionDetail.areAdminActionsHidden(), "Trainer must not see Admin/Manager edit/cancel/publish actions");
+					trainerSessionDetail.clickBackToEvents();
+				}
+			}
+		} finally {
+			// Ensure Manager cleans up the handoff event even if Trainer assertions fail
+			if (handoffCreated) {
+				try {
+					trainerOverview.signOutFromClientPortal();
+				} catch (Exception ignored) {}
+				try {
+					loginAsClientManager();
+					myEvents.clickManagerMyEvents();
+					myEvents.deleteEvent(handoffEventName);
+					managerRecoveryCenter.clickManagerRecoveryCenter();
+					managerRecoveryCenter.deleteForeverRecord(handoffEventName);
+					overview.signOutFromClientPortal();
+					loginAsClientTrainer();
+				} catch (Exception ignored) {}
+			}
 		}
-		Assert.assertTrue(trainerOverview.isTrainerOverviewPageLoaded(), "Trainer Overview / Dashboard page should be loaded");
-		Assert.assertTrue(trainerOverview.getKPICardsCount() >= 0, "Trainer KPI Cards should be present");
 	}
 
 	@Test(priority = 7, dependsOnMethods = {"verify_Trainer_Login_And_Overview"})
@@ -261,8 +336,7 @@ public class ManagerTrainerWorkflowE2ETest extends ClientBaseTest {
 		trainerMyEvents.clickTrainerMyEvents();
 		Assert.assertTrue(trainerMyEvents.isTrainerMyEventsPageLoaded(), "Trainer My Events page should be loaded");
 
-		org.openqa.selenium.WebElement myEventsTab = trainerMyEvents.waitForVisibility(org.openqa.selenium.By.xpath("//main//button[normalize-space()='My Events' or normalize-space()='Events']"));
-		myEventsTab.click();
+		trainerMyEvents.clickEventsTab();
 		Assert.assertTrue(trainerMyEvents.isTrainerMyEventsPageLoaded(), "Trainer My Events tab should be active");
 		trainerMyEvents.searchEvents("__NO_TRAINER_EVENT_404__");
 		trainerMyEvents.searchEvents("");

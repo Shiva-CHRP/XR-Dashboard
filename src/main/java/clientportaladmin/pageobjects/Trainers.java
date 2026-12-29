@@ -93,6 +93,23 @@ public class Trainers extends AbstractComponent {
 		performanceTab.click();
 	}
 
+	@StepName("Open First Trainer Detail View if Available")
+	public boolean openFirstTrainerDetail() {
+		List<WebElement> rows = driver.findElements(org.openqa.selenium.By.xpath("//main//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]"));
+		if (rows.isEmpty()) {
+			return false;
+		}
+		List<WebElement> btns = rows.get(0).findElements(org.openqa.selenium.By.xpath(".//button"));
+		if (!btns.isEmpty()) {
+			waitUtils.scrollIntoView(btns.get(0));
+			clickUsingJS(btns.get(0));
+		} else {
+			clickUsingJS(rows.get(0));
+		}
+		return waitUtils.waitForUrlContains("/trainers/", 6)
+				|| !driver.findElements(org.openqa.selenium.By.xpath("//*[@role='dialog']")).isEmpty();
+	}
+
 	@StepName("Close Trainer Details Modal")
 	public void closeTrainerDetailsModal() {
 		waitUtils.waitForClickable(closeTrainerDetailsModalButton);

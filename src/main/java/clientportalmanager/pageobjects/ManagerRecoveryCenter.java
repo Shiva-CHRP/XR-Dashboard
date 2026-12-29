@@ -54,16 +54,53 @@ public class ManagerRecoveryCenter extends AbstractComponent {
 		return recoveryItems.size();
 	}
 
+	@StepName("Check if Recovery Record Is Visible: {0}")
+	public boolean isRecordVisible(String entityName) {
+		searchRecoveryItems(entityName);
+		String safe = entityName.replace("'", "");
+		try {
+			return waitUtils.waitUntil(d -> !d.findElements(By.xpath(
+					"//main//*[contains(normalize-space(),'" + safe + "')]")).isEmpty(), 8);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	@StepName("Manager Restore Deleted Item: {0}")
 	public ToastResponse restoreRecord(String entityName) {
 		searchRecoveryItems(entityName);
 		String safe = entityName.replace("'", "");
-		By restoreBtnBy = By.xpath("//*[.//*[contains(normalize-space(),'" + safe + "')]]//button[contains(normalize-space(),'Restore') or contains(@aria-label,'Restore')]");
-		clickUsingJS(waitUtils.waitForVisibility(restoreBtnBy));
-		List<WebElement> confirmBtns = driver.findElements(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Restore') or contains(normalize-space(),'Confirm')]"));
+		By restoreBtnBy = By.xpath(
+				"//div[contains(@class,'rounded') and .//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore') or contains(translate(@aria-label,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore')]");
+		WebElement restoreBtn = waitUtils.waitForVisibility(restoreBtnBy);
+		waitUtils.scrollIntoView(restoreBtn);
+		clickUsingJS(restoreBtn);
+		By confirmBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'restore') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'confirm')]");
+		List<WebElement> confirmBtns = driver.findElements(confirmBy);
 		if (!confirmBtns.isEmpty()) {
 			clickUsingJS(confirmBtns.get(0));
 		}
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Manager Permanently Delete Item from Recovery Center: {0}")
+	public ToastResponse deleteForeverRecord(String entityName) {
+		searchRecoveryItems(entityName);
+		String safe = entityName.replace("'", "");
+		By delForeverBtnBy = By.xpath(
+				"//div[contains(@class,'rounded') and .//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever')]");
+		List<WebElement> btns = driver.findElements(delForeverBtnBy);
+		if (btns.isEmpty()) {
+			return null;
+		}
+		waitUtils.scrollIntoView(btns.get(0));
+		clickUsingJS(btns.get(0));
+		WebElement confirmInput = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//input[@type='text' or not(@type)]"));
+		clearAndType(confirmInput, "DELETE");
+		By confirmDelBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete forever') and not(@disabled)]");
+		clickUsingJS(waitUtils.waitForVisibility(confirmDelBy));
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;

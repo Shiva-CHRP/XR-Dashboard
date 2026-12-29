@@ -176,6 +176,24 @@ public class SupportTickets extends AbstractComponent {
 		return toast != null && "success".equalsIgnoreCase(toast.getType()) && toast.getMessage().contains("Ticket reopened");
 	}
 
+	@StepName("Open First Support Ticket Detail if Available")
+	public boolean openFirstTicketDetail() {
+		List<WebElement> rows = driver.findElements(By.xpath("//main//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]"));
+		if (rows.isEmpty()) {
+			return false;
+		}
+		waitUtils.scrollIntoView(rows.get(0));
+		waitUtils.clickUsingJS(rows.get(0));
+		return waitUtils.waitForUrlContains("/support/", 6)
+				|| !driver.findElements(By.xpath("//textarea[contains(@placeholder,'Reply') or contains(@placeholder,'message') or contains(@placeholder,'Write')]")).isEmpty();
+	}
+
+	@StepName("Open Create Ticket Modal and Cancel Cleanly")
+	public void openCreateTicketModalAndCancel() {
+		clickRaiseTicket();
+		closeRaiseTicketModal();
+	}
+
 	@StepName("Raise Support Ticket with Toast Verification")
 	public ToastResponse raiseSupportTicket(String subject, String description) {
 		clickRaiseTicket();

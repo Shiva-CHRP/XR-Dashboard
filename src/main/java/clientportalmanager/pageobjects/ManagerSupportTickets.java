@@ -124,6 +124,15 @@ public class ManagerSupportTickets extends AbstractComponent {
 				|| !driver.findElements(By.xpath("//textarea[contains(@placeholder,'Reply') or contains(@placeholder,'message') or contains(@placeholder,'Write')]")).isEmpty();
 	}
 
+	@StepName("Open Create Ticket Modal and Cancel Cleanly")
+	public void openCreateTicketModalAndCancel() {
+		clickRaiseTicket();
+		closeDialogIfOpen();
+		try {
+			waitUtils.waitForInvisibility(By.xpath("//*[@role='dialog']"));
+		} catch (Exception ignored) {}
+	}
+
 	@StepName("Manager Reply to First Support Ticket")
 	public ToastResponse replyToFirstTicket(String message) {
 		if (!ticketRows.isEmpty()) {

@@ -134,6 +134,22 @@ public class Curriculum extends AbstractComponent {
 		}
 	}
 
+	@StepName("Open First Curriculum Detail View if Available")
+	public boolean openFirstCurriculumDetail() {
+		List<WebElement> btns = driver.findElements(By.xpath("//main//button[contains(normalize-space(),'View Details') or normalize-space()='View']"));
+		if (!btns.isEmpty()) {
+			waitUtils.scrollIntoView(btns.get(0));
+			clickUsingJS(btns.get(0));
+			return waitUtils.waitForUrlContains("/curricula/", 6) || waitUtils.waitForUrlContains("/curriculum/", 4);
+		}
+		if (!curriculumCards.isEmpty()) {
+			waitUtils.scrollIntoView(curriculumCards.get(0));
+			clickUsingJS(curriculumCards.get(0));
+			return waitUtils.waitForUrlContains("/curricula/", 6) || waitUtils.waitForUrlContains("/curriculum/", 4);
+		}
+		return false;
+	}
+
 	@StepName("Clear Curricula Search")
 	public void clearSearch() {
 		searchCurricula("");

@@ -55,4 +55,20 @@ public class VRModules extends AbstractComponent {
 	public int getVRModuleCardsCount() {
 		return moduleCards.size();
 	}
+
+	@StepName("Open First VR Module Detail View if Available")
+	public boolean openFirstVRModuleDetail() {
+		List<WebElement> btns = driver.findElements(org.openqa.selenium.By.xpath("//main//button[contains(normalize-space(),'View Details') or normalize-space()='View']"));
+		if (!btns.isEmpty()) {
+			waitUtils.scrollIntoView(btns.get(0));
+			clickUsingJS(btns.get(0));
+			return waitUtils.waitForUrlContains("/vr-modules/", 6);
+		}
+		if (!moduleCards.isEmpty()) {
+			waitUtils.scrollIntoView(moduleCards.get(0));
+			clickUsingJS(moduleCards.get(0));
+			return waitUtils.waitForUrlContains("/vr-modules/", 6);
+		}
+		return false;
+	}
 }
