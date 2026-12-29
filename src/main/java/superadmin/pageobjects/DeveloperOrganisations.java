@@ -120,10 +120,10 @@ public class DeveloperOrganisations extends AbstractComponent {
 	// 6. Version History Modal
 	// =========================================================================
 
-	@FindBy(xpath = "//h2[contains(text(),'Version History')]")
+	@FindBy(xpath = "//div[@role='dialog']//*[self::h2 or self::h3][contains(normalize-space(),'Version History')] | //*[self::h2 or self::h3][contains(normalize-space(),'Version History')]")
 	private WebElement versionHistoryModalTitle;
 
-	@FindBy(xpath = "//button[text()='Close' and ancestor::div[contains(@role,'dialog')]] | //button[contains(@class,'lucide-x')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[@aria-label='Close' or normalize-space()='Close'] | //button[contains(@class,'lucide-x')]")
 	private WebElement closeVersionHistoryButton;
 
 	// =========================================================================
@@ -465,27 +465,138 @@ public class DeveloperOrganisations extends AbstractComponent {
 		}
 	}
 
+	private void searchOrgModules(String moduleName) {
+		List<WebElement> searchInputs = driver.findElements(By.xpath("//input[contains(@placeholder,'Search modules')]"));
+		if (!searchInputs.isEmpty() && searchInputs.get(0).isDisplayed()) {
+			clearAndType(searchInputs.get(0), moduleName);
+			waitForTableOrCardsToLoad();
+		}
+	}
+
 	@StepName("Open Version History modal for module: {0}")
 	public void openModuleVersionHistory(String moduleName) {
-		By historyBtnLocator = By.xpath("//li[.//p[contains(text(),'" + moduleName + "')]]//button[contains(.,'Version History')]");
-		waitUtils.waitForClickable(historyBtnLocator);
-		driver.findElement(historyBtnLocator).click();
+		searchOrgModules(moduleName);
+		String safe = moduleName.replace("'", "");
+		By historyBtnLocator = By.xpath("//li[contains(normalize-space(),'" + safe + "')]//button[contains(normalize-space(),'Version History') or contains(normalize-space(),'Version history')]");
+		WebElement btn = waitUtils.waitForVisibility(historyBtnLocator);
+		waitUtils.scrollIntoView(btn);
+		waitUtils.waitForClickable(btn);
+		try {
+			btn.click();
+		} catch (Exception e) {
+			clickUsingJS(btn);
+		}
 		waitUtils.waitForVisibility(versionHistoryModalTitle);
+	}
+
+	@StepName("Get Version History Modal Text")
+	public String getVersionHistoryModalText() {
+		waitUtils.waitForVisibility(versionHistoryModalTitle);
+		try {
+			waitUtils.waitUntil(d -> d.findElements(By.xpath("//div[@role='dialog']//*[contains(@class,'animate-pulse') or contains(@class,'animate-spin')]")).isEmpty(), 10);
+		} catch (Exception ignored) {}
+		return driver.findElement(By.xpath("//div[@role='dialog']")).getText();
+	}
+
+	@StepName("Get Version History Entry Count")
+	public int getVersionHistoryCount() {
+		String text = getVersionHistoryModalText();
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\bv?\\d+\\.\\d+\\.\\d+(?:-rev\\d+)?\\b").matcher(text);
+		java.util.Set<String> versions = new java.util.LinkedHashSet<>();
+		while (m.find()) {
+			versions.add(m.group().replaceFirst("^v", ""));
+		}
+		return versions.size();
 	}
 
 	@StepName("Close Version History modal")
 	public void closeVersionHistoryModal() {
-		waitUtils.waitForClickable(closeVersionHistoryButton);
-		closeVersionHistoryButton.click();
-		waitUtils.waitForInvisibility(versionHistoryModalTitle);
+		try {
+			waitUtils.waitForClickable(closeVersionHistoryButton);
+			closeVersionHistoryButton.click();
+		} catch (Exception e) {
+			closeDialogIfOpen();
+		}
+		try {
+			waitUtils.waitForInvisibility(versionHistoryModalTitle);
+		} catch (Exception ignored) {}
 	}
 
-	@StepName("Click 'New Version' for module: {0}")
+	@StepName("Click 'New version' for module: {0}")
 	public void clickUploadNewVersion(String moduleName) {
-		By newVersionBtnLocator = By.xpath("//li[.//p[contains(text(),'" + moduleName + "')]]//button[contains(.,'New Version')]");
-		waitUtils.waitForClickable(newVersionBtnLocator);
-		driver.findElement(newVersionBtnLocator).click();
+		searchOrgModules(moduleName);
+		String safe = moduleName.replace("'", "");
+		By newVersionBtnLocator = By.xpath("//li[contains(normalize-space(),'" + safe + "')]//button[contains(normalize-space(),'New version') or contains(normalize-space(),'New Version')]");
+		WebElement btn = waitUtils.waitForVisibility(newVersionBtnLocator);
+		waitUtils.scrollIntoView(btn);
+		waitUtils.waitForClickable(btn);
+		try {
+			btn.click();
+		} catch (Exception e) {
+			clickUsingJS(btn);
+		}
 		waitUtils.waitForUrlContains("/upload-version/");
+	}
+
+	@StepName("Upload and Submit New Module Version: {0}")
+	public ToastResponse uploadAndSubmitNewVersion(String versionTypeLabel, String description, String buildFilePath) {
+		// 1. Version Control dropdown (Major / Feedback / Minor)
+		By versionSelectBy = By.id("organisations-uploadversion-version-control");
+		WebElement versionSelect = waitUtils.waitForVisibility(versionSelectBy);
+		if ("select".equalsIgnoreCase(versionSelect.getTagName())) {
+			org.openqa.selenium.support.ui.Select sel = new org.openqa.selenium.support.ui.Select(versionSelect);
+			boolean selected = false;
+			for (WebElement opt : sel.getOptions()) {
+				String txt = opt.getText() != null ? opt.getText().trim() : "";
+				String val = opt.getAttribute("value") != null ? opt.getAttribute("value").trim() : "";
+				if (txt.toLowerCase().contains(versionTypeLabel.toLowerCase()) || val.equalsIgnoreCase(versionTypeLabel)) {
+					sel.selectByVisibleText(opt.getText());
+					selected = true;
+					break;
+				}
+			}
+			if (!selected) {
+				sel.selectByVisibleText(versionTypeLabel);
+			}
+		} else {
+			selectDropdownOption(versionSelect, versionTypeLabel);
+		}
+
+		// 2. Description (min 20 characters required by UploadVersion.jsx)
+		By descBy = By.id("organisations-uploadversion-description");
+		WebElement descInput = waitUtils.waitForVisibility(descBy);
+		clearAndType(descInput, description);
+
+		// 3. Build file upload (resolve absolute path)
+		java.io.File f = new java.io.File(buildFilePath);
+		By fileInputBy = By.xpath("//input[@type='file']");
+		WebElement fileInput = driver.findElement(fileInputBy);
+		fileInput.sendKeys(f.getAbsolutePath());
+
+		// Wait for SHA-256 / file ready indicator before submitting
+		try {
+			waitUtils.waitUntil(d ->
+					!d.findElements(By.xpath("//*[contains(normalize-space(),'Ready') or contains(normalize-space(),'ready')]")).isEmpty()
+							|| !d.findElements(By.xpath("//input[@readonly and string-length(@value) >= 16]")).isEmpty(),
+					15);
+		} catch (Exception ignored) {}
+
+		// 4. Submit new version (full-width primary button "Submit for Review" above Cancel)
+		By submitBy = By.xpath("//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'submit for review') and not(@disabled)] | //button[contains(normalize-space(),'Submit') and not(@disabled)]");
+		WebElement submitBtn = waitUtils.waitForVisibility(submitBy);
+		waitUtils.waitForClickable(submitBtn);
+		waitUtils.scrollIntoView(submitBtn);
+		try {
+			submitBtn.click();
+		} catch (Exception e) {
+			clickUsingJS(submitBtn);
+		}
+		ToastResponse toast = toastUtils.captureToast(45);
+		toastUtils.waitForToastToDisappear();
+		try {
+			waitUtils.waitUntil(d -> !d.getCurrentUrl().contains("/upload-version/"), 25);
+		} catch (Exception ignored) {}
+		return toast;
 	}
 
 	// =========================================================================
@@ -751,18 +862,34 @@ public class DeveloperOrganisations extends AbstractComponent {
 
 	@StepName("Open Module Edit Request Modal for: {0}")
 	public void openModuleEditModal(String moduleName) {
-		By btnBy = By.xpath("//li[.//p[contains(text(),'" + moduleName + "')]]//button[@title='Edit module' or @aria-label='Edit module' or contains(normalize-space(),'Edit')]");
+		searchOrgModules(moduleName);
+		String safe = moduleName.replace("'", "");
+		By btnBy = By.xpath(
+				"//li[contains(normalize-space(),'" + safe + "')]//button[@title='Edit module' or @aria-label='Edit module' or normalize-space()='Edit' or contains(normalize-space(),'Edit')]");
 		WebElement btn = waitUtils.waitForVisibility(btnBy);
+		waitUtils.scrollIntoView(btn);
 		waitUtils.waitForClickable(btn);
-		btn.click();
+		try {
+			btn.click();
+		} catch (Exception e) {
+			clickUsingJS(btn);
+		}
 	}
 
 	@StepName("Open Module Delete Request Modal for: {0}")
 	public void openModuleDeleteModal(String moduleName) {
-		By btnBy = By.xpath("//li[.//p[contains(text(),'" + moduleName + "')]]//button[@title='Delete module' or @aria-label='Delete module' or contains(normalize-space(),'Delete')]");
+		searchOrgModules(moduleName);
+		String safe = moduleName.replace("'", "");
+		By btnBy = By.xpath(
+				"//li[contains(normalize-space(),'" + safe + "')]//button[@title='Delete module' or @aria-label='Delete module' or normalize-space()='Delete' or contains(normalize-space(),'Delete')]");
 		WebElement btn = waitUtils.waitForVisibility(btnBy);
+		waitUtils.scrollIntoView(btn);
 		waitUtils.waitForClickable(btn);
-		btn.click();
+		try {
+			btn.click();
+		} catch (Exception e) {
+			clickUsingJS(btn);
+		}
 	}
 
 	@StepName("Save Internal Label for Developer Module: {0} -> {1}")
@@ -781,16 +908,29 @@ public class DeveloperOrganisations extends AbstractComponent {
 	public ToastResponse submitModuleEditRequest(String moduleName, String updatedDescription, String reason) {
 		openModuleEditModal(moduleName);
 		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
-		List<WebElement> areas = driver.findElements(By.xpath("//div[@role='dialog']//textarea"));
-		if (!areas.isEmpty() && updatedDescription != null) {
-			clearAndType(areas.get(0), updatedDescription);
+		// Wait for ModuleEditModal async getEditDetails fetch to populate form fields
+		waitUtils.waitForVisibility(By.id("modules-moduleeditmodal-description"));
+		if (updatedDescription != null) {
+			clearAndType(driver.findElement(By.id("modules-moduleeditmodal-description")), updatedDescription);
 		}
-		if (areas.size() >= 2 && reason != null) {
-			clearAndType(areas.get(1), reason);
+		List<WebElement> reasonBoxes = driver.findElements(By.id("modules-moduleeditmodal-reason-for-the-change"));
+		if (!reasonBoxes.isEmpty() && reasonBoxes.get(0).isDisplayed() && reason != null) {
+			clearAndType(reasonBoxes.get(0), reason);
 		}
-		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Submit') or normalize-space()='Save']")));
+		By submitBy = By.xpath(
+				"//div[@role='dialog']//button["
+						+ "contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'submit for review') or "
+						+ "contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'save changes') or "
+						+ "translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='save' or "
+						+ "@type='submit']");
+		WebElement submitBtn = waitUtils.waitForVisibility(submitBy);
+		waitUtils.waitForClickable(submitBtn);
+		clickUsingJS(submitBtn);
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
+		try {
+			waitUtils.waitForInvisibility(By.id("modules-moduleeditmodal-description"));
+		} catch (Exception ignored) {}
 		return toast;
 	}
 

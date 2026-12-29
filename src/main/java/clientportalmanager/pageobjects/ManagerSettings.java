@@ -58,4 +58,16 @@ public class ManagerSettings extends AbstractComponent {
 		waitUtils.waitForClickable(securityTab);
 		securityTab.click();
 	}
+
+	@StepName("Check if Manager Settings Tab Is Visible: {0}")
+	public boolean isTabVisible(String tabLabel) {
+		org.openqa.selenium.By tabBy = org.openqa.selenium.By.xpath("//nav//button[normalize-space()='" + tabLabel + "'] | //button[normalize-space()='" + tabLabel + "']");
+		return driver.findElements(tabBy).stream().anyMatch(WebElement::isDisplayed);
+	}
+
+	@StepName("Check if Notification Preference Switches Are Visible")
+	public boolean areNotificationSwitchesVisible() {
+		return !driver.findElements(org.openqa.selenium.By.xpath("//main//*[@role='switch' or @type='checkbox']")).isEmpty()
+				|| !driver.findElements(org.openqa.selenium.By.xpath("//main//*[contains(normalize-space(),'Training Assigned') or contains(normalize-space(),'Reports & Analytics')]")).isEmpty();
+	}
 }

@@ -54,4 +54,27 @@ public class ManagerCertificates extends AbstractComponent {
 	public int getCertificateRowsCount() {
 		return certificateRows.size();
 	}
+
+	@StepName("Check if Certificates Export Button Is Visible")
+	public boolean isExportButtonVisible() {
+		return driver.findElements(org.openqa.selenium.By.xpath("//button[contains(normalize-space(),'Export')]"))
+				.stream().anyMatch(WebElement::isDisplayed);
+	}
+
+	@StepName("Open First Certificate Preview Modal if Available")
+	public boolean openFirstCertificateModal() {
+		List<WebElement> btns = driver.findElements(org.openqa.selenium.By.xpath(
+				"(//main//table//tbody//tr[count(td) > 1]//button[contains(translate(@aria-label,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'view') or contains(translate(@aria-label,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'certificate') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'view')])[1]"));
+		if (btns.isEmpty()) {
+			return false;
+		}
+		waitUtils.scrollIntoView(btns.get(0));
+		clickUsingJS(btns.get(0));
+		try {
+			waitUtils.waitForVisibility(org.openqa.selenium.By.xpath("//div[@role='dialog']"));
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
+	}
 }

@@ -233,12 +233,65 @@ public class MasterPlatformE2ETest extends BaseTest {
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownMasterPlatform() {
-		// Clean up created E2E organization from Super Admin before driver teardown
+		// Clean up uploaded VR module and created E2E organization from Super Admin before driver teardown
+		try {
+			driver.get(ConfigReader.getUrl());
+			loginAsSuperAdmin();
+		} catch (Exception ignored) {}
+
+		if (dynamicModuleName != null && !dynamicModuleName.isBlank()) {
+			try {
+				for (int i = 0; i < 3; i++) {
+					reviewQueue.clickReviewQueue();
+					reviewQueue.searchModule(dynamicModuleName);
+					if (!reviewQueue.isModulePresentInQueue(dynamicModuleName)) {
+						break;
+					}
+					if (reviewQueue.openReviewDetailForModule(dynamicModuleName)) {
+						reviewQueue.rejectModuleWithRationale("Automated Master E2E test cleanup");
+						toastUtils.waitForToastToDisappear();
+					} else {
+						break;
+					}
+				}
+			} catch (Exception ignored) {}
+			boolean permanentlyDeleted = false;
+			try {
+				loginPage.switchToVRDeveloper();
+				developerOrganisations.clickDeveloperOrganisations();
+				if (developerOrganisations.openFirstOrganisationManageModules()) {
+					ToastResponse submitToast = developerOrganisations.submitModuleDeleteRequest(dynamicModuleName, "Automated Master E2E test cleanup");
+					String msg = submitToast != null && submitToast.getMessage() != null ? submitToast.getMessage().toLowerCase() : "";
+					if (submitToast != null && "success".equalsIgnoreCase(submitToast.getType()) && msg.contains("deleted") && !msg.contains("request")) {
+						permanentlyDeleted = true;
+					} else {
+						loginPage.switchToSuperAdmin();
+						reviewQueue.clickReviewQueue();
+						reviewQueue.clickEditAndDeleteRequestsTab();
+						ToastResponse delToast = reviewQueue.approveDeleteChangeRequest(dynamicModuleName);
+						permanentlyDeleted = (delToast != null && "success".equalsIgnoreCase(delToast.getType()));
+					}
+				}
+			} catch (Exception ignored) {}
+			if (!permanentlyDeleted) {
+				try {
+					loginPage.switchToSuperAdmin();
+					moduleCatalogue.clickModuleCatalogue();
+					moduleCatalogue.clickActiveTab();
+					moduleCatalogue.searchModule(dynamicModuleName);
+					if (moduleCatalogue.isModulePresent(dynamicModuleName)) {
+						moduleCatalogue.archiveModuleAfterSearch(dynamicModuleName);
+						toastUtils.waitForToastToDisappear();
+					}
+				} catch (Exception ignored) {}
+			}
+		}
+
 		if (targetOrgName != null && !targetOrgName.isBlank()) {
 			try {
-				driver.get(ConfigReader.getUrl());
-				loginAsSuperAdmin();
+				loginPage.switchToSuperAdmin();
 				organizationPage.clickOrganizations();
+				organizationPage.searchOrganization(targetOrgName);
 				if (organizationPage.isOrganizationPresent(targetOrgName)) {
 					organizationPage.clickDeleteFromRowMenu(targetOrgName);
 					organizationPage.confirmDeleteOrganization(targetOrgName);

@@ -63,6 +63,8 @@
             <class name="clientportaladmin.tests.ClientPortalCrudCoverageTest"/>
             <class name="clientportaladmin.tests.ClientPortalRowActionsAndDuplicatesTest"/>
             <class name="clientportaladmin.tests.PublicCertificateVerifyTest"/>
+            <class name="clientportalmanager.tests.ManagerFunctionalRegressionTest"/>
+            <class name="clientportaltrainer.tests.TrainerFunctionalRegressionTest"/>
         </classes>
     </test>
 
@@ -81,6 +83,7 @@
             <class name="e2e.tests.VRModuleAndCatalogueE2ETest"/>
             <class name="e2e.tests.ClientPortalConfigE2ETest"/>
             <class name="e2e.tests.ManagerTrainerWorkflowE2ETest"/>
+            <class name="e2e.tests.TrainerSessionExecutionE2ETest"/>
             <class name="e2e.tests.SecurityAndIsolationE2ETest"/>
             <class name="e2e.tests.MasterPlatformE2ETest"/>
         </classes>

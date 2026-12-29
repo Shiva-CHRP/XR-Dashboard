@@ -113,17 +113,17 @@ public class ModuleCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Manage Access')]")
 	private WebElement menuManageAccessOption;
 
-	@FindBy(xpath = "//button[contains(.,'Archive') and not(contains(.,'Archiving')) and not(contains(.,'Unarchive')) and not(contains(.,'module?'))]")
+	@FindBy(xpath = "//div[contains(@class,'p4-menu')]//button[contains(normalize-space(),'Archive') and not(contains(normalize-space(),'Unarchive'))] | //*[@role='menuitem' and contains(normalize-space(),'Archive') and not(contains(normalize-space(),'Unarchive'))]")
 	private WebElement menuArchiveOption;
 
-	@FindBy(xpath = "//button[contains(.,'Unarchive')]")
+	@FindBy(xpath = "//div[contains(@class,'p4-menu')]//button[contains(normalize-space(),'Unarchive')] | //*[@role='menuitem' and contains(normalize-space(),'Unarchive')]")
 	private WebElement menuUnarchiveOption;
 
 	// =========================================================================
 	// 5. Manage Access Modal (Listing & Detail Page)
 	// =========================================================================
 
-	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Manage Access')] | //div[@role='dialog']//h2[contains(text(),'Manage Access')] | //h2[contains(text(),'Manage Access')]")
+	@FindBy(xpath = "//div[@role='dialog']//*[self::h2 or self::h3][contains(normalize-space(),'Manage Access')] | //*[self::h2 or self::h3][contains(normalize-space(),'Manage Access')]")
 	private WebElement accessModalTitle;
 
 	@FindBy(xpath = "//input[@placeholder='Search organisations…']")
@@ -151,10 +151,10 @@ public class ModuleCatalogue extends AbstractComponent {
 	// 6. Archive Module Confirmation Modal (Listing Page)
 	// =========================================================================
 
-	@FindBy(xpath = "//h2[contains(.,'Archive module?')]")
+	@FindBy(xpath = "//div[@role='dialog']//*[self::h2 or self::h3][contains(normalize-space(),'Archive module')] | //*[self::h2 or self::h3][contains(normalize-space(),'Archive module')]")
 	private WebElement archiveModalTitle;
 
-	@FindBy(xpath = "//button[(contains(.,'Archive') or contains(.,'Archiving')) and not(contains(.,'Cancel')) and not(contains(.,'Unarchive')) and ancestor::div[contains(@role,'dialog') or .//h2[contains(.,'Archive module?')]]]")
+	@FindBy(xpath = "//div[@role='dialog']//button[(contains(normalize-space(),'Archive') or contains(normalize-space(),'Archiving')) and not(contains(normalize-space(),'Cancel')) and not(contains(normalize-space(),'Unarchive'))]")
 	private WebElement confirmArchiveModuleButton;
 
 	@FindBy(xpath = "//button[text()='Cancel' and ancestor::div[contains(@role,'dialog') or .//h2[contains(.,'Archive module?')]]]")
@@ -538,13 +538,24 @@ public class ModuleCatalogue extends AbstractComponent {
 			if (isGridViewActive()) {
 				WebElement card = findCardByName(moduleName);
 				if (card != null) {
-					try {
-						openCard3DotsMenu(moduleName);
-						waitUtils.waitForClickable(menuViewDetailsOption);
-						menuViewDetailsOption.click();
-					} catch (Exception e) {
-						waitUtils.waitForClickable(card);
-						card.click();
+					List<WebElement> viewBtns = card.findElements(By.xpath(".//button[normalize-space()='View' or contains(normalize-space(),'View Details')]"));
+					if (!viewBtns.isEmpty() && viewBtns.get(0).isDisplayed()) {
+						waitUtils.scrollIntoView(viewBtns.get(0));
+						waitUtils.waitForClickable(viewBtns.get(0));
+						try {
+							viewBtns.get(0).click();
+						} catch (Exception e) {
+							clickUsingJS(viewBtns.get(0));
+						}
+					} else {
+						try {
+							openCard3DotsMenu(moduleName);
+							waitUtils.waitForClickable(menuViewDetailsOption);
+							menuViewDetailsOption.click();
+						} catch (Exception e) {
+							waitUtils.waitForClickable(card);
+							card.click();
+						}
 					}
 					waitUtils.waitUntil(ExpectedConditions.or(
 							ExpectedConditions.visibilityOf(detailModuleTitle),
@@ -584,9 +595,14 @@ public class ModuleCatalogue extends AbstractComponent {
 				WebElement card = findCardByName(moduleName);
 				if (card != null) {
 					try {
-						WebElement accessBtn = card.findElement(By.xpath(".//button[contains(.,'Manage Access')]"));
+						WebElement accessBtn = card.findElement(By.xpath(".//button[contains(normalize-space(),'Manage Access') or contains(normalize-space(),'Manage access')]"));
+						waitUtils.scrollIntoView(accessBtn);
 						waitUtils.waitForClickable(accessBtn);
-						accessBtn.click();
+						try {
+							accessBtn.click();
+						} catch (Exception ex) {
+							clickUsingJS(accessBtn);
+						}
 					} catch (Exception e) {
 						openCard3DotsMenu(moduleName);
 						waitUtils.waitForClickable(menuManageAccessOption);
@@ -721,7 +737,7 @@ public class ModuleCatalogue extends AbstractComponent {
 		try {
 			if (isGridViewActive()) {
 				if (!moduleCards.isEmpty() && moduleCards.get(0).isDisplayed()) {
-					WebElement accessBtn = moduleCards.get(0).findElement(By.xpath(".//button[contains(.,'Manage Access')]"));
+					WebElement accessBtn = moduleCards.get(0).findElement(By.xpath(".//button[contains(normalize-space(),'Manage Access') or contains(normalize-space(),'Manage access')]"));
 					waitUtils.waitForClickable(accessBtn);
 					accessBtn.click();
 					waitUtils.waitForVisibility(accessModalTitle);
@@ -747,7 +763,7 @@ public class ModuleCatalogue extends AbstractComponent {
 	@StepName("Check if Manage Access Modal is displayed")
 	public boolean isAccessModalDisplayed() {
 		try {
-			return accessModalTitle.isDisplayed();
+			return !driver.findElements(By.xpath("//div[@role='dialog']//*[self::h2 or self::h3][contains(normalize-space(),'Manage Access')]")).isEmpty();
 		} catch (Exception e) {
 			return false;
 		}
@@ -756,8 +772,11 @@ public class ModuleCatalogue extends AbstractComponent {
 	@StepName("Check if Detail Page is Loaded")
 	public boolean isDetailPageLoaded() {
 		try {
-			waitUtils.waitForVisibility(backToCatalogueButton);
-			return backToCatalogueButton.isDisplayed();
+			return waitUtils.waitUntil(d ->
+					(d.getCurrentUrl() != null && d.getCurrentUrl().contains("/catalogue/"))
+							|| (!d.findElements(By.xpath("//button[contains(.,'Back to Module Catalogue') or contains(.,'Back to Catalogue')]")).isEmpty()
+									&& d.findElement(By.xpath("//button[contains(.,'Back to Module Catalogue') or contains(.,'Back to Catalogue')]")).isDisplayed()),
+					10);
 		} catch (Exception e) {
 			return false;
 		}

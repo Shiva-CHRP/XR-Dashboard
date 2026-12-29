@@ -44,6 +44,18 @@ public class ManagerTrainers extends AbstractComponent {
 				|| (pageHeaderTitle != null && pageHeaderTitle.isDisplayed());
 	}
 
+	@StepName("Check if Trainer Search Input Is Visible")
+	public boolean isSearchInputVisible() {
+		return driver.findElements(org.openqa.selenium.By.xpath("//input[contains(@placeholder,'Search') or contains(@placeholder,'search')]"))
+				.stream().anyMatch(WebElement::isDisplayed);
+	}
+
+	@StepName("Check if Empty Trainer List State Is Visible")
+	public boolean isEmptyStateVisible() {
+		return !driver.findElements(org.openqa.selenium.By.xpath("//*[contains(normalize-space(),'No trainers') or contains(normalize-space(),'No results')]"))
+				.isEmpty();
+	}
+
 	@StepName("Search Trainers")
 	public void searchTrainers(String query) {
 		waitUtils.waitForVisibility(searchInput);
@@ -54,5 +66,26 @@ public class ManagerTrainers extends AbstractComponent {
 	@StepName("Get Trainer Rows Count")
 	public int getTrainerRowsCount() {
 		return trainerRows.size();
+	}
+
+	@StepName("Check if Trainer Performance Export Button Is Visible")
+	public boolean isExportButtonVisible() {
+		return driver.findElements(org.openqa.selenium.By.xpath("//button[contains(normalize-space(),'Export')]"))
+				.stream().anyMatch(WebElement::isDisplayed);
+	}
+
+	@StepName("Open First Trainer Detail View if Available")
+	public boolean openFirstTrainerDetail() {
+		List<WebElement> rows = driver.findElements(org.openqa.selenium.By.xpath("//main//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]"));
+		if (rows.isEmpty()) {
+			return false;
+		}
+		List<WebElement> btns = rows.get(0).findElements(org.openqa.selenium.By.xpath(".//button"));
+		if (!btns.isEmpty()) {
+			clickUsingJS(btns.get(0));
+		} else {
+			clickUsingJS(rows.get(0));
+		}
+		return waitUtils.waitForUrlContains("/trainers/", 6) || waitUtils.waitForUrlContains("/trainer-performance/", 4);
 	}
 }

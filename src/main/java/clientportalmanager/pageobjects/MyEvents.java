@@ -126,43 +126,121 @@ public class MyEvents extends AbstractComponent {
 		}
 	}
 
+	private void openRowMenuForEvent(String eventName, String actionLabel) {
+		searchEvents(eventName);
+		String safe = eventName.replace("'", "");
+		By rowBy = By.xpath("//table//tbody//tr[count(td) > 1 and .//*[contains(normalize-space(),'" + safe + "')]]");
+		waitUtils.waitUntil(d -> !d.findElements(rowBy).isEmpty(), 8);
+		By menuBtnBy = By.xpath("//table//tbody//tr[count(td) > 1 and .//*[contains(normalize-space(),'" + safe + "')]]//button[@aria-haspopup='menu' or .//svg]");
+		try {
+			clickMenuTriggerAndSelect(menuBtnBy, actionLabel);
+		} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+			waitUtils.waitForVisibility(menuBtnBy);
+			clickMenuTriggerAndSelect(menuBtnBy, actionLabel);
+		}
+	}
+
+	@StepName("Filter Manager Events by Status: {0}")
+	public boolean filterByStatus(String statusLabel) {
+		By triggerBy = By.xpath(
+				"//main//button[contains(normalize-space(),'All Status') or contains(normalize-space(),'Scheduled') or contains(normalize-space(),'In Progress') or contains(normalize-space(),'Completed') or contains(normalize-space(),'Cancelled') or contains(normalize-space(),'Draft')] | //main//select");
+		List<WebElement> triggers = driver.findElements(triggerBy);
+		if (triggers.isEmpty()) {
+			return false;
+		}
+		WebElement trigger = triggers.get(0);
+		if ("select".equalsIgnoreCase(trigger.getTagName())) {
+			org.openqa.selenium.support.ui.Select sel = new org.openqa.selenium.support.ui.Select(trigger);
+			for (WebElement opt : sel.getOptions()) {
+				if (opt.getText().trim().equalsIgnoreCase(statusLabel) || opt.getText().toLowerCase().contains(statusLabel.toLowerCase())) {
+					sel.selectByVisibleText(opt.getText());
+					return true;
+				}
+			}
+			return false;
+		}
+		try {
+			selectDropdownOption(trigger, statusLabel);
+			return true;
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Clear Manager Event Filters")
+	public void clearFilters() {
+		List<WebElement> clearBtns = driver.findElements(By.xpath(
+				"//button[normalize-space()='Clear all' or normalize-space()='Clear Filters' or normalize-space()='Clear']"));
+		if (!clearBtns.isEmpty() && clearBtns.get(0).isDisplayed()) {
+			clickUsingJS(clearBtns.get(0));
+		} else {
+			List<WebElement> inputs = driver.findElements(By.xpath("//main//input[contains(@placeholder,'Search')]"));
+			if (!inputs.isEmpty()) {
+				clearAndType(inputs.get(0), "");
+				inputs.get(0).sendKeys(org.openqa.selenium.Keys.ENTER);
+			}
+		}
+	}
+
+	@StepName("Click Refresh on Manager Events")
+	public void clickRefresh() {
+		List<WebElement> btns = driver.findElements(By.xpath("//button[@aria-label='Refresh' or contains(normalize-space(),'Refresh')]"));
+		if (!btns.isEmpty()) {
+			waitUtils.waitForClickable(btns.get(0));
+			try {
+				btns.get(0).click();
+			} catch (Exception e) {
+				clickUsingJS(btns.get(0));
+			}
+		}
+	}
+
+	@StepName("Get Event Status Badge for: {0}")
+	public String getEventStatus(String eventName) {
+		searchEvents(eventName);
+		String safe = eventName.replace("'", "");
+		By rowBy = By.xpath("//table//tbody//tr[count(td) > 1 and .//*[contains(normalize-space(),'" + safe + "')]]");
+		try {
+			WebElement row = waitUtils.waitForVisibility(rowBy);
+			return row.getText();
+		} catch (Exception e) {
+			return "";
+		}
+	}
+
+	@StepName("Validate Short Cancellation Reason Error on Event: {0}")
+	public boolean verifyShortCancelReasonBlocked(String eventName, String shortReason) {
+		openRowMenuForEvent(eventName, "Cancel");
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
+		List<WebElement> reasonTextareas = driver.findElements(By.xpath("//div[@role='dialog']//textarea"));
+		if (!reasonTextareas.isEmpty()) {
+			clearAndType(reasonTextareas.get(0), shortReason);
+		}
+		By confirmCancelBtnBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'confirm cancellation') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'confirm')]");
+		List<WebElement> confirmBtns = driver.findElements(confirmCancelBtnBy);
+		if (!confirmBtns.isEmpty()) {
+			clickUsingJS(confirmBtns.get(0));
+		}
+		// Dialog must stay open when reason < 20 characters
+		boolean stillOpen = !driver.findElements(By.xpath("//div[@role='dialog']//textarea")).isEmpty();
+		closeDialogIfOpen();
+		try {
+			waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
+		} catch (Exception ignored) {}
+		return stillOpen;
+	}
+
 	@StepName("Manager Cancel Event with Reason")
 	public ToastResponse cancelEvent(String eventName, String reason) {
-		searchEvents(eventName);
-		if (getEventRowsCount() == 0) {
-			return null;
-		}
-		By actionMenuBy = By.xpath("//table//tbody//tr[count(td) > 1][1]//button[.//svg or @aria-haspopup='menu']");
-		List<WebElement> menus = driver.findElements(actionMenuBy);
-		if (menus.isEmpty()) {
-			return null;
-		}
-		WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
-		waitUtils.waitForClickable(actionMenu);
-		try {
-			actionMenu.click();
-		} catch (Exception e) {
-			clickUsingJS(actionMenu);
-		}
-
-		By cancelItemBy = By.xpath("//div[@role='menuitem' and (contains(.,'Cancel') or contains(.,'Cancel Event'))]");
-		WebElement cancelItem = waitUtils.waitForVisibility(cancelItemBy);
-		waitUtils.waitForClickable(cancelItem);
-		try {
-			cancelItem.click();
-		} catch (Exception e) {
-			clickUsingJS(cancelItem);
-		}
-
+		openRowMenuForEvent(eventName, "Cancel");
 		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 5);
 		By reasonBy = By.xpath("//div[@role='dialog']//textarea");
 		List<WebElement> reasonTextareas = driver.findElements(reasonBy);
 		if (!reasonTextareas.isEmpty()) {
-			reasonTextareas.get(0).clear();
-			reasonTextareas.get(0).sendKeys(reason);
+			clearAndType(reasonTextareas.get(0), reason);
 		}
 
-		By confirmCancelBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Confirm Cancellation') or contains(.,'Confirm')]");
+		By confirmCancelBtnBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'confirm cancellation') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'confirm')]");
 		WebElement confirmBtn = waitUtils.waitForVisibility(confirmCancelBtnBy);
 		waitUtils.waitForClickable(confirmBtn);
 		try {
@@ -178,29 +256,8 @@ public class MyEvents extends AbstractComponent {
 
 	@StepName("Manager Delete Event")
 	public ToastResponse deleteEvent(String eventName) {
-		searchEvents(eventName);
-		if (getEventRowsCount() == 0) {
-			return null;
-		}
-		By actionMenuBy = By.xpath("//table//tbody//tr[count(td) > 1][1]//button[.//svg or @aria-haspopup='menu']");
-		WebElement actionMenu = waitUtils.waitForVisibility(actionMenuBy);
-		waitUtils.waitForClickable(actionMenu);
-		try {
-			actionMenu.click();
-		} catch (Exception e) {
-			clickUsingJS(actionMenu);
-		}
-
-		By deleteItemBy = By.xpath("//div[@role='menuitem' and contains(.,'Delete')]");
-		WebElement deleteItem = waitUtils.waitForVisibility(deleteItemBy);
-		waitUtils.waitForClickable(deleteItem);
-		try {
-			deleteItem.click();
-		} catch (Exception e) {
-			clickUsingJS(deleteItem);
-		}
-
-		By confirmDeleteBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Delete Event') or contains(.,'Delete')]");
+		openRowMenuForEvent(eventName, "Delete");
+		By confirmDeleteBtnBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete event') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete')]");
 		WebElement confirmBtn = waitUtils.waitForVisibility(confirmDeleteBtnBy);
 		waitUtils.waitForClickable(confirmBtn);
 		try {
@@ -331,9 +388,7 @@ public class MyEvents extends AbstractComponent {
 
 	@StepName("Manager Edit Event/Session: {0} -> {1}")
 	public ToastResponse editEvent(String currentName, String updatedName) {
-		searchEvents(currentName);
-		By actionMenuBy = By.xpath("//table//tbody//tr[count(td) > 1][1]//button[@aria-haspopup='menu' or .//svg]");
-		clickMenuTriggerAndSelect(actionMenuBy, "Edit");
+		openRowMenuForEvent(currentName, "Edit");
 		waitUtils.waitForUrlContains("/edit", 8);
 		WebElement nameInput = waitUtils.waitForVisibility(By.xpath(
 				"(//main//input[not(@type='date') and not(@type='time') and not(@type='checkbox') and not(@type='search')])[1]"));

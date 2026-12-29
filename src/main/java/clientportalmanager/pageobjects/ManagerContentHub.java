@@ -51,4 +51,21 @@ public class ManagerContentHub extends AbstractComponent {
 	public int getModuleCardsCount() {
 		return moduleCards.size();
 	}
+
+	@StepName("Open First Content Hub Module Detail")
+	public boolean openFirstModuleDetail() {
+		List<WebElement> btns = driver.findElements(org.openqa.selenium.By.xpath(
+				"//main//button[contains(normalize-space(),'View Details') or normalize-space()='View']"));
+		if (btns.isEmpty()) {
+			return false;
+		}
+		waitUtils.scrollIntoView(btns.get(0));
+		waitUtils.waitForClickable(btns.get(0));
+		try {
+			btns.get(0).click();
+		} catch (Exception e) {
+			clickUsingJS(btns.get(0));
+		}
+		return waitUtils.waitForUrlContains("/my-modules/", 6) || waitUtils.waitForUrlContains("/modules/", 4);
+	}
 }

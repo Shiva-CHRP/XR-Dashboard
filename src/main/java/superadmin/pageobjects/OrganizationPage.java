@@ -1019,33 +1019,76 @@ public class OrganizationPage extends AbstractComponent {
 
 	@StepName("Configure Portal & Branding: {0}")
 	public void configurePortalAndBranding(String portalName, String logoPath, String faviconPath, String primaryColor, String sidebarStyle, String navColor) {
-		// 1. Select Available Portal
+		// 0. Scroll to Portal & Branding Configuration section so cards clear the sticky footer
 		try {
-			By portalCardLocator = By.xpath("//div[contains(.,'Available portal') or contains(.,'Available Portal')]//button[contains(.,'" + portalName + "') or contains(.,'Select')] | //div[@role='radio' or @role='button'][contains(.,'" + portalName + "')] | //button[contains(.,'" + portalName + "')]");
+			By sectionBy = By.xpath("//*[self::h2 or self::h3 or self::p][contains(normalize-space(),'Portal & Branding Configuration')]");
+			WebElement section = waitUtils.waitForVisibility(sectionBy);
+			waitUtils.scrollIntoView(section);
+		} catch (Exception ignored) {}
+
+		// 1. Select Available Portal (match requested portal name, fallback to first template card)
+		String safePortal = portalName == null ? "" : portalName.replace("'", "");
+		By portalCardLocator = By.xpath(
+				"//button[@type='button' and .//p[contains(normalize-space(),'" + safePortal + "')]] | " +
+				"//div[contains(.,'Portal & Branding')]//button[@type='button' and .//p[contains(normalize-space(),'" + safePortal + "')]] | " +
+				"//div[contains(.,'Available portal') or contains(.,'Available Portal')]//button[contains(.,'" + safePortal + "') or contains(.,'Select')]");
+		By anyPortalCardLocator = By.xpath(
+				"//button[@type='button' and .//p[contains(@class,'font-semibold') and contains(normalize-space(),'Portal') or contains(normalize-space(),'Default') or contains(normalize-space(),'Template')]]");
+		try {
+			waitUtils.waitUntil(d -> !d.findElements(portalCardLocator).isEmpty() || !d.findElements(anyPortalCardLocator).isEmpty(), 10);
 			List<WebElement> portals = driver.findElements(portalCardLocator);
-			if (!portals.isEmpty() && portals.get(0).isDisplayed()) {
-				waitUtils.waitForClickable(portals.get(0));
-				portals.get(0).click();
+			if (portals.isEmpty()) {
+				portals = driver.findElements(anyPortalCardLocator);
+			}
+			if (!portals.isEmpty()) {
+				WebElement card = portals.get(0);
+				waitUtils.scrollIntoView(card);
+				try {
+					card.click();
+				} catch (Exception e) {
+					clickUsingJS(card);
+				}
 			}
 		} catch (Exception ignored) {}
 
-		// 2. Click Continue
-		try {
-			By continueBtnLocator = By.xpath("//button[normalize-space()='Continue' or contains(.,'Continue')]");
-			List<WebElement> continueBtns = driver.findElements(continueBtnLocator);
-			if (!continueBtns.isEmpty() && continueBtns.get(0).isDisplayed()) {
-				waitUtils.waitForClickable(continueBtns.get(0));
-				continueBtns.get(0).click();
+		// 2. Click Continue through Step 1 (Product) and optional Step 2 (Template Selection)
+		for (int step = 0; step < 2; step++) {
+			try {
+				By continueBtnLocator = By.xpath("//button[normalize-space()='Continue' and not(@disabled)]");
+				List<WebElement> continueBtns = driver.findElements(continueBtnLocator);
+				if (continueBtns.isEmpty()) {
+					waitUtils.waitUntil(d -> !d.findElements(continueBtnLocator).isEmpty(), 3);
+					continueBtns = driver.findElements(continueBtnLocator);
+				}
+				if (!continueBtns.isEmpty() && continueBtns.get(0).isDisplayed()) {
+					WebElement btn = continueBtns.get(0);
+					waitUtils.scrollIntoView(btn);
+					try {
+						btn.click();
+					} catch (Exception e) {
+						clickUsingJS(btn);
+					}
+				} else {
+					break;
+				}
+			} catch (Exception ignored) {
+				break;
 			}
-		} catch (Exception ignored) {}
+		}
 
-		// 3. Upload Logo & Favicon in Assets
+		// 3. Upload Logo & Favicon in Assets (use absolute paths)
 		try {
 			if (logoPath != null && !logoPath.isEmpty()) {
-				uploadOrganisationLogo(logoPath);
+				java.io.File lf = new java.io.File(logoPath);
+				if (lf.exists()) {
+					uploadOrganisationLogo(lf.getAbsolutePath());
+				}
 			}
 			if (faviconPath != null && !faviconPath.isEmpty()) {
-				uploadFavicon(faviconPath);
+				java.io.File ff = new java.io.File(faviconPath);
+				if (ff.exists()) {
+					uploadFavicon(ff.getAbsolutePath());
+				}
 			}
 		} catch (Exception ignored) {}
 

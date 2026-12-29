@@ -25,6 +25,9 @@
         <classes>
             <class name="e2e.tests.ClientPortalConfigE2ETest"/>
             <class name="e2e.tests.ManagerTrainerWorkflowE2ETest"/>
+            <class name="e2e.tests.TrainerSessionExecutionE2ETest"/>
+            <class name="clientportalmanager.tests.ManagerFunctionalRegressionTest"/>
+            <class name="clientportaltrainer.tests.TrainerFunctionalRegressionTest"/>
             <class name="clientportaladmin.tests.ClientUserManagementTest"/>
             <class name="clientportaladmin.tests.ClientCurriculumAndContentTest"/>
             <class name="clientportaladmin.tests.ClientReportsAndSyncTest"/>

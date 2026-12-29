@@ -113,6 +113,17 @@ public class ManagerSupportTickets extends AbstractComponent {
 		return ticketRows.size();
 	}
 
+	@StepName("Open First Support Ticket Detail if Available")
+	public boolean openFirstTicketDetail() {
+		List<WebElement> rows = driver.findElements(By.xpath("//main//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan or @colspan])]"));
+		if (rows.isEmpty()) {
+			return false;
+		}
+		clickUsingJS(rows.get(0));
+		return waitUtils.waitForUrlContains("/support/", 6)
+				|| !driver.findElements(By.xpath("//textarea[contains(@placeholder,'Reply') or contains(@placeholder,'message') or contains(@placeholder,'Write')]")).isEmpty();
+	}
+
 	@StepName("Manager Reply to First Support Ticket")
 	public ToastResponse replyToFirstTicket(String message) {
 		if (!ticketRows.isEmpty()) {

@@ -14,6 +14,7 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
+import superadmin.utils.ToastResponse;
 
 public class ReviewQueue extends AbstractComponent {
 
@@ -570,5 +571,39 @@ public class ReviewQueue extends AbstractComponent {
 			clickUsingJS(pill);
 		}
 		waitForLoadingToComplete();
+	}
+
+	@StepName("Approve Module Delete Change Request for: {0}")
+	public ToastResponse approveDeleteChangeRequest(String moduleName) {
+		return approveChangeRequestInternal(moduleName, true);
+	}
+
+	@StepName("Approve Module Edit Change Request for: {0}")
+	public ToastResponse approveEditChangeRequest(String moduleName) {
+		return approveChangeRequestInternal(moduleName, false);
+	}
+
+	private ToastResponse approveChangeRequestInternal(String moduleName, boolean isDelete) {
+		String safe = moduleName.replace("'", "");
+		List<WebElement> searchInputs = driver.findElements(By.xpath("//input[contains(@placeholder,'Search module or developer')]"));
+		if (!searchInputs.isEmpty() && searchInputs.get(0).isDisplayed()) {
+			clearAndType(searchInputs.get(0), moduleName);
+			waitForLoadingToComplete();
+		}
+		By approveBtnBy = isDelete
+				? By.xpath("//div[contains(@class,'rounded') and .//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'approve') and contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete')]")
+				: By.xpath("//div[contains(@class,'rounded') and .//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'approve') and not(contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete'))]");
+		List<WebElement> btns = driver.findElements(approveBtnBy);
+		if (btns.isEmpty()) {
+			return null;
+		}
+		waitUtils.scrollIntoView(btns.get(0));
+		clickUsingJS(btns.get(0));
+		By confirmBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'approve') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'confirm')]");
+		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBy);
+		clickUsingJS(confirmBtn);
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 }

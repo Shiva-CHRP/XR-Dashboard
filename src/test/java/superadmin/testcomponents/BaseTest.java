@@ -63,7 +63,9 @@ import clientportalmanager.pageobjects.ManagerUsers;
 import clientportalmanager.pageobjects.MyEvents;
 import clientportaltrainer.pageobjects.TrainerMyEvents;
 import clientportaltrainer.pageobjects.TrainerOverview;
+import clientportaltrainer.pageobjects.TrainerResults;
 import clientportaltrainer.pageobjects.TrainerSchedule;
+import clientportaltrainer.pageobjects.TrainerSessionDetail;
 import clientportaltrainer.pageobjects.TrainerSettings;
 import superadmin.pageobjects.ApiRequests;
 import superadmin.pageobjects.Assessments;
@@ -194,7 +196,9 @@ public class BaseTest {
 	
 	public TrainerMyEvents trainerMyEvents;
 	public TrainerOverview trainerOverview;
+	public TrainerResults trainerResults;
 	public TrainerSchedule trainerSchedule;
+	public TrainerSessionDetail trainerSessionDetail;
 	public TrainerSettings trainerSettings;
 
 	protected void initializeEnvironment() throws IOException {
@@ -319,7 +323,9 @@ public class BaseTest {
 	public void initializeClientTrainerPageObjects() {
 		trainerMyEvents = new TrainerMyEvents(driver);
 		trainerOverview = new TrainerOverview(driver);
+		trainerResults = new TrainerResults(driver);
 		trainerSchedule = new TrainerSchedule(driver);
+		trainerSessionDetail = new TrainerSessionDetail(driver);
 		trainerSettings = new TrainerSettings(driver);
 	}
 

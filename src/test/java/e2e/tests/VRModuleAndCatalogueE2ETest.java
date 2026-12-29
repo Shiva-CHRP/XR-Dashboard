@@ -31,6 +31,8 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 
 	private String dynamicModuleName;
 	private VRModuleData moduleData;
+	private boolean moduleSubmitted = false;
+	private boolean newVersionSubmitted = false;
 
 	@BeforeClass(alwaysRun = true)
 	public void setupSession() {
@@ -161,20 +163,26 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 		String reviewSha256 = developerOrganisations.getReviewSha256();
 		Assert.assertFalse(reviewSha256.isEmpty(), "Review SHA-256 hash should be automatically computed");
 
-		// Submit Module
-		developerOrganisations.submitForReview();
+		// Prevent uploading a duplicate VR module into Review Queue if TestNG retries after submission
+		if (!moduleSubmitted) {
+			// Submit Module
+			developerOrganisations.submitForReview();
+			moduleSubmitted = true;
 
-		ToastResponse toast = toastUtils.captureToast();
-		if (toast != null) {
-			Assert.assertTrue(toast.getType().equals("success") || toast.getMessage().toLowerCase().contains("success") || toast.getMessage().toLowerCase().contains("submitted"),
-					"Toast should confirm successful module submission");
+			ToastResponse toast = toastUtils.captureToast();
+			if (toast != null) {
+				Assert.assertTrue(toast.getType().equals("success") || toast.getMessage().toLowerCase().contains("success") || toast.getMessage().toLowerCase().contains("submitted"),
+						"Toast should confirm successful module submission");
+			}
+			toastUtils.waitForToastToDisappear();
 		}
 
-		// Verify Developer Dashboard KPI increment
+		// Verify Developer Dashboard KPI settles and does not regress
 		developerDashboard.clickDeveloperDashboard();
 		int newSubmissions = developerDashboard.getTotalSubmissionsCount();
 		if (newSubmissions > 0 && initialSubmissions > 0) {
-			Assert.assertTrue(newSubmissions >= initialSubmissions, "Total Submissions should increment or maintain state");
+			Assert.assertTrue(newSubmissions >= initialSubmissions,
+					"Total Submissions should increment or maintain state (before=" + initialSubmissions + ", after=" + newSubmissions + ")");
 		}
 	}
 
@@ -230,7 +238,8 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 	@Test(priority = 4, dependsOnMethods = {"verify_SuperAdmin_Review_And_Approval"})
 	@TestInfo(module = "Module Catalogue", description = "Module Catalogue: Module Name Search Filter, View Details, and Manage Cross-Organisation Access", priority = "High")
 	public void verify_Module_Catalogue_Details_And_Manage_Access() {
-		// 1. Navigate to Module Catalogue
+		// 1. Navigate to Module Catalogue (dismiss any leftover dialog on retry)
+		moduleCatalogue.closeDialogIfOpen();
 		moduleCatalogue.clickModuleCatalogue();
 		Assert.assertTrue(moduleCatalogue.isPageLoaded(), "Module Catalogue page should be loaded");
 
@@ -275,6 +284,91 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 	}
 
 	@Test(priority = 5, dependsOnMethods = {"verify_Module_Catalogue_Details_And_Manage_Access"})
+	@TestInfo(module = "VR Developer Version & Edit", description = "Approved Module Version History Inspection, Edit Module (with Review Approval if required), and Upload New Version -> Super Admin Approval -> Version History v2 Verification", priority = "Critical")
+	public void verify_VR_Developer_Version_History_Edit_And_New_Version() {
+		// 1. Switch to VR Developer -> Organisations -> Manage modules
+		loginPage.switchToVRDeveloper();
+		developerOrganisations.clickDeveloperOrganisations();
+		Assert.assertTrue(developerOrganisations.isPageLoaded(), "Developer Organisations page should load");
+		Assert.assertTrue(developerOrganisations.openFirstOrganisationManageModules(), "Should open Organisation Overview");
+		Assert.assertTrue(developerOrganisations.isOrgOverviewLoaded(), "Organisation Overview should load");
+
+		// 2. Version History check (initial v1.0.0)
+		developerOrganisations.openModuleVersionHistory(dynamicModuleName);
+		String initialHistory = developerOrganisations.getVersionHistoryModalText();
+		Assert.assertTrue(initialHistory.contains("1.0.0"), "Version History should contain initial version 1.0.0");
+		int initialVersionCount = developerOrganisations.getVersionHistoryCount();
+		Assert.assertTrue(initialVersionCount >= 1, "Version History should show at least 1 version");
+		developerOrganisations.closeVersionHistoryModal();
+
+		// 3. Edit approved module details (handles both immediate apply and pending Edit Request)
+		String updatedDescription = "Updated automated E2E description for approved VR simulation module.";
+		ToastResponse editToast = developerOrganisations.submitModuleEditRequest(
+				dynamicModuleName,
+				updatedDescription,
+				"Automated E2E edit verification for approved module");
+		Assert.assertTrue(editToast != null && ("success".equalsIgnoreCase(editToast.getType()) || editToast.getMessage().toLowerCase().contains("updated") || editToast.getMessage().toLowerCase().contains("submitted")),
+				"Edit module toast should succeed: " + (editToast != null ? editToast.getMessage() : "null"));
+
+		String editMsg = editToast != null && editToast.getMessage() != null ? editToast.getMessage().toLowerCase() : "";
+		if (editMsg.contains("review") || editMsg.contains("approval") || editMsg.contains("pending")) {
+			loginPage.switchToSuperAdmin();
+			reviewQueue.clickReviewQueue();
+			reviewQueue.clickEditAndDeleteRequestsTab();
+			ToastResponse approveEditToast = reviewQueue.approveEditChangeRequest(dynamicModuleName);
+			if (approveEditToast != null) {
+				Assert.assertEquals(approveEditToast.getType(), "success", "Edit request approval toast should succeed: " + approveEditToast.getMessage());
+			}
+			loginPage.switchToVRDeveloper();
+			developerOrganisations.clickDeveloperOrganisations();
+			Assert.assertTrue(developerOrganisations.openFirstOrganisationManageModules(), "Should reopen Organisation Overview");
+		}
+
+		// 4. Upload New Version (Minor -> v1.0.1) — guard against duplicate upload on retry
+		if (!newVersionSubmitted) {
+			developerOrganisations.clickUploadNewVersion(dynamicModuleName);
+			String buildPath = moduleData != null && moduleData.getBuildFilePath() != null && !moduleData.getBuildFilePath().isBlank()
+					? moduleData.getBuildFilePath()
+					: "src/test/resources/fixtures/sample_vr_module.apk";
+			ToastResponse newVerToast = developerOrganisations.uploadAndSubmitNewVersion(
+					"Minor",
+					"Automated E2E minor version update verifying build upload and review queue approval.",
+					buildPath);
+			newVersionSubmitted = true;
+			Assert.assertTrue(newVerToast != null && ("success".equalsIgnoreCase(newVerToast.getType()) || newVerToast.getMessage().toLowerCase().contains("submitted")),
+					"New version submission toast should succeed: " + (newVerToast != null ? newVerToast.getMessage() : "null"));
+		}
+
+		// 5. Super Admin Review & Approve New Version
+		loginPage.switchToSuperAdmin();
+		reviewQueue.clickReviewQueue();
+		Assert.assertTrue(reviewQueue.isPageLoaded(), "Review Queue page should load");
+		reviewQueue.searchModule(dynamicModuleName);
+		Assert.assertTrue(reviewQueue.isModulePresentInQueue(dynamicModuleName),
+				"New version submission for '" + dynamicModuleName + "' should appear in Review Queue");
+		Assert.assertTrue(reviewQueue.openReviewDetailForModule(dynamicModuleName),
+				"Review detail should open for new version submission");
+		reviewQueue.approveModuleWithRationale("Approved automated E2E minor version update after verification.");
+		ToastResponse approveToast = toastUtils.captureToast();
+		Assert.assertTrue(approveToast != null && ("success".equalsIgnoreCase(approveToast.getType()) || approveToast.getMessage().toLowerCase().contains("approved")),
+				"New version approval toast should succeed: " + (approveToast != null ? approveToast.getMessage() : "null"));
+		toastUtils.waitForToastToDisappear();
+
+		// 6. Verify Version History now lists >= 2 versions (v1.0.0 + new approved version)
+		loginPage.switchToVRDeveloper();
+		developerOrganisations.clickDeveloperOrganisations();
+		Assert.assertTrue(developerOrganisations.openFirstOrganisationManageModules(), "Should reopen Organisation Overview for version history check");
+		developerOrganisations.openModuleVersionHistory(dynamicModuleName);
+		int updatedVersionCount = developerOrganisations.getVersionHistoryCount();
+		developerOrganisations.closeVersionHistoryModal();
+		Assert.assertTrue(updatedVersionCount >= initialVersionCount + 1,
+				"Version History should increment after approving new version (before=" + initialVersionCount + ", after=" + updatedVersionCount + ")");
+
+		// Restore Super Admin role for subsequent Archive/Unarchive test
+		loginPage.switchToSuperAdmin();
+	}
+
+	@Test(priority = 6, dependsOnMethods = {"verify_VR_Developer_Version_History_Edit_And_New_Version"})
 	@TestInfo(module = "Module Catalogue Lifecycle", description = "Module Catalogue: Module Name Search Filter, Archive and Unarchive Cycle with Tab Badge Synchronization", priority = "High")
 	public void verify_Module_Archive_And_Unarchive_Lifecycle() {
 		moduleCatalogue.clickModuleCatalogue();
@@ -313,27 +407,62 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 	public void tearDownVRModuleLifecycle() {
 		if (dynamicModuleName != null && !dynamicModuleName.isBlank()) {
 			try {
-				loginPage.switchToSuperAdmin();
+				moduleCatalogue.closeDialogIfOpen();
 			} catch (Exception ignored) {}
 			try {
-				reviewQueue.clickReviewQueue();
-				reviewQueue.searchModule(dynamicModuleName);
-				if (reviewQueue.isModulePresentInQueue(dynamicModuleName)) {
+				loginPage.switchToSuperAdmin();
+			} catch (Exception ignored) {}
+
+			// 1. Reject ALL pending Review Queue copies (guards against retry duplicates)
+			try {
+				for (int i = 0; i < 5; i++) {
+					reviewQueue.clickReviewQueue();
+					reviewQueue.searchModule(dynamicModuleName);
+					if (!reviewQueue.isModulePresentInQueue(dynamicModuleName)) {
+						break;
+					}
 					if (reviewQueue.openReviewDetailForModule(dynamicModuleName)) {
 						reviewQueue.rejectModuleWithRationale("Automated E2E test cleanup");
 						toastUtils.waitForToastToDisappear();
+					} else {
+						break;
 					}
 				}
 			} catch (Exception ignored) {}
+
+			// 2. Permanently delete approved module via VR Developer Delete modal (Super Admin deletes immediately; otherwise approve in Edit & Delete Requests)
+			boolean permanentlyDeleted = false;
 			try {
-				moduleCatalogue.clickModuleCatalogue();
-				moduleCatalogue.clickActiveTab();
-				moduleCatalogue.searchModule(dynamicModuleName);
-				if (moduleCatalogue.isModulePresent(dynamicModuleName)) {
-					moduleCatalogue.archiveModuleAfterSearch(dynamicModuleName);
-					toastUtils.waitForToastToDisappear();
+				loginPage.switchToVRDeveloper();
+				developerOrganisations.clickDeveloperOrganisations();
+				if (developerOrganisations.openFirstOrganisationManageModules()) {
+					ToastResponse submitToast = developerOrganisations.submitModuleDeleteRequest(dynamicModuleName, "Automated E2E test cleanup");
+					String msg = submitToast != null && submitToast.getMessage() != null ? submitToast.getMessage().toLowerCase() : "";
+					if (submitToast != null && "success".equalsIgnoreCase(submitToast.getType()) && msg.contains("deleted") && !msg.contains("request")) {
+						permanentlyDeleted = true;
+					} else {
+						loginPage.switchToSuperAdmin();
+						reviewQueue.clickReviewQueue();
+						reviewQueue.clickEditAndDeleteRequestsTab();
+						ToastResponse delToast = reviewQueue.approveDeleteChangeRequest(dynamicModuleName);
+						permanentlyDeleted = (delToast != null && "success".equalsIgnoreCase(delToast.getType()));
+					}
 				}
 			} catch (Exception ignored) {}
+
+			// 3. Fallback: archive in Module Catalogue if delete request flow was unavailable
+			if (!permanentlyDeleted) {
+				try {
+					loginPage.switchToSuperAdmin();
+					moduleCatalogue.clickModuleCatalogue();
+					moduleCatalogue.clickActiveTab();
+					moduleCatalogue.searchModule(dynamicModuleName);
+					if (moduleCatalogue.isModulePresent(dynamicModuleName)) {
+						moduleCatalogue.archiveModuleAfterSearch(dynamicModuleName);
+						toastUtils.waitForToastToDisappear();
+					}
+				} catch (Exception ignored) {}
+			}
 		}
 		try {
 			loginPage.clickProfile();

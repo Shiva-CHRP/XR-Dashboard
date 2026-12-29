@@ -300,6 +300,16 @@ public class DeveloperDashboard extends AbstractComponent {
 	private int extractCountFromCard(WebElement card) {
 		try {
 			waitUtils.waitForVisibility(card);
+			waitUtils.waitUntil(d -> {
+				boolean loading = !d.findElements(By.xpath("//*[contains(@class,'animate-spin') or contains(@class,'animate-pulse')]")).isEmpty();
+				if (loading) return false;
+				try {
+					WebElement v = card.findElement(By.xpath(".//div[contains(@class,'font-bold') or contains(@class,'text-2xl')]"));
+					return !v.getText().replaceAll("[^0-9]", "").trim().isEmpty();
+				} catch (Exception e) {
+					return false;
+				}
+			}, 12);
 			WebElement valueEl = card.findElement(By.xpath(".//div[contains(@class,'font-bold') or contains(@class,'text-2xl')]"));
 			String digits = valueEl.getText().replaceAll("[^0-9]", "").trim();
 			return digits.isEmpty() ? 0 : Integer.parseInt(digits);

@@ -76,6 +76,18 @@ public class TrainerSettings extends AbstractComponent {
 		securityTab.click();
 	}
 
+	@StepName("Check if Settings Tab Is Visible: {0}")
+	public boolean isTabVisible(String tabLabel) {
+		By tabBy = By.xpath("//nav//button[normalize-space()='" + tabLabel + "'] | //button[normalize-space()='" + tabLabel + "']");
+		return driver.findElements(tabBy).stream().anyMatch(WebElement::isDisplayed);
+	}
+
+	@StepName("Check if Notification Preference Switches Are Visible")
+	public boolean areNotificationSwitchesVisible() {
+		return !driver.findElements(By.xpath("//main//*[@role='switch' or @type='checkbox']")).isEmpty()
+				|| !driver.findElements(By.xpath("//main//*[contains(normalize-space(),'Training Assigned') or contains(normalize-space(),'Reports & Analytics')]")).isEmpty();
+	}
+
 	@StepName("Save Account Settings with Toast Verification")
 	public ToastResponse saveAccountSettings() {
 		clickAccountTab();

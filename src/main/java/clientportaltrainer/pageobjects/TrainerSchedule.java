@@ -53,4 +53,32 @@ public class TrainerSchedule extends AbstractComponent {
 	public int getScheduledEventCardsCount() {
 		return scheduledEventCards.size();
 	}
+
+	@StepName("Check if Event Appears on Schedule: {0}")
+	public boolean hasEventOnSchedule(String eventName) {
+		String safe = eventName.replace("'", "");
+		try {
+			return waitUtils.waitUntil(d -> !d.findElements(org.openqa.selenium.By.xpath(
+					"//main//*[contains(normalize-space(),'" + safe + "')]")).isEmpty(), 6);
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Click View Event on First Scheduled Card")
+	public boolean clickFirstScheduledEventView() {
+		List<WebElement> viewBtns = driver.findElements(org.openqa.selenium.By.xpath(
+				"//main//button[contains(translate(@aria-label,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'view event')]"));
+		if (viewBtns.isEmpty()) {
+			return false;
+		}
+		waitUtils.scrollIntoView(viewBtns.get(0));
+		waitUtils.waitForClickable(viewBtns.get(0));
+		try {
+			viewBtns.get(0).click();
+		} catch (Exception e) {
+			clickUsingJS(viewBtns.get(0));
+		}
+		return waitUtils.waitForUrlContains("/trainer/sessions/", 8);
+	}
 }
