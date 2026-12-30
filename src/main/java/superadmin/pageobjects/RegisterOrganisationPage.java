@@ -528,8 +528,13 @@ public class RegisterOrganisationPage extends AbstractComponent {
 
 	@StepName("Submit Organisation Registration Form")
 	public void submitApplication() {
+		waitUtils.scrollIntoView(submitApplicationButton);
 		waitUtils.waitForClickable(submitApplicationButton);
-		submitApplicationButton.click();
+		try {
+			submitApplicationButton.click();
+		} catch (Exception e) {
+			waitUtils.clickUsingJS(submitApplicationButton);
+		}
 	}
 
 	@StepName("Verify Application Submission Success")

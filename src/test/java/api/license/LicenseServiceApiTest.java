@@ -1,51 +1,49 @@
 package api.license;
 
 import api.base.ApiBaseTest;
-import api.pojo.license.CreateLicenseRequest;
 import io.restassured.response.Response;
 import org.testng.Assert;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import static org.hamcrest.Matchers.*;
 
 public class LicenseServiceApiTest extends ApiBaseTest {
 
-    private String createdLicenseId;
-    private final String clientId = "client_" + System.currentTimeMillis();
+    private String sampleOrgId;
 
-    @Test(priority = 1, groups = {"API", "Smoke", "License"}, description = "Create License returns 201 with generated license key")
-    public void testCreateLicense() {
-        CreateLicenseRequest req = new CreateLicenseRequest(clientId, "VEMS Enterprise Pro", 100, "2028-12-31");
-        Response response = licenseClient.createLicense(req);
-        response.then()
-                .statusCode(anyOf(equalTo(200), equalTo(201), equalTo(401)));
-
-        if (response.getStatusCode() == 201 || response.getStatusCode() == 200) {
-            createdLicenseId = response.jsonPath().getString("id");
-            String licenseKey = response.jsonPath().getString("licenseKey");
-            if (licenseKey != null) {
-                // Assert base64 encrypted format
-                Assert.assertTrue(licenseKey.matches("[A-Za-z0-9+/=]+"), "License key should match valid Base64 string");
-            }
+    @BeforeClass(alwaysRun = true)
+    public void resolveSampleOrgId() {
+        Response orgsRes = userClient.getOrganizations(1, 1);
+        if (orgsRes.getStatusCode() == 200) {
+            sampleOrgId = orgsRes.jsonPath().getString("data[0].organization.organizationId");
         }
     }
 
-    @Test(priority = 2, dependsOnMethods = {"testCreateLicense"}, groups = {"API", "Regression", "License"}, description = "Get license by ID returns active status")
-    public void testGetLicenseById() {
-        if (createdLicenseId != null) {
-            Response response = licenseClient.getLicenseById(createdLicenseId);
-            response.then()
-                    .statusCode(anyOf(equalTo(200), equalTo(404)))
-                    .body("id", anyOf(equalTo(createdLicenseId), nullValue()));
-        }
+    @Test(priority = 1, groups = {"API", "Smoke", "License"}, description = "Get licences and overview by organization ID")
+    public void testGetLicenseByOrganization() {
+        Assert.assertNotNull(sampleOrgId, "Sample organizationId from UserService should be available");
+        licenseClient.getLicensesByOrgId(sampleOrgId).then()
+                .statusCode(anyOf(equalTo(200), equalTo(404)));
+        licenseClient.getLicenseOverviewByOrgId(sampleOrgId).then()
+                .statusCode(anyOf(equalTo(200), equalTo(404)));
     }
 
-    @Test(priority = 3, dependsOnMethods = {"testCreateLicense"}, groups = {"API", "Regression", "License"}, description = "Revoke license changes status to REVOKED")
-    public void testRevokeLicense() {
-        if (createdLicenseId != null) {
-            Response response = licenseClient.revokeLicense(createdLicenseId);
-            response.then()
-                    .statusCode(anyOf(equalTo(200), equalTo(204), equalTo(404)));
-        }
+    @Test(priority = 2, groups = {"API", "Regression", "License"}, description = "Validate license status by organization ID")
+    public void testValidateLicenseByOrganization() {
+        Assert.assertNotNull(sampleOrgId, "Sample organizationId from UserService should be available");
+        licenseClient.validateLicenseByOrgId(sampleOrgId).then()
+                .statusCode(anyOf(equalTo(200), equalTo(400), equalTo(404)));
+        licenseClient.getLicenseStatusByOrgId(sampleOrgId).then()
+                .statusCode(anyOf(equalTo(200), equalTo(404)));
+    }
+
+    @Test(priority = 3, groups = {"API", "Regression", "License"}, description = "Verify token balance and invoices endpoints by organization ID")
+    public void testGetTokenBalanceAndInvoicesByOrganization() {
+        Assert.assertNotNull(sampleOrgId, "Sample organizationId from UserService should be available");
+        licenseClient.getTokenBalanceByOrgId(sampleOrgId).then()
+                .statusCode(anyOf(equalTo(200), equalTo(404)));
+        licenseClient.getInvoicesByOrgId(sampleOrgId).then()
+                .statusCode(anyOf(equalTo(200), equalTo(404)));
     }
 }

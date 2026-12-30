@@ -78,13 +78,33 @@ public class ApiConfig {
         return get("api.offline.url", "http://13.127.17.90:5008");
     }
 
-    // Credentials & Keys
+    // Credentials & Keys (fall back to GlobalData.properties via ConfigReader when not overridden)
     public static String getAdminEmail() {
-        return get("api.admin.email", "testadmin@vems.com");
+        String val = get("api.admin.email", "");
+        if (!val.isBlank()) {
+            return val;
+        }
+        try {
+            String fromGlobal = superadmin.utils.ConfigReader.getUsername();
+            if (fromGlobal != null && !fromGlobal.isBlank()) {
+                return fromGlobal.trim();
+            }
+        } catch (Exception ignored) {}
+        return "testadmin@vems.com";
     }
 
     public static String getAdminPassword() {
-        return get("api.admin.password", "Test@1234");
+        String val = get("api.admin.password", "");
+        if (!val.isBlank()) {
+            return val;
+        }
+        try {
+            String fromGlobal = superadmin.utils.ConfigReader.getPassword();
+            if (fromGlobal != null && !fromGlobal.isBlank()) {
+                return fromGlobal.trim();
+            }
+        } catch (Exception ignored) {}
+        return "";
     }
 
     public static String getAdminKey() {

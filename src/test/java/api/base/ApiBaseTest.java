@@ -7,6 +7,7 @@ import api.config.ApiConfig;
 import api.spec.RequestSpecFactory;
 import io.restassured.RestAssured;
 import io.restassured.specification.RequestSpecification;
+import org.testng.annotations.AfterSuite;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeSuite;
 
@@ -28,6 +29,11 @@ public abstract class ApiBaseTest {
     @BeforeSuite(alwaysRun = true)
     public void globalApiSuiteSetup() {
         RestAssured.useRelaxedHTTPSValidation();
+    }
+
+    @AfterSuite(alwaysRun = true)
+    public void globalApiSuiteTeardown() {
+        AuthHelper.logoutCachedToken();
     }
 
     @BeforeClass(alwaysRun = true)

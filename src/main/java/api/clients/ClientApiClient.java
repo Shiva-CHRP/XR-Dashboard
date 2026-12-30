@@ -49,6 +49,13 @@ public class ClientApiClient {
                 .delete(ApiEndpoints.CLIENTS_ID);
     }
 
+    public Response getDashboardCounts() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_ADMIN_DASHBOARD_COUNTS);
+    }
+
     public Response getDepartments() {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)

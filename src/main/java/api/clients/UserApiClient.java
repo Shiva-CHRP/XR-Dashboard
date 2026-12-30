@@ -18,13 +18,47 @@ public class UserApiClient {
         this.baseUrl = ApiConfig.getUserUrl();
     }
 
-    public Response getUsers(int page, int pageSize) {
+    public Response getOrganizations(int page, int pageSize) {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
                 .queryParam("page", page)
                 .queryParam("pageSize", pageSize)
             .when()
-                .get(ApiEndpoints.USERS);
+                .get(ApiEndpoints.ORGANIZATIONS);
+    }
+
+    public Response getOrganizationsKpiCards() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.ORGANIZATIONS_KPI_CARDS);
+    }
+
+    public Response getOrganizationFormTemplates() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.ORGANIZATIONS_FORM_TEMPLATES);
+    }
+
+    public Response getDevelopers(int page, int pageSize) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .queryParam("page", page)
+                .queryParam("pageSize", pageSize)
+            .when()
+                .get(ApiEndpoints.DEVELOPERS);
+    }
+
+    public Response getSuperAdminOrgApplications() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.SA_ORG_APPLICATIONS);
+    }
+
+    public Response getUsers(int page, int pageSize) {
+        return getOrganizations(page, pageSize);
     }
 
     public Response createUser(CreateUserRequest request) {

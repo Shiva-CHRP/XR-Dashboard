@@ -332,6 +332,14 @@ public class BaseTest {
 	public void loginAsSuperAdmin() {
 		if (!driver.getCurrentUrl().contains("/login")) {
 			driver.get(ConfigReader.getUrl());
+			try {
+				waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/login")
+						|| d.getCurrentUrl().contains("/dashboard")
+						|| d.getCurrentUrl().contains("/super-admin"), 8);
+			} catch (Exception ignored) {}
+		}
+		if (!driver.getCurrentUrl().contains("/login")) {
+			return;
 		}
 		loginPage.enterUsername(ConfigReader.getUsername());
 		loginPage.enterPassword(ConfigReader.getPassword());

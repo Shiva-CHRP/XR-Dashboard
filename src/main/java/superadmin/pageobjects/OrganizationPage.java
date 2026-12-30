@@ -248,7 +248,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(normalize-space(),'Cancel')]")
 	private WebElement cancelButton;
 
-	@FindBy(xpath = "//button[contains(normalize-space(),'Create Organization') or contains(normalize-space(),'Create Organisation') or (normalize-space()='Create' and ancestor::div[contains(@class,'justify-end')])]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Create Organization') or contains(normalize-space(),'Create Organisation') or (contains(normalize-space(),'Create') and not(@disabled) and ancestor::div[contains(@class,'justify-end')])]")
 	private WebElement createOrganizationButton;
 
 	@FindBy(xpath = "//button[contains(text(),'Next') or contains(.,'Next')]")
@@ -270,7 +270,7 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(text(),'Continue to Organisation') or contains(text(),'Continue to Organization')]")
 	private WebElement continueToOrgButton;
 
-	@FindBy(xpath = "//button[contains(text(),'Go to Organisations List') or contains(text(),'Go to Organizations List')]")
+	@FindBy(xpath = "//button[contains(normalize-space(),'Go to Organisations List') or contains(normalize-space(),'Go to Organizations List')]")
 	private WebElement goToOrgsListButton;
 
 	// =========================================================================
@@ -1026,23 +1026,23 @@ public class OrganizationPage extends AbstractComponent {
 			waitUtils.scrollIntoView(section);
 		} catch (Exception ignored) {}
 
-		// 1. Select Available Portal (match requested portal name, fallback to first template card)
-		String safePortal = portalName == null ? "" : portalName.replace("'", "");
+		// 1. Select Available Portal by card title only (NOT description, so "Default Template" with desc "Standard Client Portal" and Guid.Empty is skipped)
+		String safePortal = portalName == null ? "client portal" : portalName.replace("'", "").trim().toLowerCase();
+		String compactPortal = safePortal.replace(" ", "");
 		By portalCardLocator = By.xpath(
-				"//button[@type='button' and .//p[contains(normalize-space(),'" + safePortal + "')]] | " +
-				"//div[contains(.,'Portal & Branding')]//button[@type='button' and .//p[contains(normalize-space(),'" + safePortal + "')]] | " +
-				"//div[contains(.,'Available portal') or contains(.,'Available Portal')]//button[contains(.,'" + safePortal + "') or contains(.,'Select')]");
-		By anyPortalCardLocator = By.xpath(
-				"//button[@type='button' and .//p[contains(@class,'font-semibold') and contains(normalize-space(),'Portal') or contains(normalize-space(),'Default') or contains(normalize-space(),'Template')]]");
+				"//button[@type='button' and .//p[contains(@class,'font-semibold') and (translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='" + safePortal + "' or translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')='" + compactPortal + "')]]");
+		By fallbackPortalCardLocator = By.xpath(
+				"//button[@type='button' and .//p[contains(@class,'font-semibold') and contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + safePortal + "') and not(contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'default'))]]");
 		try {
-			waitUtils.waitUntil(d -> !d.findElements(portalCardLocator).isEmpty() || !d.findElements(anyPortalCardLocator).isEmpty(), 10);
+			waitUtils.waitUntil(d -> !d.findElements(portalCardLocator).isEmpty() || !d.findElements(fallbackPortalCardLocator).isEmpty(), 10);
 			List<WebElement> portals = driver.findElements(portalCardLocator);
 			if (portals.isEmpty()) {
-				portals = driver.findElements(anyPortalCardLocator);
+				portals = driver.findElements(fallbackPortalCardLocator);
 			}
 			if (!portals.isEmpty()) {
 				WebElement card = portals.get(0);
 				waitUtils.scrollIntoView(card);
+				waitUtils.waitForClickable(card);
 				try {
 					card.click();
 				} catch (Exception e) {
@@ -1051,13 +1051,24 @@ public class OrganizationPage extends AbstractComponent {
 			}
 		} catch (Exception ignored) {}
 
-		// 2. Click Continue through Step 1 (Product) and optional Step 2 (Template Selection)
+		// 2. Click Continue through Step 1 (Product) and Step 2 (Template Selection -> FormVariantSelector)
 		for (int step = 0; step < 2; step++) {
 			try {
+				if (step == 1) {
+					List<WebElement> variantCards = driver.findElements(By.xpath("//div[contains(@class,'grid-cols-2') and contains(@class,'max-w-md')]//button[@type='button']"));
+					if (!variantCards.isEmpty() && variantCards.get(0).isDisplayed()) {
+						waitUtils.scrollIntoView(variantCards.get(0));
+						try {
+							variantCards.get(0).click();
+						} catch (Exception e) {
+							clickUsingJS(variantCards.get(0));
+						}
+					}
+				}
 				By continueBtnLocator = By.xpath("//button[normalize-space()='Continue' and not(@disabled)]");
 				List<WebElement> continueBtns = driver.findElements(continueBtnLocator);
 				if (continueBtns.isEmpty()) {
-					waitUtils.waitUntil(d -> !d.findElements(continueBtnLocator).isEmpty(), 3);
+					waitUtils.waitUntil(d -> !d.findElements(continueBtnLocator).isEmpty(), 5);
 					continueBtns = driver.findElements(continueBtnLocator);
 				}
 				if (!continueBtns.isEmpty() && continueBtns.get(0).isDisplayed()) {
@@ -1076,7 +1087,7 @@ public class OrganizationPage extends AbstractComponent {
 			}
 		}
 
-		// 3. Upload Logo & Favicon in Assets (use absolute paths)
+		// 3. Upload Logo & Favicon in Assets (use absolute paths) and wait for upload toasts to clear
 		try {
 			if (logoPath != null && !logoPath.isEmpty()) {
 				java.io.File lf = new java.io.File(logoPath);
@@ -1090,6 +1101,7 @@ public class OrganizationPage extends AbstractComponent {
 					uploadFavicon(ff.getAbsolutePath());
 				}
 			}
+			toastUtils.waitForToastToDisappear();
 		} catch (Exception ignored) {}
 
 		// 4. Primary Color
@@ -1163,6 +1175,7 @@ public class OrganizationPage extends AbstractComponent {
 	public void clickGoToOrganizationsList() {
 		waitElementToBeClickable(goToOrgsListButton);
 		goToOrgsListButton.click();
+		waitUtils.waitUntil(d -> !d.getCurrentUrl().contains("/create"), 10);
 	}
 
 	@StepName("Click Go to Organisations List (Alias)")

@@ -114,10 +114,10 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 		// Section 5: Submit Creation
 		try {
 			organizationPage.clickCreateOrganization();
-			ToastResponse toast = toastUtils.captureToast();
+			ToastResponse toast = toastUtils.captureToast(30);
 			if (toast != null) {
-				Assert.assertTrue(toast.getType().equals("success") || toast.getType().equals("info") || toast.getMessage().contains("success"),
-						"Toast response should indicate organization creation success");
+				Assert.assertTrue(toast.getType().equals("success") || toast.getType().equals("info") || toast.getMessage().toLowerCase().contains("success"),
+						"Toast response should indicate organization creation success (got type=" + toast.getType() + ", message=" + toast.getMessage() + ")");
 			}
 
 			// Dismiss success modal if present
@@ -129,7 +129,11 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 				}
 			}
 
-			// Verify KPI increment
+			// Ensure we are back on Organisations listing before Refresh
+			if (driver.getCurrentUrl().contains("/create")) {
+				organizationPage.clickOrganizations();
+			}
+			organizationPage.isPageLoaded();
 			organizationPage.clickRefresh();
 			int newOrgCount = organizationPage.getTotalOrgsCount();
 			if (newOrgCount > 0 && initialOrgCount > 0) {
@@ -166,6 +170,11 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 	@Test(priority = 2, dataProvider = "orgApplicationData", dataProviderClass = TestDataProvider.class, dependsOnMethods = {"verify_Direct_Organization_Creation_And_KPI_Increment"})
 	@TestInfo(module = "Organisation Applications", description = "Organization Onboarding via Public 5-Card Application Form, Super Admin Review & Approval, Temporary Password, Branding and Associated Tabs Verification", priority = "Critical")
 	public void verify_Client_Application_Onboarding_And_Approval_KPI_Increment(OrgApplicationData appData) throws IOException, InterruptedException {
+		// Ensure retries start back on the Super Admin portal instead of the public registration form
+		if (driver.getCurrentUrl() == null || driver.getCurrentUrl().contains("/register-organisation") || !driver.getCurrentUrl().contains("/super-admin")) {
+			loginAsSuperAdmin();
+		}
+
 		// 1. Navigate to Organisation Applications
 		orgApplications.clickApplications();
 		Assert.assertTrue(orgApplications.isPageLoaded(), "Organisation Applications screen should be loaded");
@@ -194,15 +203,20 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 		appData.setLogoPath("src/test/resources/logo.png");
 		appData.setFaviconPath("src/test/resources/favicon.png");
 
-		// 4. Fill and submit public 5-card application form
-		registerOrganisationPage.navigateToRegistrationPage(registrationLink);
-		registerOrganisationPage.fillRegistrationForm(appData);
-		registerOrganisationPage.submitApplication();
-		boolean submitted = registerOrganisationPage.isSubmittedSuccessfully();
+		// 4. Fill and submit public 5-card application form (always return to Super Admin afterwards)
+		boolean submitted = false;
+		try {
+			registerOrganisationPage.navigateToRegistrationPage(registrationLink);
+			registerOrganisationPage.fillRegistrationForm(appData);
+			registerOrganisationPage.submitApplication();
+			submitted = registerOrganisationPage.isSubmittedSuccessfully();
+		} finally {
+			// Return from public /register-organisation form to Super Admin before review, retry, or teardown
+			loginAsSuperAdmin();
+		}
 		Assert.assertTrue(submitted, "Public client registration form should be submitted successfully");
 
-		// 5. Super Admin returns to OrgApplications to review & approve
-		loginAsSuperAdmin();
+		// 5. Super Admin reviews & approves in OrgApplications
 		orgApplications.clickApplications();
 		orgApplications.filterByTab("Pending review");
 
@@ -245,6 +259,12 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownSuperAdminOrgLifecycle() {
+		try {
+			if (driver != null && (driver.getCurrentUrl() == null || driver.getCurrentUrl().contains("/register-organisation"))) {
+				loginAsSuperAdmin();
+			}
+		} catch (Exception ignored) {
+		}
 		// Clean up ALL created E2E organizations from Staging (across all DataProvider runs)
 		for (String orgName : createdOrganizations) {
 			if (orgName == null || orgName.isBlank()) {

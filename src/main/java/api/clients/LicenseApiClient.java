@@ -37,14 +37,58 @@ public class LicenseApiClient {
                 .baseUri(baseUrl)
                 .pathParam("id", licenseId)
             .when()
-                .patch(ApiEndpoints.LICENSES_REVOKE);
+                .put(ApiEndpoints.LICENSES_REVOKE);
+    }
+
+    public Response getLicensesByOrgId(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.LICENSES_BY_ORG);
+    }
+
+    public Response getLicenseOverviewByOrgId(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.LICENSES_OVERVIEW_BY_ORG);
+    }
+
+    public Response getLicenseStatusByOrgId(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.LICENSES_STATUS_BY_ORG);
+    }
+
+    public Response validateLicenseByOrgId(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.LICENSES_VALIDATE_BY_ORG);
+    }
+
+    public Response getTokenBalanceByOrgId(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.TOKENS_BALANCE_BY_ORG);
+    }
+
+    public Response getInvoicesByOrgId(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.INVOICES_BY_ORG);
     }
 
     public Response getLicensesByClientId(String clientId) {
-        return given(RequestSpecFactory.authenticatedSpec())
-                .baseUri(baseUrl)
-                .queryParam("clientId", clientId)
-            .when()
-                .get(ApiEndpoints.LICENSES);
+        return getLicensesByOrgId(clientId);
     }
 }

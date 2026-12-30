@@ -1,7 +1,10 @@
 package api.pojo.auth;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.util.List;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class LoginResponse {
@@ -22,7 +25,8 @@ public class LoginResponse {
     private String email;
 
     @JsonProperty("role")
-    private String role;
+    @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+    private List<String> role;
 
     public LoginResponse() {}
 
@@ -66,11 +70,11 @@ public class LoginResponse {
         this.email = email;
     }
 
-    public String getRole() {
+    public List<String> getRole() {
         return role;
     }
 
-    public void setRole(String role) {
+    public void setRole(List<String> role) {
         this.role = role;
     }
 }
