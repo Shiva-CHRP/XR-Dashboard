@@ -288,6 +288,13 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 		offlinePortalRelease.switchToApkTab();
 		Assert.assertTrue(offlinePortalRelease.isPageLoaded(), "Releases page should remain loaded on APK tab");
 
+		Assert.assertTrue(offlinePortalRelease.isScreenCastingTabPresent(), "Screen Casting tab should be present in Offline Portal Releases");
+		offlinePortalRelease.switchToScreenCastingTab();
+		Assert.assertTrue(offlinePortalRelease.getPageTitle().contains("Screen Casting"), "Screen Casting Releases heading should be displayed");
+		offlinePortalRelease.openUploadReleaseModal();
+		Assert.assertTrue(offlinePortalRelease.isUploadModalDisplayed(), "Upload Screen Casting Release modal should be displayed");
+		offlinePortalRelease.closeUploadModal();
+
 		offlinePortalRelease.switchToExeTab();
 		Assert.assertTrue(offlinePortalRelease.isPageLoaded(), "Releases page should remain loaded on EXE tab");
 

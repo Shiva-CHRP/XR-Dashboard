@@ -496,9 +496,12 @@ public class DeploymentSanityTest extends BaseTest {
 			softAssert.assertTrue(offlinePortalRelease.isPageLoaded(), "Offline Releases page should remain loaded after closing notes");
 		}
 
-		// 3. Multi-Stream Tab Switching (EXE vs APK)
+		// 3. Multi-Stream Tab Switching (EXE vs APK vs Screen Casting)
 		offlinePortalRelease.switchToApkTab();
 		softAssert.assertTrue(offlinePortalRelease.isPageLoaded(), "Offline Releases page should remain loaded on APK tab");
+		softAssert.assertTrue(offlinePortalRelease.isScreenCastingTabPresent(), "Screen Casting tab should be present in Offline Portal Releases");
+		offlinePortalRelease.switchToScreenCastingTab();
+		softAssert.assertTrue(offlinePortalRelease.getPageTitle().contains("Screen Casting"), "Screen Casting Releases heading should be displayed");
 		offlinePortalRelease.switchToExeTab();
 		softAssert.assertTrue(offlinePortalRelease.isPageLoaded(), "Offline Releases page should remain loaded on EXE tab");
 

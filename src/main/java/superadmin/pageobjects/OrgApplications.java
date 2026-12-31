@@ -141,29 +141,77 @@ public class OrgApplications extends AbstractComponent {
 
 	@StepName("Filter Applications by Tab")
 	public void filterByTab(String tabName) {
-		WebElement targetTab;
+		String label;
 		if ("Approved".equalsIgnoreCase(tabName)) {
-			targetTab = approvedTab;
+			label = "Approved";
 		} else if ("Pending review".equalsIgnoreCase(tabName) || "Pending".equalsIgnoreCase(tabName)) {
-			targetTab = pendingReviewTab;
+			label = "Pending review";
 		} else if ("Rejected".equalsIgnoreCase(tabName)) {
-			targetTab = rejectedTab;
+			label = "Rejected";
 		} else {
-			targetTab = allApplicationsTab;
+			label = "All applications";
 		}
-		waitUtils.waitForClickable(targetTab);
-		targetTab.click();
-		waitUtils.waitUntil(d -> "true".equals(targetTab.getAttribute("aria-selected"))
-				|| "active".equals(targetTab.getAttribute("data-state"))
-				|| !d.findElements(By.xpath("//table")).isEmpty(), 4);
+		By tabBtnBy = By.xpath("//button[.//p[normalize-space()='" + label + "'] or .//span[normalize-space()='" + label + "']] | //div[@role='button'][.//p[normalize-space()='" + label + "'] or .//span[normalize-space()='" + label + "']]");
+		List<WebElement> btns = driver.findElements(tabBtnBy);
+		if (!btns.isEmpty()) {
+			waitUtils.scrollIntoView(btns.get(0));
+			waitUtils.waitForClickable(tabBtnBy);
+			try {
+				driver.findElement(tabBtnBy).click();
+			} catch (Exception e) {
+				clickUsingJS(driver.findElement(tabBtnBy));
+			}
+		} else {
+			WebElement targetTab = "Approved".equals(label) ? approvedTab
+					: "Pending review".equals(label) ? pendingReviewTab
+					: "Rejected".equals(label) ? rejectedTab : allApplicationsTab;
+			waitUtils.waitForClickable(targetTab);
+			targetTab.click();
+		}
+		waitForApplicationsTableToSettle();
+	}
+
+	private void waitForApplicationsTableToSettle() {
+		try {
+			waitUtils.waitUntil(d -> {
+				boolean hasRefreshDisabled = !d.findElements(By.xpath("//button[contains(.,'Refresh') and @disabled]")).isEmpty();
+				boolean hasRows = !d.findElements(By.xpath("//table//tbody//tr")).isEmpty();
+				boolean hasEmpty = !d.findElements(By.xpath("//*[contains(.,'No applications') or contains(.,'Nothing waiting') or contains(.,'No matching') or contains(.,'match your search') or contains(.,'no results')]")).isEmpty();
+				return !hasRefreshDisabled && (hasRows || hasEmpty);
+			}, 10);
+		} catch (Exception ignored) {
+		}
 	}
 
 	@StepName("Search Applications")
 	public void searchApplications(String query) {
 		waitUtils.waitForVisibility(searchInput);
-		searchInput.clear();
-		searchInput.sendKeys(query);
-		waitUtils.waitUntil(d -> query.equals(searchInput.getAttribute("value")), 4);
+		searchInput.click();
+		searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
+		if (query != null && !query.isEmpty()) {
+			searchInput.sendKeys(query);
+		}
+		waitUtils.waitUntil(d -> (query == null ? "" : query).equals(searchInput.getAttribute("value")), 4);
+		// Wait past the 350ms search debounce for table results or empty state to settle
+		if (query != null && !query.isBlank()) {
+			String safe = query.replace("'", "").toLowerCase();
+			try {
+				waitUtils.waitUntil(d -> {
+					try {
+						List<WebElement> rows = d.findElements(By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan])]"));
+						boolean hasEmpty = !d.findElements(By.xpath("//*[contains(.,'match your search') or contains(.,'No matching') or contains(.,'No applications') or contains(.,'Nothing waiting')]")).isEmpty();
+						if (hasEmpty) return true;
+						if (rows.isEmpty()) return false;
+						return rows.stream().allMatch(r -> r.getText().toLowerCase().contains(safe));
+					} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+						return false;
+					}
+				}, 8);
+			} catch (Exception ignored) {
+			}
+		} else {
+			waitForApplicationsTableToSettle();
+		}
 	}
 
 	@StepName("Clear Search Input")
@@ -202,30 +250,66 @@ public class OrgApplications extends AbstractComponent {
 	public boolean reviewApplicationByName(String orgName) {
 		try {
 			searchApplications(orgName);
-			By rowLocator = By.xpath("//table//tbody//tr[.//span[contains(text(),'" + orgName + "')] or .//td[contains(.,'" + orgName + "')]]//button[contains(.,'Review')]");
-			List<WebElement> btns = driver.findElements(rowLocator);
-			if (!btns.isEmpty() && btns.get(0).isDisplayed()) {
-				waitUtils.waitForClickable(btns.get(0));
-				btns.get(0).click();
-				waitUtils.waitForVisibility(modalContainer);
-				return true;
+			String safe = orgName.replace("'", "");
+			By rowBtnBy = By.xpath("//table//tbody//tr[.//p[contains(text(),'" + safe + "')] or .//span[contains(text(),'" + safe + "')] or .//td[contains(.,'" + safe + "')]]//button[contains(normalize-space(),'Review')]");
+			boolean ready = waitUtils.waitUntil(d -> {
+				try {
+					List<WebElement> btns = d.findElements(rowBtnBy);
+					return !btns.isEmpty() && btns.get(0).isDisplayed() && btns.get(0).isEnabled();
+				} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+					return false;
+				}
+			}, 8);
+			if (!ready) {
+				return false;
 			}
+			for (int attempt = 0; attempt < 2; attempt++) {
+				try {
+					WebElement btn = driver.findElement(rowBtnBy);
+					waitUtils.scrollIntoView(btn);
+					btn.click();
+					break;
+				} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+					if (attempt == 1) throw stale;
+				}
+			}
+			// Wait for modal AND its async detail fetch (skeleton replaced by action buttons)
+			waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Approve') or contains(normalize-space(),'Continue') or contains(normalize-space(),'Close')]"));
+			return true;
 		} catch (Exception e) {
-			// Not found
+			System.err.println("[OrgApplications] reviewApplicationByName failed for '" + orgName + "': " + e.getMessage());
 		}
 		return false;
 	}
 
-	@StepName("Accept New Industry in Review Modal")
+	@StepName("Accept New Industry on Create Organisation Wizard")
 	public void acceptNewIndustryIfPresent() {
 		try {
-			By acceptIndustryLocator = By.xpath("//div[@role='dialog']//button[contains(.,'Accept Industry') or contains(.,'Add Industry') or contains(.,'Accept new industry') or contains(.,'Add to Industries')] | //div[@role='dialog']//label[contains(.,'Accept') or contains(.,'Industry')]//input[@type='checkbox']");
-			List<WebElement> acceptBtns = driver.findElements(acceptIndustryLocator);
-			if (!acceptBtns.isEmpty() && acceptBtns.get(0).isDisplayed()) {
-				waitUtils.waitForClickable(acceptBtns.get(0));
-				acceptBtns.get(0).click();
+			By acceptIndustryLocator = By.xpath(
+					"//button[contains(normalize-space(),'Accept & add') or contains(normalize-space(),'Accept Industry') or contains(normalize-space(),'Add Industry')]");
+			// Wait for industriesList API to finish so the amber pendingIndustry banner renders
+			boolean appeared = false;
+			try {
+				appeared = waitUtils.waitUntil(d -> {
+					List<WebElement> btns = d.findElements(acceptIndustryLocator);
+					return !btns.isEmpty() && btns.get(0).isDisplayed();
+				}, 6);
+			} catch (Exception ignored) {
 			}
-		} catch (Exception ignored) {}
+			if (appeared) {
+				WebElement btn = driver.findElement(acceptIndustryLocator);
+				waitUtils.scrollIntoView(btn);
+				waitUtils.waitForClickable(acceptIndustryLocator);
+				try {
+					driver.findElement(acceptIndustryLocator).click();
+				} catch (Exception e) {
+					clickUsingJS(driver.findElement(acceptIndustryLocator));
+				}
+				waitUtils.waitUntil(d -> d.findElements(acceptIndustryLocator).isEmpty(), 8);
+			}
+		} catch (Exception e) {
+			System.err.println("[OrgApplications] acceptNewIndustryIfPresent warning: " + e.getMessage());
+		}
 	}
 
 	@StepName("Enter Admin Temporary Password in Review Modal: {0}")
@@ -342,20 +426,20 @@ public class OrgApplications extends AbstractComponent {
 		approveApplicationInModal();
 	}
 
-	@StepName("Approve Application in Modal")
+	@StepName("Approve & Configure Application in Modal")
 	public void approveApplicationInModal() {
-		By approveBtnLocator = By.xpath("//div[@role='dialog']//button[contains(.,'Approve') or contains(.,'Create Organisation')]");
+		// TitanButton with loadingLabel renders <LoadingLabel> spans ("Approve & Configure Opening Done"), so match with contains()
+		By approveBtnLocator = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Approve & Configure') or contains(normalize-space(),'Continue Configuring') or contains(normalize-space(),'Approve')]");
 		waitUtils.waitForClickable(approveBtnLocator);
 		WebElement approveBtn = driver.findElement(approveBtnLocator);
-		approveBtn.click();
-		// If confirmation dialog appears
 		try {
-			By confirmBtnLocator = By.xpath("//div[contains(@class,'fixed')]//button[contains(.,'Confirm') or contains(.,'Approve')]");
-			List<WebElement> confirmBtns = driver.findElements(confirmBtnLocator);
-			if (!confirmBtns.isEmpty() && confirmBtns.get(0).isDisplayed()) {
-				confirmBtns.get(0).click();
-			}
-		} catch (Exception ignored) {}
+			approveBtn.click();
+		} catch (Exception e) {
+			clickUsingJS(approveBtn);
+		}
+		// Staging 3 claims the application and navigates into the prefilled Create Organisation wizard
+		waitUtils.waitForUrlContains("/super-admin/organizations/create", 12);
+		waitUtils.waitForVisibility(By.xpath("//input[@type='password'][@placeholder='Min 8 characters']"));
 	}
 
 	@StepName("Reject Application in Modal with Reason: {0}")
@@ -365,9 +449,10 @@ public class OrgApplications extends AbstractComponent {
 		driver.findElement(rejectBtnLocator).click();
 		By reasonInput = By.xpath("//div[@role='dialog']//textarea[@id='reject-reason'] | //div[@role='dialog']//textarea");
 		WebElement textarea = waitUtils.waitForVisibility(reasonInput);
-		textarea.clear();
+		textarea.click();
+		textarea.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 		textarea.sendKeys(reason);
-		By confirmBtnLocator = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Reject') or contains(normalize-space(),'Confirm')]");
+		By confirmBtnLocator = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Reject') and not(contains(normalize-space(),'Cancel'))]");
 		waitUtils.waitForClickable(confirmBtnLocator);
 		driver.findElement(confirmBtnLocator).click();
 	}

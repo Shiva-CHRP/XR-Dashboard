@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Enterprise POJO for Client Organisation Application Onboarding Data.
@@ -17,6 +18,7 @@ public class OrgApplicationData {
 	private String orgName;
 	private String portalDomain;
 	private String industry;
+	@JsonProperty("isNewIndustry")
 	private boolean isNewIndustry;
 	private String country;
 	private String timezone;

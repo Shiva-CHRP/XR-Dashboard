@@ -114,7 +114,14 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 		// Section 5: Submit Creation
 		try {
 			organizationPage.clickCreateOrganization();
-			ToastResponse toast = toastUtils.captureToast(30);
+			ToastResponse toast = null;
+			try {
+				toast = toastUtils.captureToast(30);
+			} catch (Exception toastTimeout) {
+				if (!organizationPage.isSuccessModalDisplayed()) {
+					throw toastTimeout;
+				}
+			}
 			if (toast != null) {
 				Assert.assertTrue(toast.getType().equals("success") || toast.getType().equals("info") || toast.getMessage().toLowerCase().contains("success"),
 						"Toast response should indicate organization creation success (got type=" + toast.getType() + ", message=" + toast.getMessage() + ")");
@@ -216,35 +223,52 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 		}
 		Assert.assertTrue(submitted, "Public client registration form should be submitted successfully");
 
-		// 5. Super Admin reviews & approves in OrgApplications
+		// 5. Super Admin reviews & claims in OrgApplications, then completes prefilled Create Organisation wizard
 		orgApplications.clickApplications();
 		orgApplications.filterByTab("Pending review");
 
 		boolean applicationFound = orgApplications.reviewApplicationByName(createdAppOrgName);
-		if (applicationFound) {
-			// Accept new industry if submitted as new
-			if (appData.isNewIndustry()) {
-				orgApplications.acceptNewIndustryIfPresent();
+		Assert.assertTrue(applicationFound, "Submitted application '" + createdAppOrgName + "' should be found in Pending review queue");
+
+		// Click "Approve & Configure" -> claims application & opens prefilled /super-admin/organizations/create
+		orgApplications.approveApplicationInModal();
+
+		// Accept new industry if submitted as "Other" (e.g. Aviation & Aerospace)
+		if (appData.isNewIndustry()) {
+			orgApplications.acceptNewIndustryIfPresent();
+		}
+
+		// Provide Admin Temporary Password (deliberately blank on prefilled wizard)
+		organizationPage.enterTemporaryPassword(appData.getTemporaryPassword());
+
+		// Configure Portal & Branding
+		organizationPage.configurePortalAndBranding(
+				appData.getPortalName() != null ? appData.getPortalName() : "Client Portal",
+				appData.getLogoPath(),
+				appData.getFaviconPath(),
+				appData.getPrimaryColor(),
+				appData.getSidebarStyle(),
+				appData.getNavColor());
+
+		// Submit Creation (creates organisation + links/approves application)
+		organizationPage.clickCreateOrganization();
+		ToastResponse toast = null;
+		try {
+			toast = toastUtils.captureToast(30);
+		} catch (Exception toastTimeout) {
+			if (!organizationPage.isSuccessModalDisplayed()) {
+				throw toastTimeout;
 			}
-
-			// Provide Admin Temporary Password
-			orgApplications.enterAdminTemporaryPassword(appData.getTemporaryPassword());
-
-			// Configure Approval Portal & Branding
-			orgApplications.configureApprovalPortalAndBranding(
-					appData.getPortalName() != null ? appData.getPortalName() : "Client Portal",
-					appData.getLogoPath(),
-					appData.getFaviconPath(),
-					appData.getPrimaryColor(),
-					appData.getSidebarStyle(),
-					appData.getNavColor());
-
-			// Approve Application
-			orgApplications.approveApplicationInModal();
-			ToastResponse toast = toastUtils.captureToast();
-			if (toast != null) {
-				Assert.assertTrue(toast.getType().equals("success") || toast.getMessage().contains("success"),
-						"Toast should confirm application approval and organization creation");
+		}
+		if (toast != null) {
+			Assert.assertTrue(toast.getType().equals("success") || toast.getMessage().toLowerCase().contains("success"),
+					"Toast should confirm application approval and organization creation (got type=" + toast.getType() + ", message=" + toast.getMessage() + ")");
+		}
+		if (organizationPage.isSuccessModalDisplayed()) {
+			try {
+				organizationPage.clickGoToOrgsList();
+			} catch (Exception e) {
+				organizationPage.clickCloseSuccessModal();
 			}
 		}
 
@@ -259,33 +283,175 @@ public class SuperAdminOrgLifecycleE2ETest extends BaseTest {
 
 	@AfterClass(alwaysRun = true)
 	public void tearDownSuperAdminOrgLifecycle() {
+		java.util.List<String> pendingApiCleanup = new java.util.ArrayList<>();
 		try {
 			if (driver != null && (driver.getCurrentUrl() == null || driver.getCurrentUrl().contains("/register-organisation"))) {
 				loginAsSuperAdmin();
 			}
 		} catch (Exception ignored) {
 		}
-		// Clean up ALL created E2E organizations from Staging (across all DataProvider runs)
-		for (String orgName : createdOrganizations) {
+		// Clean up ALL created E2E organizations from Staging (across all DataProvider runs & retries)
+		java.util.List<String> uniqueOrgs = new java.util.ArrayList<>(new java.util.LinkedHashSet<>(createdOrganizations));
+		for (String orgName : uniqueOrgs) {
 			if (orgName == null || orgName.isBlank()) {
 				continue;
 			}
-			try {
-				organizationPage.clickOrganizations();
-				organizationPage.searchOrganization(orgName);
-				if (organizationPage.isOrganizationPresent(orgName)) {
-					organizationPage.clickDeleteFromRowMenu(orgName);
-					organizationPage.confirmDeleteOrganization(orgName);
-					toastUtils.waitForToastToDisappear();
+			boolean deleted = false;
+			for (int attempt = 1; attempt <= 2 && !deleted; attempt++) {
+				try {
+					organizationPage.recoverFromErrorBoundaryIfPresent();
+					organizationPage.closeDialogIfOpen();
+					organizationPage.clickOrganizations();
+					organizationPage.isPageLoaded();
+					organizationPage.clickRefresh();
+					if (organizationPage.isOrganizationPresent(orgName)) {
+						organizationPage.clickDeleteFromRowMenu(orgName);
+						organizationPage.confirmDeleteOrganization(orgName);
+						try {
+							ToastResponse deleteToast = toastUtils.captureToast(10);
+							System.out.println("[SuperAdminOrgLifecycleE2ETest] UI delete toast for '" + orgName + "': " + deleteToast.getType() + " - " + deleteToast.getMessage());
+						} catch (Exception ignored) {
+						}
+						toastUtils.waitForToastToDisappear();
+					}
+					if (!organizationPage.isOrganizationPresent(orgName)) {
+						deleted = true;
+					} else {
+						System.err.println("[SuperAdminOrgLifecycleE2ETest] Attempt " + attempt + ": org '" + orgName + "' still visible after UI delete.");
+					}
+					organizationPage.clearSearch();
+				} catch (Exception cleanupErr) {
+					System.err.println("[SuperAdminOrgLifecycleE2ETest] Attempt " + attempt + " UI cleanup failed for org '" + orgName + "': " + cleanupErr.getMessage());
+					try {
+						organizationPage.closeDialogIfOpen();
+					} catch (Exception ignored) {
+					}
 				}
-				organizationPage.clearSearch();
-			} catch (Exception ignored) {
+			}
+			if (deleted) {
+				try {
+					superAdminRecoveryCenter.tryPurgeIfPresent(orgName);
+				} catch (Exception ignored) {
+				}
+			} else {
+				pendingApiCleanup.add(orgName);
 			}
 		}
 		try {
 			loginPage.clickProfile();
 			loginPage.clickLogOut();
 		} catch (Exception ignored) {
+		}
+		// Fail-safe API cleanup AFTER browser logout (avoids evicting the active browser session)
+		cleanupRemainingOrgsAndAppsViaApi(pendingApiCleanup);
+	}
+
+	private void cleanupRemainingOrgsAndAppsViaApi(java.util.List<String> orgNames) {
+		boolean checkPendingApps = createdAppOrgName != null && !createdAppOrgName.isBlank();
+		if (orgNames.isEmpty() && !checkPendingApps) {
+			return;
+		}
+		java.util.List<String> failed = new java.util.ArrayList<>();
+		try {
+			String token = api.auth.AuthHelper.getValidJwtToken();
+			if (!orgNames.isEmpty()) {
+				io.restassured.response.Response listRes = io.restassured.RestAssured.given(api.spec.RequestSpecFactory.unauthenticatedSpec())
+						.baseUri(api.config.ApiConfig.getUserUrl())
+						.header("Authorization", "Bearer " + token)
+						.queryParam("page", 1)
+						.queryParam("pageSize", 200)
+						.when()
+						.get(api.config.ApiEndpoints.ORGANIZATIONS)
+						.then()
+						.extract().response();
+				if (listRes.getStatusCode() != 200) {
+					System.err.println("[SuperAdminOrgLifecycleE2ETest] API fallback list failed: HTTP " + listRes.getStatusCode());
+					failed.addAll(orgNames);
+				} else {
+					java.util.List<java.util.Map<String, Object>> items = listRes.jsonPath().getList("data");
+					if (items == null) items = listRes.jsonPath().getList("items");
+					if (items == null) items = java.util.Collections.emptyList();
+					for (String targetName : orgNames) {
+						String matchedId = null;
+						for (java.util.Map<String, Object> item : items) {
+							Object orgObj = item.get("organization");
+							String name = null;
+							String id = null;
+							if (orgObj instanceof java.util.Map<?, ?> orgMap) {
+								Object n = orgMap.get("name");
+								Object i = orgMap.get("organizationId");
+								name = n != null ? n.toString() : null;
+								id = i != null ? i.toString() : null;
+							}
+							if (name == null && item.get("name") != null) name = item.get("name").toString();
+							if (id == null && item.get("id") != null) id = item.get("id").toString();
+							if (targetName.equals(name) && id != null && !id.isBlank()) {
+								matchedId = id;
+								break;
+							}
+						}
+						if (matchedId == null) {
+							System.out.println("[SuperAdminOrgLifecycleE2ETest] API fallback: '" + targetName + "' not present on server.");
+							continue;
+						}
+						io.restassured.response.Response delRes = io.restassured.RestAssured.given(api.spec.RequestSpecFactory.unauthenticatedSpec())
+								.baseUri(api.config.ApiConfig.getUserUrl())
+								.header("Authorization", "Bearer " + token)
+								.pathParam("id", matchedId)
+								.when()
+								.delete(api.config.ApiEndpoints.ORGANIZATIONS_ID)
+								.then()
+								.extract().response();
+						if (delRes.getStatusCode() >= 200 && delRes.getStatusCode() < 300) {
+							System.err.println("[SuperAdminOrgLifecycleE2ETest] WARNING: UI delete failed, API fallback deleted '" + targetName + "' (id=" + matchedId + ").");
+						} else {
+							System.err.println("[SuperAdminOrgLifecycleE2ETest] API fallback delete FAILED for '" + targetName + "' (id=" + matchedId + "): HTTP " + delRes.getStatusCode());
+							failed.add(targetName);
+						}
+					}
+				}
+			}
+			// Reject any AppE2E_ application left in SUBMITTED / IN_REVIEW state (no DELETE endpoint exists)
+			if (checkPendingApps) {
+				io.restassured.response.Response appListRes = io.restassured.RestAssured.given(api.spec.RequestSpecFactory.unauthenticatedSpec())
+						.baseUri(api.config.ApiConfig.getUserUrl())
+						.header("Authorization", "Bearer " + token)
+						.queryParam("page", 1)
+						.queryParam("limit", 50)
+						.when()
+						.get(api.config.ApiEndpoints.SA_ORG_APPLICATIONS)
+						.then()
+						.extract().response();
+				if (appListRes.getStatusCode() == 200) {
+					java.util.List<java.util.Map<String, Object>> appItems = appListRes.jsonPath().getList("data");
+					if (appItems == null) appItems = java.util.Collections.emptyList();
+					for (java.util.Map<String, Object> app : appItems) {
+						String name = app.get("organizationName") != null ? app.get("organizationName").toString() : "";
+						String status = app.get("status") != null ? app.get("status").toString() : "";
+						String id = app.get("id") != null ? app.get("id").toString() : "";
+						if (createdOrganizations.contains(name)
+								&& ("SUBMITTED".equalsIgnoreCase(status) || "IN_REVIEW".equalsIgnoreCase(status))
+								&& !id.isBlank()) {
+							io.restassured.RestAssured.given(api.spec.RequestSpecFactory.unauthenticatedSpec())
+									.baseUri(api.config.ApiConfig.getUserUrl())
+									.header("Authorization", "Bearer " + token)
+									.contentType("application/json")
+									.body(java.util.Map.of("reason", "Automated E2E test cleanup"))
+									.when()
+									.post(api.config.ApiEndpoints.SA_ORG_APPLICATIONS + "/" + id + "/reject");
+							System.out.println("[SuperAdminOrgLifecycleE2ETest] Cleanup rejected leftover pending application '" + name + "' (id=" + id + ").");
+						}
+					}
+				}
+			}
+		} catch (Exception e) {
+			System.err.println("[SuperAdminOrgLifecycleE2ETest] API fallback cleanup error: " + e.getMessage());
+			failed.addAll(orgNames);
+		} finally {
+			api.auth.AuthHelper.logoutCachedToken();
+		}
+		if (!failed.isEmpty()) {
+			Assert.fail("Failed to delete created E2E organizations after UI + API fallback: " + failed);
 		}
 	}
 }

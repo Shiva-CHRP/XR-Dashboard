@@ -330,21 +330,54 @@ public class BaseTest {
 	}
 
 	public void loginAsSuperAdmin() {
-		if (!driver.getCurrentUrl().contains("/login")) {
-			driver.get(ConfigReader.getUrl());
-			try {
-				waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/login")
-						|| d.getCurrentUrl().contains("/dashboard")
-						|| d.getCurrentUrl().contains("/super-admin"), 8);
-			} catch (Exception ignored) {}
-		}
-		if (!driver.getCurrentUrl().contains("/login")) {
+		String currentUrl = driver.getCurrentUrl();
+		boolean onSuperAdminAuthRoute = currentUrl != null
+				&& !currentUrl.contains("/login")
+				&& !currentUrl.contains("/register-organisation")
+				&& (currentUrl.contains("/dashboard") || currentUrl.contains("/super-admin"));
+		if (onSuperAdminAuthRoute) {
 			return;
 		}
-		loginPage.enterUsername(ConfigReader.getUsername());
-		loginPage.enterPassword(ConfigReader.getPassword());
-		loginPage.clickLogin();
-		loginPage.dashboardName();
+		if (currentUrl == null || !currentUrl.contains("/login")) {
+			driver.get(ConfigReader.getUrl());
+		}
+		// Wait for either the login form or the authenticated SPA redirect (/login -> /dashboard)
+		org.openqa.selenium.By emailInputBy = org.openqa.selenium.By.xpath("//input[@type='email' or @placeholder='admin@company.com']");
+		org.openqa.selenium.By authShellBy = org.openqa.selenium.By.xpath("//a[@href='/super-admin/organizations'] | //h1[contains(.,'Dashboard')]");
+		String state = waitUtils.waitUntil(d -> {
+			String url = d.getCurrentUrl();
+			if (url != null && !url.contains("/login") && !url.contains("/register-organisation")
+					&& (url.contains("/dashboard") || url.contains("/super-admin") || !d.findElements(authShellBy).isEmpty())) {
+				return "AUTH";
+			}
+			java.util.List<org.openqa.selenium.WebElement> emails = d.findElements(emailInputBy);
+			if (!emails.isEmpty()) {
+				try {
+					if (emails.get(0).isDisplayed()) {
+						return "LOGIN";
+					}
+				} catch (org.openqa.selenium.StaleElementReferenceException ignored) {
+				}
+			}
+			return null;
+		}, 12);
+		if ("AUTH".equals(state)) {
+			return;
+		}
+		try {
+			loginPage.enterUsername(ConfigReader.getUsername());
+			loginPage.enterPassword(ConfigReader.getPassword());
+			loginPage.clickLogin();
+			loginPage.dashboardName();
+		} catch (RuntimeException e) {
+			// Guard against SPA redirecting /login -> /dashboard mid-typing when session token is still valid
+			String afterUrl = driver.getCurrentUrl();
+			if (afterUrl != null && !afterUrl.contains("/login") && !afterUrl.contains("/register-organisation")
+					&& (afterUrl.contains("/dashboard") || afterUrl.contains("/super-admin") || !driver.findElements(authShellBy).isEmpty())) {
+				return;
+			}
+			throw e;
+		}
 	}
 
 	protected void prepareClientPortalLogin() {

@@ -49,7 +49,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 	@FindBy(xpath = "//*[@id='release-tab-apk'] | //button[@role='tab' and contains(.,'APK')]")
 	private WebElement apkTab;
 
-	@FindBy(xpath = "//*[@id='release-tab-screen-casting'] | //button[@role='tab' and contains(.,'Screen Casting')]")
+	@FindBy(xpath = "//*[@id='release-tab-screenCasting'] | //button[@role='tab' and contains(.,'Screen Casting')]")
 	private WebElement screenCastingTab;
 
 	@FindBy(xpath = "//span[contains(text(),'Deployment:')]")
@@ -58,7 +58,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Refresh')]")
 	private WebElement refreshButton;
 
-	@FindBy(xpath = "//button[contains(@aria-label,'Upload') or contains(.,'Upload Release') or contains(.,'Upload APK Release') or normalize-space()='Upload']")
+	@FindBy(xpath = "//button[contains(@aria-label,'Upload') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'upload release') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'upload apk release') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'upload screen casting release') or normalize-space()='Upload']")
 	private WebElement uploadReleaseButton;
 
 	// =========================================================================
@@ -429,14 +429,33 @@ public class OfflinePortalRelease extends AbstractComponent {
 	public boolean isApkTabPresent() {
 		return !driver.findElements(By.xpath("//*[@id='release-tab-apk'] | //button[@role='tab' and contains(.,'APK')]")).isEmpty();
 		}
+	@StepName("Verify Screen Casting Tab is Present")
+	public boolean isScreenCastingTabPresent() {
+		return !driver.findElements(By.xpath("//*[@id='release-tab-screenCasting'] | //button[@role='tab' and contains(.,'Screen Casting')]")).isEmpty();
+	}
+
+	@StepName("Switch to Screen Casting Releases Tab")
+	public void clickScreenCastingTab() {
+		selectScreenCastingTab();
+	}
+
+	@StepName("Switch to Screen Casting Releases Tab")
+	public void switchToScreenCastingTab() {
+		selectScreenCastingTab();
+	}
+
 	@StepName("Select Screen Casting Releases Tab")
 	public void selectScreenCastingTab() {
-		waitUtils.waitForClickable(screenCastingTab);
+		By tabBy = By.xpath("//*[@id='release-tab-screenCasting'] | //button[@role='tab' and contains(.,'Screen Casting')]");
+		waitUtils.waitForClickable(tabBy);
+		WebElement tab = driver.findElement(tabBy);
 		try {
-			screenCastingTab.click();
+			tab.click();
 		} catch (Exception e) {
-			clickUsingJS(screenCastingTab);
+			clickUsingJS(tab);
 		}
+		waitUtils.waitUntil(d -> d.getCurrentUrl().contains("tab=screen-casting")
+				|| !d.findElements(By.xpath("//h1[contains(normalize-space(),'Screen Casting Releases')]")).isEmpty(), 6);
 	}
 
 	@StepName("Upload Screen Casting Release: {0}")

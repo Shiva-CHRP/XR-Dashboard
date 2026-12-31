@@ -37,135 +37,91 @@ public class RegisterOrganisationPage extends AbstractComponent {
 	}
 
 	// =========================================================================
-	// CARD 1: ORGANISATION DETAILS
+	// CARD 1: ORGANISATION DETAILS (section[1])
 	// =========================================================================
 
-	@FindBy(xpath = "//input[@placeholder='e.g. Schneider Electric or SCHNEIDER' or @name='orgName' or contains(@placeholder,'Schneider')]")
+	@FindBy(xpath = "//section[1]//input[@placeholder='e.g. Schneider Electric or SCHNEIDER']")
 	private WebElement orgNameInput;
 
-	@FindBy(xpath = "//input[@placeholder='acme.xrdashboard.com' or @name='portalDomain' or contains(@placeholder,'acme')]")
+	@FindBy(xpath = "//section[1]//input[@placeholder='acme.xrdashboard.com']")
 	private WebElement portalDomainInput;
 
-	@FindBy(xpath = "//label[contains(text(),'Industry')]/following-sibling::div//button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[contains(text(),'Select industry') or contains(text(),'Industry')]]")
-	private WebElement industryDropdown;
-
-	@FindBy(xpath = "//label[contains(text(),'Country')]/following-sibling::div//button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[contains(text(),'Select country') or contains(text(),'Country')]]")
-	private WebElement countryDropdown;
-
-	@FindBy(xpath = "//label[contains(text(),'Timezone')]/following-sibling::div//button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[contains(text(),'Select timezone') or contains(text(),'Timezone')]]")
-	private WebElement timezoneDropdown;
-
-	@FindBy(xpath = "//label[contains(text(),'Languages')]/following-sibling::div//button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[contains(text(),'English') or contains(text(),'Languages') or contains(text(),'Select language')]]")
-	private WebElement languagesDropdown;
+	private static final By INDUSTRY_DROPDOWN_BY = By.xpath("//section[1]//label[contains(.,'Industry')]/following-sibling::button[@aria-haspopup='listbox']");
+	private static final By INDUSTRY_OTHER_INPUT_BY = By.xpath("//section[1]//input[@placeholder='Please specify your industry']");
+	private static final By COUNTRY_DROPDOWN_BY = By.xpath("//section[1]//label[contains(.,'Country')]/following-sibling::button[@aria-haspopup='listbox']");
+	private static final By TIMEZONE_DROPDOWN_BY = By.xpath("//section[1]//label[contains(.,'Timezone')]/following-sibling::button[@aria-haspopup='listbox']");
+	private static final By LANGUAGES_DROPDOWN_BY = By.xpath("//section[1]//label[contains(.,'Languages')]/following-sibling::button[@aria-haspopup='listbox']");
+	private static final By LISTBOX_BY = By.xpath("//div[@role='listbox']");
+	private static final By DROPDOWN_SCRIM_BY = By.xpath("//div[@role='presentation' and contains(@class,'z-[100000]')]");
 
 	// =========================================================================
-	// CARD 2: PRIMARY ADMINISTRATOR
+	// CARD 2: PRIMARY ADMINISTRATOR (section[2])
 	// =========================================================================
 
-	@FindBy(xpath = "//div[contains(.,'Primary administrator') and not(self::button)]//input[@placeholder='Full name' or @name='adminFullName']")
+	@FindBy(xpath = "//section[2]//input[@placeholder='Full name']")
 	private WebElement adminFullNameInput;
 
-	@FindBy(xpath = "//div[contains(.,'Primary administrator') and not(self::button)]//input[@placeholder='name@company.com' or @name='adminEmail' or @type='email']")
+	@FindBy(xpath = "//section[2]//input[@type='email']")
 	private WebElement adminEmailInput;
 
-	@FindBy(xpath = "//div[contains(.,'Primary administrator')]//button[@aria-haspopup='listbox'][.//span[text()='---'] or contains(.,'+')]")
-	private WebElement adminCountryCodeDropdown;
-
-	@FindBy(xpath = "//div[contains(.,'Primary administrator')]//input[@placeholder='Select Country First' or @type='tel' or contains(@placeholder,'9876543210')]")
+	@FindBy(xpath = "//section[2]//input[@type='tel']")
 	private WebElement adminPhoneInput;
 
 	// =========================================================================
-	// CARD 3: LEGAL DETAILS & DOCUMENT UPLOADS
+	// CARD 3: LEGAL DETAILS & DOCUMENT UPLOADS (section[3])
 	// =========================================================================
 
-	@FindBy(xpath = "//input[@placeholder='U12345MH2020PTC123456' or @name='cinNumber' or preceding-sibling::label[contains(text(),'CIN')]]")
+	@FindBy(xpath = "//section[3]//input[@placeholder='U12345MH2020PTC123456']")
 	private WebElement cinNumberInput;
 
-	@FindBy(xpath = "//div[contains(.,'Upload CIN')]//input[@type='file'] | //input[@name='cinFile' or @id='cin-upload']")
+	@FindBy(xpath = "(//section[3]//input[@type='file'])[1]")
 	private WebElement cinFileInput;
 
-	@FindBy(xpath = "//input[@placeholder='22AAAAA0000A1Z5' or @name='gstNumber' or preceding-sibling::label[contains(text(),'GST')]]")
+	@FindBy(xpath = "//section[3]//input[@placeholder='22AAAAA0000A1Z5']")
 	private WebElement gstNumberInput;
 
-	@FindBy(xpath = "//div[contains(.,'Upload GST')]//input[@type='file'] | //input[@name='gstFile' or @id='gst-upload']")
+	@FindBy(xpath = "(//section[3]//input[@type='file'])[2]")
 	private WebElement gstFileInput;
 
-	@FindBy(xpath = "//input[@placeholder='ABCDE1234F' or @name='panNumber' or preceding-sibling::label[contains(text(),'PAN')]]")
+	@FindBy(xpath = "//section[3]//input[@placeholder='ABCDE1234F']")
 	private WebElement panNumberInput;
 
-	@FindBy(xpath = "//div[contains(.,'Upload PAN')]//input[@type='file'] | //input[@name='panFile' or @id='pan-upload']")
+	@FindBy(xpath = "(//section[3]//input[@type='file'])[3]")
 	private WebElement panFileInput;
 
 	// =========================================================================
-	// CARD 4: CONTACTS (CONTACT 1 & CONTACT 2)
+	// CARD 4: CONTACTS (section[4] — Contact 1..N cards)
 	// =========================================================================
 
-	@FindBy(xpath = "//div[contains(.,'Contact 1')]//input[@placeholder='Full name']")
-	private WebElement contact1NameInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 1')]//input[@placeholder='e.g. HR Manager']")
-	private WebElement contact1DesignationInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 1')]//input[@placeholder='e.g. EMP 001' or @placeholder='e.g. EMP-001']")
-	private WebElement contact1EmpIdInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 1')]//input[@placeholder='name@company.com']")
-	private WebElement contact1EmailInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 1')]//input[@placeholder='Select Country First' or @type='tel']")
-	private WebElement contact1PhoneInput;
-
-	@FindBy(xpath = "//button[contains(.,'Add another contact') or contains(.,'+ Add another contact')]")
+	@FindBy(xpath = "//section[4]//button[contains(.,'Add')]")
 	private WebElement addAnotherContactButton;
 
-	@FindBy(xpath = "//div[contains(.,'Contact 2')]//input[@placeholder='Full name']")
-	private WebElement contact2NameInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 2')]//input[@placeholder='e.g. HR Manager']")
-	private WebElement contact2DesignationInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 2')]//input[@placeholder='e.g. EMP 001' or @placeholder='e.g. EMP-002']")
-	private WebElement contact2EmpIdInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 2')]//input[@placeholder='name@company.com']")
-	private WebElement contact2EmailInput;
-
-	@FindBy(xpath = "//div[contains(.,'Contact 2')]//input[@placeholder='Select Country First' or @type='tel']")
-	private WebElement contact2PhoneInput;
-
 	// =========================================================================
-	// CARD 5: LICENCE YOU'D LIKE & SUBMISSION
+	// CARD 5: LICENCE YOU'D LIKE & SUBMISSION (section[5])
 	// =========================================================================
 
-	@FindBy(xpath = "//button[normalize-space()='Licence']")
+	@FindBy(xpath = "//section[5]//button[normalize-space()='License' or normalize-space()='Licence']")
 	private WebElement licenceToggleButton;
 
-	@FindBy(xpath = "//button[normalize-space()='Free demo' or normalize-space()='Free trial']")
+	@FindBy(xpath = "//section[5]//button[normalize-space()='Free demo' or normalize-space()='Free trial']")
 	private WebElement freeTrialToggleButton;
 
-	@FindBy(xpath = "//label[contains(text(),'Period')]/following-sibling::div//button[@aria-haspopup='listbox'] | //button[@aria-haspopup='listbox'][.//span[text()='Annually' or text()='Monthly']]")
-	private WebElement licencePeriodDropdown;
+	private static final By LICENCE_PERIOD_DROPDOWN_BY = By.xpath("//section[5]//label[contains(.,'Period')]/following-sibling::button[@aria-haspopup='listbox']");
 
-	@FindBy(xpath = "//label[contains(text(),'Start date')]/following-sibling::div//input | //input[@name='startDate']")
-	private WebElement startDateInput;
-
-	@FindBy(xpath = "//label[contains(text(),'End date')]/following-sibling::div//input | //input[@name='endDate']")
-	private WebElement endDateInput;
-
-	@FindBy(xpath = "//label[contains(text(),'Number of users')]/following-sibling::div//input | //label[contains(text(),'Number of users')]/following-sibling::input")
+	@FindBy(xpath = "(//section[5]//input[@type='number'])[1]")
 	private WebElement numberOfUsersInput;
 
-	@FindBy(xpath = "//label[contains(text(),'Number of devices')]/following-sibling::div//input | //label[contains(text(),'Number of devices')]/following-sibling::input")
+	@FindBy(xpath = "(//section[5]//input[@type='number'])[2]")
 	private WebElement numberOfDevicesInput;
 
-	@FindBy(xpath = "//textarea[contains(@placeholder,'Optional') or preceding-sibling::label[contains(text(),'Anything else')]]")
+	@FindBy(xpath = "//section[5]//textarea")
 	private WebElement notesTextarea;
 
-	@FindBy(xpath = "//button[contains(.,'Submit application')]")
+	@FindBy(xpath = "//button[@type='submit' and contains(.,'Submit application')]")
 	private WebElement submitApplicationButton;
 
-	@FindBy(xpath = "//div[contains(.,'submitted successfully') or contains(.,'Application Received') or contains(.,'Thank you') or contains(.,'Application Submitted')]")
-	private WebElement successConfirmationCard;
+	private static final By SUCCESS_CONFIRMATION_BY = By.xpath(
+			"//*[contains(.,'review your details') or contains(.,'Reference:') or contains(.,'Application submitted') or contains(.,'Application received') or contains(.,'submitted successfully') or contains(.,'Thank you')]");
 
 	// =========================================================================
 	// ACTION METHODS
@@ -195,22 +151,42 @@ public class RegisterOrganisationPage extends AbstractComponent {
 		fillLicenceRequest(data);
 	}
 
+	private void closeOpenDropdown() {
+		try {
+			List<WebElement> scrims = driver.findElements(DROPDOWN_SCRIM_BY);
+			if (!scrims.isEmpty() && scrims.get(0).isDisplayed()) {
+				try {
+					scrims.get(0).click();
+				} catch (Exception e) {
+					clickUsingJS(scrims.get(0));
+				}
+			}
+			waitUtils.waitUntil(d -> d.findElements(LISTBOX_BY).isEmpty(), 4);
+		} catch (Exception ignored) {
+		}
+	}
+
+	private void setReactInput(WebElement input, String value) {
+		waitUtils.scrollIntoView(input);
+		waitUtils.waitForClickable(input);
+		input.click();
+		input.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
+		input.sendKeys(value);
+	}
+
 	@StepName("Card 1: Fill Organisation Details")
 	public void fillOrganisationDetails(OrgApplicationData data) {
 		if (data.getOrgName() != null) {
 			waitUtils.waitForVisibility(orgNameInput);
-			orgNameInput.clear();
-			orgNameInput.sendKeys(data.getOrgName());
+			setReactInput(orgNameInput, data.getOrgName());
 		}
 
 		if (data.getPortalDomain() != null) {
-			try {
-				waitUtils.waitForVisibility(portalDomainInput);
-				portalDomainInput.clear();
-				portalDomainInput.sendKeys(data.getPortalDomain());
-			} catch (Exception ignored) {}
+			waitUtils.waitForVisibility(portalDomainInput);
+			setReactInput(portalDomainInput, data.getPortalDomain());
 		}
 
+		// Select Country FIRST so Timezone auto-fills (when single-zone) and phone inputs unlock
 		if (data.getCountry() != null) {
 			selectCountry(data.getCountry());
 		}
@@ -230,304 +206,275 @@ public class RegisterOrganisationPage extends AbstractComponent {
 
 	@StepName("Select or Add New Industry: {0}")
 	public void selectOrAddIndustry(String industry) {
-		try {
-			waitUtils.waitForClickable(industryDropdown);
-			industryDropdown.click();
+		closeOpenDropdown();
+		WebElement trigger = waitUtils.waitForVisibility(INDUSTRY_DROPDOWN_BY);
+		waitUtils.scrollIntoView(trigger);
+		waitUtils.waitForClickable(INDUSTRY_DROPDOWN_BY);
+		trigger.click();
+		waitUtils.waitForVisibility(LISTBOX_BY);
 
-			// Check if search input appears inside dropdown
-			try {
-				WebElement searchInput = driver.findElement(By.xpath("//input[@placeholder='Search industry...' or @placeholder='Search...']"));
-				searchInput.clear();
-				searchInput.sendKeys(industry);
-			} catch (Exception ignored) {}
+		String safe = industry.replace("'", "");
+		String lower = safe.toLowerCase();
 
-			// Check if option is already present
-			By existingOptionLocator = By.xpath("//div[@role='option'][normalize-space()='" + industry + "'] | //button[@role='option'][.//span[normalize-space()='" + industry + "']]");
-			List<WebElement> existingOptions = driver.findElements(existingOptionLocator);
-			if (!existingOptions.isEmpty() && existingOptions.get(0).isDisplayed()) {
-				existingOptions.get(0).click();
-				return;
-			}
-
-			// If not found, look for "+ Add New Industry" button / prompt
-			By addNewIndustryLocator = By.xpath("//button[contains(.,'Add New Industry') or contains(.,'Create industry') or contains(.,'Add industry')] | //div[contains(.,'Add New Industry')]");
-			List<WebElement> addNewBtns = driver.findElements(addNewIndustryLocator);
-			if (!addNewBtns.isEmpty() && addNewBtns.get(0).isDisplayed()) {
-				addNewBtns.get(0).click();
-				// If a prompt or input appears to type new industry name
-				try {
-					WebElement newIndustryInput = driver.findElement(By.xpath("//input[@placeholder='Enter industry name' or @placeholder='Industry name']"));
-					newIndustryInput.clear();
-					newIndustryInput.sendKeys(industry);
-					WebElement saveBtn = driver.findElement(By.xpath("//button[contains(.,'Add') or contains(.,'Save')]"));
-					saveBtn.click();
-				} catch (Exception ignored) {}
-			}
-		} catch (Exception e) {
-			// Fallback: click body to dismiss dropdown if open
-			try { driver.findElement(By.tagName("body")).click(); } catch (Exception ignored) {}
+		// 1. Exact match
+		By exactOptionBy = By.xpath("//div[@role='listbox']//button[@role='option'][normalize-space()='" + safe + "']");
+		List<WebElement> exactMatches = driver.findElements(exactOptionBy);
+		if (!exactMatches.isEmpty() && exactMatches.get(0).isDisplayed()) {
+			exactMatches.get(0).click();
+			waitUtils.waitUntil(d -> d.findElements(LISTBOX_BY).isEmpty(), 4);
+			return;
 		}
+
+		// 2. Case-insensitive partial match
+		By partialOptionBy = By.xpath(
+				"//div[@role='listbox']//button[@role='option'][contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + lower + "')]");
+		List<WebElement> partialMatches = driver.findElements(partialOptionBy);
+		if (!partialMatches.isEmpty() && partialMatches.get(0).isDisplayed()) {
+			partialMatches.get(0).click();
+			waitUtils.waitUntil(d -> d.findElements(LISTBOX_BY).isEmpty(), 4);
+			return;
+		}
+
+		// 3. Choose "Other" and type the custom industry into the revealed input
+		By otherOptionBy = By.xpath("//div[@role='listbox']//button[@role='option'][normalize-space()='Other']");
+		waitUtils.waitForClickable(otherOptionBy);
+		driver.findElement(otherOptionBy).click();
+		waitUtils.waitUntil(d -> d.findElements(LISTBOX_BY).isEmpty(), 4);
+
+		WebElement otherInput = waitUtils.waitForVisibility(INDUSTRY_OTHER_INPUT_BY);
+		setReactInput(otherInput, industry);
 	}
 
 	@StepName("Select Country: {0}")
 	public void selectCountry(String country) {
+		closeOpenDropdown();
+		WebElement trigger = waitUtils.waitForVisibility(COUNTRY_DROPDOWN_BY);
+		waitUtils.scrollIntoView(trigger);
+		waitUtils.waitForClickable(COUNTRY_DROPDOWN_BY);
+		trigger.click();
+		waitUtils.waitForVisibility(LISTBOX_BY);
+
 		try {
-			waitUtils.waitForClickable(countryDropdown);
-			countryDropdown.click();
+			WebElement searchInput = waitUtils.waitForVisibility(By.xpath("//div[@role='listbox']//input"));
+			setReactInput(searchInput, country);
+		} catch (Exception ignored) {
+		}
 
-			try {
-				WebElement searchInput = driver.findElement(By.xpath("//input[@placeholder='Search country...' or @placeholder='Search...']"));
-				searchInput.clear();
-				searchInput.sendKeys(country);
-			} catch (Exception ignored) {}
-
-			By countryOptionLocator = By.xpath("//div[@role='option'][normalize-space()='" + country + "'] | //button[@role='option'][.//span[normalize-space()='" + country + "']]");
-			waitUtils.waitForClickable(countryOptionLocator);
-			WebElement option = driver.findElement(countryOptionLocator);
-			option.click();
-		} catch (Exception ignored) {}
+		String safe = country.replace("'", "");
+		String lower = safe.toLowerCase();
+		By exactOptionBy = By.xpath("//div[@role='listbox']//button[@role='option'][normalize-space()='" + safe + "' or starts-with(normalize-space(),'" + safe + " ')]");
+		By partialOptionBy = By.xpath(
+				"//div[@role='listbox']//button[@role='option'][contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'" + lower + "')]");
+		By targetBy = !driver.findElements(exactOptionBy).isEmpty() ? exactOptionBy : partialOptionBy;
+		waitUtils.waitForClickable(targetBy);
+		driver.findElement(targetBy).click();
+		waitUtils.waitUntil(d -> d.findElements(LISTBOX_BY).isEmpty(), 4);
 	}
 
 	@StepName("Select Timezone: {0}")
 	public void selectTimezone(String timezone) {
+		closeOpenDropdown();
+		WebElement trigger = waitUtils.waitForVisibility(TIMEZONE_DROPDOWN_BY);
+		String current = trigger.getText() != null ? trigger.getText().trim() : "";
+		// Country selection auto-fills single-zone countries (e.g. India -> Asia/Kolkata)
+		if (!current.isEmpty() && !current.toLowerCase().contains("select timezone")) {
+			return;
+		}
+		waitUtils.scrollIntoView(trigger);
+		waitUtils.waitForClickable(TIMEZONE_DROPDOWN_BY);
+		trigger.click();
+		waitUtils.waitForVisibility(LISTBOX_BY);
+
 		try {
-			waitUtils.waitForClickable(timezoneDropdown);
-			timezoneDropdown.click();
+			WebElement searchInput = waitUtils.waitForVisibility(By.xpath("//div[@role='listbox']//input"));
+			setReactInput(searchInput, timezone);
+		} catch (Exception ignored) {
+		}
 
-			try {
-				WebElement searchInput = driver.findElement(By.xpath("//input[@placeholder='Search timezone...' or @placeholder='Search...']"));
-				searchInput.clear();
-				searchInput.sendKeys(timezone);
-			} catch (Exception ignored) {}
-
-			By optionLocator = By.xpath("//div[@role='option'][contains(.,'" + timezone + "')] | //button[@role='option'][contains(.,'" + timezone + "')]");
-			List<WebElement> options = driver.findElements(optionLocator);
-			if (!options.isEmpty() && options.get(0).isDisplayed()) {
-				options.get(0).click();
+		String safe = timezone.replace("'", "");
+		By optionBy = By.xpath("//div[@role='listbox']//button[@role='option'][contains(normalize-space(),'" + safe + "')]");
+		List<WebElement> options = driver.findElements(optionBy);
+		if (!options.isEmpty() && options.get(0).isDisplayed()) {
+			options.get(0).click();
+		} else {
+			List<WebElement> first = driver.findElements(By.xpath("//div[@role='listbox']//button[@role='option']"));
+			if (!first.isEmpty()) {
+				first.get(0).click();
 			}
-		} catch (Exception ignored) {}
+		}
+		closeOpenDropdown();
 	}
 
 	@StepName("Select Multi Languages: {0}")
 	public void selectMultiLanguages(List<String> languages) {
-		try {
-			waitUtils.waitForClickable(languagesDropdown);
-			languagesDropdown.click();
+		closeOpenDropdown();
+		WebElement trigger = waitUtils.waitForVisibility(LANGUAGES_DROPDOWN_BY);
+		waitUtils.scrollIntoView(trigger);
+		waitUtils.waitForClickable(LANGUAGES_DROPDOWN_BY);
+		trigger.click();
+		waitUtils.waitForVisibility(LISTBOX_BY);
 
-			for (String lang : languages) {
-				try {
-					By langOptionLocator = By.xpath("//div[@role='option'][normalize-space()='" + lang + "'] | //button[@role='option'][.//span[normalize-space()='" + lang + "']]");
-					List<WebElement> options = driver.findElements(langOptionLocator);
-					if (!options.isEmpty() && options.get(0).isDisplayed()) {
-						options.get(0).click();
-					} else {
-						// Look for "+ Add New Language"
-						By addNewLangLocator = By.xpath("//button[contains(.,'Add New Language') or contains(.,'Create language')]");
-						List<WebElement> addNewBtns = driver.findElements(addNewLangLocator);
-						if (!addNewBtns.isEmpty() && addNewBtns.get(0).isDisplayed()) {
-							addNewBtns.get(0).click();
-						}
-					}
-				} catch (Exception ignored) {}
+		for (String lang : languages) {
+			String safe = lang.replace("'", "");
+			By langOptionBy = By.xpath("//div[@role='listbox']//button[@role='option'][normalize-space()='" + safe + "']");
+			List<WebElement> options = driver.findElements(langOptionBy);
+			if (!options.isEmpty() && options.get(0).isDisplayed()) {
+				// Avoid toggling off an already selected language (English is pre-selected by default)
+				String selected = options.get(0).getAttribute("aria-selected");
+				if (!"true".equalsIgnoreCase(selected)) {
+					options.get(0).click();
+				}
 			}
+		}
 
-			// Dismiss dropdown by clicking outside
-			try { driver.findElement(By.tagName("h1")).click(); } catch (Exception ignored) {}
-		} catch (Exception ignored) {}
+		closeOpenDropdown();
 	}
 
 	@StepName("Card 2: Fill Primary Administrator Details")
 	public void fillPrimaryAdministrator(OrgApplicationData data) {
+		closeOpenDropdown();
 		if (data.getAdminFullName() != null) {
-			try {
-				waitUtils.waitForVisibility(adminFullNameInput);
-				adminFullNameInput.clear();
-				adminFullNameInput.sendKeys(data.getAdminFullName());
-			} catch (Exception ignored) {}
+			waitUtils.waitForVisibility(adminFullNameInput);
+			setReactInput(adminFullNameInput, data.getAdminFullName());
 		}
-
 		if (data.getAdminEmail() != null) {
-			try {
-				waitUtils.waitForVisibility(adminEmailInput);
-				adminEmailInput.clear();
-				adminEmailInput.sendKeys(data.getAdminEmail());
-			} catch (Exception ignored) {}
+			waitUtils.waitForVisibility(adminEmailInput);
+			setReactInput(adminEmailInput, data.getAdminEmail());
 		}
-
 		if (data.getPhoneNumber() != null) {
-			try {
-				waitUtils.waitForVisibility(adminPhoneInput);
-				adminPhoneInput.clear();
-				adminPhoneInput.sendKeys(data.getPhoneNumber());
-			} catch (Exception ignored) {}
+			waitUtils.waitUntil(d -> adminPhoneInput.isDisplayed() && adminPhoneInput.isEnabled(), 8);
+			setReactInput(adminPhoneInput, data.getPhoneNumber());
 		}
 	}
 
 	@StepName("Card 3: Fill Legal Details & Document Uploads")
 	public void fillLegalDetails(OrgApplicationData data) {
-		// CIN
 		if (data.getCinNumber() != null) {
-			try {
-				waitUtils.waitForVisibility(cinNumberInput);
-				cinNumberInput.clear();
-				cinNumberInput.sendKeys(data.getCinNumber());
-			} catch (Exception ignored) {}
+			waitUtils.waitForVisibility(cinNumberInput);
+			setReactInput(cinNumberInput, data.getCinNumber());
 		}
-		if (data.getCinDocumentPath() != null) {
+		if (data.getCinDocumentPath() != null && !data.getCinDocumentPath().isBlank()) {
 			uploadDocumentSafe(cinFileInput, data.getCinDocumentPath());
 		}
-
-		// GST
 		if (data.getGstNumber() != null) {
-			try {
-				waitUtils.waitForVisibility(gstNumberInput);
-				gstNumberInput.clear();
-				gstNumberInput.sendKeys(data.getGstNumber());
-			} catch (Exception ignored) {}
+			waitUtils.waitForVisibility(gstNumberInput);
+			setReactInput(gstNumberInput, data.getGstNumber());
 		}
-		if (data.getGstDocumentPath() != null) {
+		if (data.getGstDocumentPath() != null && !data.getGstDocumentPath().isBlank()) {
 			uploadDocumentSafe(gstFileInput, data.getGstDocumentPath());
 		}
-
-		// PAN
 		if (data.getPanNumber() != null) {
-			try {
-				waitUtils.waitForVisibility(panNumberInput);
-				panNumberInput.clear();
-				panNumberInput.sendKeys(data.getPanNumber());
-			} catch (Exception ignored) {}
+			waitUtils.waitForVisibility(panNumberInput);
+			setReactInput(panNumberInput, data.getPanNumber());
 		}
-		if (data.getPanDocumentPath() != null) {
+		if (data.getPanDocumentPath() != null && !data.getPanDocumentPath().isBlank()) {
 			uploadDocumentSafe(panFileInput, data.getPanDocumentPath());
+		}
+	}
+
+	private void fillContactCard(int index, String name, String designation, String empId, String email, String phone) {
+		By cardBy = By.xpath("(//section[4]//div[contains(@class,'rounded-xl') and contains(@class,'border')])[" + index + "]");
+		WebElement card = waitUtils.waitForVisibility(cardBy);
+		waitUtils.scrollIntoView(card);
+		if (name != null) {
+			setReactInput(card.findElement(By.xpath(".//input[@placeholder='Full name']")), name);
+		}
+		if (designation != null) {
+			setReactInput(card.findElement(By.xpath(".//input[@placeholder='e.g. HR Manager']")), designation);
+		}
+		if (empId != null) {
+			setReactInput(card.findElement(By.xpath(".//input[@placeholder='e.g. EMP-001']")), empId);
+		}
+		if (email != null) {
+			setReactInput(card.findElement(By.xpath(".//input[@type='email']")), email);
+		}
+		if (phone != null) {
+			By phoneBy = By.xpath("(//section[4]//div[contains(@class,'rounded-xl') and contains(@class,'border')])[" + index + "]//input[@type='tel']");
+			waitUtils.waitUntil(d -> {
+				WebElement p = d.findElement(phoneBy);
+				return p.isDisplayed() && p.isEnabled();
+			}, 8);
+			setReactInput(driver.findElement(phoneBy), phone);
 		}
 	}
 
 	@StepName("Card 4: Fill Contacts (Contact 1 & Contact 2)")
 	public void fillContacts(OrgApplicationData data) {
-		// Contact 1
-		if (data.getContact1Name() != null) {
-			try {
-				waitUtils.waitForVisibility(contact1NameInput);
-				contact1NameInput.clear();
-				contact1NameInput.sendKeys(data.getContact1Name());
-			} catch (Exception ignored) {}
-		}
-		if (data.getContact1Designation() != null) {
-			try {
-				contact1DesignationInput.clear();
-				contact1DesignationInput.sendKeys(data.getContact1Designation());
-			} catch (Exception ignored) {}
-		}
-		if (data.getContact1EmpId() != null) {
-			try {
-				contact1EmpIdInput.clear();
-				contact1EmpIdInput.sendKeys(data.getContact1EmpId());
-			} catch (Exception ignored) {}
-		}
-		if (data.getContact1Email() != null) {
-			try {
-				contact1EmailInput.clear();
-				contact1EmailInput.sendKeys(data.getContact1Email());
-			} catch (Exception ignored) {}
-		}
-		if (data.getContact1Phone() != null) {
-			try {
-				contact1PhoneInput.clear();
-				contact1PhoneInput.sendKeys(data.getContact1Phone());
-			} catch (Exception ignored) {}
-		}
+		fillContactCard(1,
+				data.getContact1Name(),
+				data.getContact1Designation(),
+				data.getContact1EmpId(),
+				data.getContact1Email(),
+				data.getContact1Phone());
 
-		// Add Contact 2 if provided
-		if (data.getContact2Name() != null) {
-			try {
+		if (data.getContact2Name() != null && !data.getContact2Name().isBlank()) {
+			By contact2CardBy = By.xpath("(//section[4]//div[contains(@class,'rounded-xl') and contains(@class,'border')])[2]");
+			if (driver.findElements(contact2CardBy).isEmpty()) {
 				waitUtils.waitForClickable(addAnotherContactButton);
 				addAnotherContactButton.click();
-
-				waitUtils.waitForVisibility(contact2NameInput);
-				contact2NameInput.clear();
-				contact2NameInput.sendKeys(data.getContact2Name());
-
-				if (data.getContact2Designation() != null) {
-					contact2DesignationInput.clear();
-					contact2DesignationInput.sendKeys(data.getContact2Designation());
-				}
-				if (data.getContact2EmpId() != null) {
-					contact2EmpIdInput.clear();
-					contact2EmpIdInput.sendKeys(data.getContact2EmpId());
-				}
-				if (data.getContact2Email() != null) {
-					contact2EmailInput.clear();
-					contact2EmailInput.sendKeys(data.getContact2Email());
-				}
-				if (data.getContact2Phone() != null) {
-					contact2PhoneInput.clear();
-					contact2PhoneInput.sendKeys(data.getContact2Phone());
-				}
-			} catch (Exception ignored) {}
+				waitUtils.waitForVisibility(contact2CardBy);
+			}
+			fillContactCard(2,
+					data.getContact2Name(),
+					data.getContact2Designation(),
+					data.getContact2EmpId(),
+					data.getContact2Email(),
+					data.getContact2Phone());
 		}
 	}
 
 	@StepName("Card 5: Fill Licence Request Details")
 	public void fillLicenceRequest(OrgApplicationData data) {
-		if ("Free trial".equalsIgnoreCase(data.getLicenceType())) {
-			try {
-				waitUtils.waitForClickable(freeTrialToggleButton);
-				freeTrialToggleButton.click();
-			} catch (Exception ignored) {}
+		if ("Free trial".equalsIgnoreCase(data.getLicenceType()) || "Free demo".equalsIgnoreCase(data.getLicenceType())) {
+			waitUtils.scrollIntoView(freeTrialToggleButton);
+			waitUtils.waitForClickable(freeTrialToggleButton);
+			freeTrialToggleButton.click();
 		} else {
-			try {
-				waitUtils.waitForClickable(licenceToggleButton);
-				licenceToggleButton.click();
-			} catch (Exception ignored) {}
+			waitUtils.scrollIntoView(licenceToggleButton);
+			waitUtils.waitForClickable(licenceToggleButton);
+			licenceToggleButton.click();
 		}
 
-		if (data.getLicencePeriod() != null) {
-			try {
-				waitUtils.waitForClickable(licencePeriodDropdown);
-				licencePeriodDropdown.click();
-				WebElement option = driver.findElement(By.xpath("//div[@role='option'][normalize-space()='" + data.getLicencePeriod() + "'] | //button[@role='option'][.//span[normalize-space()='" + data.getLicencePeriod() + "']]"));
-				option.click();
-			} catch (Exception ignored) {}
+		if (data.getLicencePeriod() != null && !data.getLicencePeriod().isBlank()) {
+			WebElement periodTrigger = waitUtils.waitForVisibility(LICENCE_PERIOD_DROPDOWN_BY);
+			String current = periodTrigger.getText() != null ? periodTrigger.getText().trim() : "";
+			if (!current.equalsIgnoreCase(data.getLicencePeriod())) {
+				periodTrigger.click();
+				waitUtils.waitForVisibility(LISTBOX_BY);
+				String safe = data.getLicencePeriod().replace("'", "");
+				By optionBy = By.xpath("//div[@role='listbox']//button[@role='option'][normalize-space()='" + safe + "']");
+				waitUtils.waitForClickable(optionBy);
+				driver.findElement(optionBy).click();
+				waitUtils.waitUntil(d -> d.findElements(LISTBOX_BY).isEmpty(), 4);
+			}
 		}
 
-		if (data.getLicenceStartDate() != null) {
-			try {
-				startDateInput.clear();
-				startDateInput.sendKeys(data.getLicenceStartDate());
-			} catch (Exception ignored) {}
+		// Keep the form's valid auto-populated Start/End dates (today .. +1 year); past JSON dates fail validation
+
+		if (data.getExpectedUsers() != null && !data.getExpectedUsers().isBlank()) {
+			waitUtils.waitForVisibility(numberOfUsersInput);
+			setReactInput(numberOfUsersInput, data.getExpectedUsers());
 		}
 
-		if (data.getLicenceEndDate() != null) {
-			try {
-				endDateInput.clear();
-				endDateInput.sendKeys(data.getLicenceEndDate());
-			} catch (Exception ignored) {}
+		if (data.getExpectedDevices() != null && !data.getExpectedDevices().isBlank()) {
+			waitUtils.waitForVisibility(numberOfDevicesInput);
+			setReactInput(numberOfDevicesInput, data.getExpectedDevices());
 		}
 
-		if (data.getExpectedUsers() != null) {
-			try {
-				numberOfUsersInput.clear();
-				numberOfUsersInput.sendKeys(data.getExpectedUsers());
-			} catch (Exception ignored) {}
-		}
-
-		if (data.getExpectedDevices() != null) {
-			try {
-				numberOfDevicesInput.clear();
-				numberOfDevicesInput.sendKeys(data.getExpectedDevices());
-			} catch (Exception ignored) {}
-		}
-
-		if (data.getNotes() != null) {
-			try {
-				notesTextarea.clear();
-				notesTextarea.sendKeys(data.getNotes());
-			} catch (Exception ignored) {}
+		if (data.getNotes() != null && !data.getNotes().isBlank()) {
+			waitUtils.waitForVisibility(notesTextarea);
+			setReactInput(notesTextarea, data.getNotes());
 		}
 	}
 
 	@StepName("Submit Organisation Registration Form")
 	public void submitApplication() {
+		closeOpenDropdown();
+		// Wait until any in-flight presigned S3 document uploads finish and Submit is enabled
+		waitUtils.waitUntil(d -> {
+			List<WebElement> btns = d.findElements(By.xpath("//button[@type='submit' and contains(.,'Submit application')]"));
+			return !btns.isEmpty() && btns.get(0).isDisplayed() && btns.get(0).isEnabled();
+		}, 15);
 		waitUtils.scrollIntoView(submitApplicationButton);
 		waitUtils.waitForClickable(submitApplicationButton);
 		try {
@@ -540,10 +487,17 @@ public class RegisterOrganisationPage extends AbstractComponent {
 	@StepName("Verify Application Submission Success")
 	public boolean isSubmittedSuccessfully() {
 		try {
-			waitUtils.waitForVisibility(successConfirmationCard);
-			return successConfirmationCard.isDisplayed();
+			return waitUtils.waitUntil(d -> {
+				boolean formGone = d.findElements(By.xpath("//form")).isEmpty();
+				boolean hasSuccessText = !d.findElements(SUCCESS_CONFIRMATION_BY).isEmpty();
+				return formGone && hasSuccessText;
+			}, 15);
 		} catch (Exception e) {
-			return driver.getPageSource().contains("successfully") || driver.getPageSource().contains("Application Received") || driver.getPageSource().contains("Thank you");
+			List<WebElement> errs = driver.findElements(By.xpath("//*[@role='alert']"));
+			if (!errs.isEmpty()) {
+				System.err.println("[RegisterOrganisationPage] Form validation/server alert: " + errs.get(0).getText());
+			}
+			return false;
 		}
 	}
 

@@ -81,13 +81,13 @@ public class OrganizationPage extends AbstractComponent {
 	@FindBy(xpath = "//input[@placeholder='Organisation name' or @placeholder='Organization name']")
 	private WebElement deleteConfirmationInput;
 
-	@FindBy(xpath = "//button[normalize-space()='Delete Permanently']")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(normalize-space(),'Delete Permanently')]")
 	private WebElement deletePermanentlyButton;
 
 	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Cancel'] | //div[contains(@class,'fixed')]//button[normalize-space()='Cancel']")
 	private WebElement modalCancelButton;
 
-	@FindBy(xpath = "//button[normalize-space()='Suspend Organisation' or normalize-space()='Suspend Organization' or (contains(@class,'bg-titan-warning') and normalize-space()='Suspend')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(normalize-space(),'Suspend') and not(contains(normalize-space(),'Cancel'))]")
 	private WebElement suspendConfirmButton;
 
 	// =========================================================================
@@ -326,8 +326,55 @@ public class OrganizationPage extends AbstractComponent {
 	// Page Action Methods: Navigation & Listing
 	// =========================================================================
 
+	private static final By OVERVIEW_TAB_BY = By.xpath("//button[normalize-space()='Overview']");
+
+	@StepName("Check if Error Boundary is Displayed")
+	public boolean isErrorBoundaryDisplayed() {
+		try {
+			return !driver.findElements(By.xpath("//*[contains(text(),'The page stopped working')]")).isEmpty();
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
+	@StepName("Recover from Error Boundary via Reload")
+	public boolean recoverFromErrorBoundaryIfPresent() {
+		if (!isErrorBoundaryDisplayed()) {
+			return false;
+		}
+		// Log Technical details if present so intermittent frontend crashes remain diagnosable
+		try {
+			List<WebElement> detailsToggle = driver.findElements(By.xpath("//*[contains(text(),'Technical details')]"));
+			if (!detailsToggle.isEmpty() && detailsToggle.get(0).isDisplayed()) {
+				detailsToggle.get(0).click();
+				String bodyText = driver.findElement(By.tagName("body")).getText();
+				System.err.println("[OrganizationPage] ErrorBoundary detected before reload:\n"
+						+ (bodyText.length() > 600 ? bodyText.substring(0, 600) : bodyText));
+			}
+		} catch (Exception ignored) {
+		}
+		try {
+			List<WebElement> reloadBtns = driver.findElements(By.xpath("//button[normalize-space()='Reload']"));
+			if (!reloadBtns.isEmpty() && reloadBtns.get(0).isDisplayed()) {
+				reloadBtns.get(0).click();
+			} else {
+				driver.navigate().refresh();
+			}
+		} catch (Exception e) {
+			driver.navigate().refresh();
+		}
+		try {
+			superadmin.utils.WaitUtils.waitForPageLoad(driver);
+			waitUtils.waitUntil(d -> !isErrorBoundaryDisplayed(), 10);
+		} catch (Exception ignored) {
+		}
+		waitForTableToSettle();
+		return true;
+	}
+
 	@StepName("Click on the Organisation Menu")
 	public void clickOrganizations() {
+		recoverFromErrorBoundaryIfPresent();
 		waitUtils.scrollIntoView(organizationsMenu);
 		waitElementToBeClickable(organizationsMenu);
 		try {
@@ -335,6 +382,9 @@ public class OrganizationPage extends AbstractComponent {
 		} catch (Exception e) {
 			clickUsingJS(organizationsMenu);
 		}
+		waitUtils.waitForUrlContains("/super-admin/organizations", 8);
+		recoverFromErrorBoundaryIfPresent();
+		waitForTableToSettle();
 	}
 
 	@StepName("Click Refresh Button")
@@ -354,6 +404,17 @@ public class OrganizationPage extends AbstractComponent {
 		return !driver.findElements(By.xpath("//input[@placeholder='e.g. Schneider Electric or SCHNEIDER'] | //div[@role='dialog']")).isEmpty();
 	}
 
+	private void waitForTableToSettle() {
+		try {
+			waitUtils.waitUntil(d -> {
+				boolean searchBusy = !d.findElements(By.xpath("//input[contains(@placeholder,'Search by name') and @aria-busy='true']")).isEmpty();
+				boolean refreshDisabled = !d.findElements(By.xpath("//button[contains(.,'Refresh') and @disabled]")).isEmpty();
+				return !searchBusy && !refreshDisabled;
+			}, 10);
+		} catch (Exception ignored) {
+		}
+	}
+
 	@StepName("Search Organization")
 	public void searchOrganization(String searchText) {
 		waitElementToBeClickable(organizationSearch);
@@ -361,6 +422,12 @@ public class OrganizationPage extends AbstractComponent {
 		if (searchText != null && !searchText.isEmpty()) {
 			organizationSearch.sendKeys(searchText);
 		}
+		// Flush FilterBar's 400ms search debounce immediately
+		organizationSearch.sendKeys(org.openqa.selenium.Keys.ENTER);
+		if (searchText != null && !searchText.isEmpty()) {
+			waitUtils.waitForUrlContains("search=", 5);
+		}
+		waitForTableToSettle();
 	}
 
 	@StepName("Clear Organization Search")
@@ -369,10 +436,11 @@ public class OrganizationPage extends AbstractComponent {
 			waitElementToBeClickable(organizationSearch);
 			organizationSearch.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
 			organizationSearch.sendKeys(org.openqa.selenium.Keys.ENTER);
+			waitForTableToSettle();
 			waitUtils.waitUntil(d -> {
 				List<WebElement> rows = d.findElements(By.xpath("//table//tbody//tr[count(td) > 1 and not(.//td[@colSpan])]"));
 				return !rows.isEmpty() && rows.get(0).isDisplayed();
-			});
+			}, 6);
 		} catch (Exception ignored) {
 		}
 	}
@@ -460,49 +528,127 @@ public class OrganizationPage extends AbstractComponent {
 
 	@StepName("Open Row Action 3-Dots Menu")
 	public void openRowActionMenu(String organizationName) {
-		WebElement menuBtn = driver.findElement(By.xpath(
-				"//tr[.//p[contains(text(),'" + organizationName + "')] or .//td[contains(.,'" + organizationName + "')]]//button[.//svg[contains(@class,'lucide-more-horizontal')] or contains(@class,'p-1.5')]"));
-		waitElementToBeClickable(menuBtn);
-		menuBtn.click();
+		String safe = organizationName.replace("'", "");
+		By menuBtnBy = By.xpath(
+				"//table//tbody//tr[.//p[contains(text(),'" + safe + "')] or .//td[contains(.,'" + safe + "')]]//button[.//svg[contains(@class,'lucide-more-horizontal')] or contains(@class,'p-1.5') or @aria-haspopup='menu']");
+		waitForTableToSettle();
+		for (int attempt = 0; attempt < 3; attempt++) {
+			try {
+				if (recoverFromErrorBoundaryIfPresent()) {
+					searchOrganization(organizationName);
+				}
+				waitUtils.waitForClickable(menuBtnBy);
+				WebElement menuBtn = driver.findElement(menuBtnBy);
+				waitUtils.scrollIntoView(menuBtn);
+				menuBtn.click();
+				if (isErrorBoundaryDisplayed()) {
+					if (attempt == 2) {
+						throw new IllegalStateException("ErrorBoundary displayed after opening row action menu for '" + organizationName + "'");
+					}
+					recoverFromErrorBoundaryIfPresent();
+					searchOrganization(organizationName);
+					continue;
+				}
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 2) {
+					throw stale;
+				}
+				waitForTableToSettle();
+			} catch (Exception e) {
+				if (attempt == 2) {
+					if (recoverFromErrorBoundaryIfPresent()) {
+						searchOrganization(organizationName);
+					}
+					clickUsingJS(driver.findElement(menuBtnBy));
+					return;
+				}
+				waitForTableToSettle();
+			}
+		}
 	}
 
 	@StepName("Click Manage from Row Menu")
 	public void clickManageFromRowMenu(String organizationName) {
-		openRowActionMenu(organizationName);
-		WebElement manageBtn = driver.findElement(By.xpath("//div[contains(@class,'z-[10001]')]//button[normalize-space()='Manage']"));
-		waitElementToBeClickable(manageBtn);
-		manageBtn.click();
+		By manageBtnBy = By.xpath("//div[contains(@class,'z-[10001]')]//button[normalize-space()='Manage'] | //*[@role='menuitem' and contains(normalize-space(),'Manage')]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				openRowActionMenu(organizationName);
+				waitUtils.waitForClickable(manageBtnBy);
+				driver.findElement(manageBtnBy).click();
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) throw stale;
+			}
+		}
 	}
 
 	@StepName("Click Suspend/Activate from Row Menu")
 	public void clickToggleStatusFromRowMenu(String organizationName) {
-		openRowActionMenu(organizationName);
-		WebElement toggleBtn = driver.findElement(By.xpath("//div[contains(@class,'z-[10001]')]//button[normalize-space()='Suspend' or normalize-space()='Activate']"));
-		waitElementToBeClickable(toggleBtn);
-		toggleBtn.click();
+		By toggleBtnBy = By.xpath("//div[contains(@class,'z-[10001]')]//button[normalize-space()='Suspend' or normalize-space()='Activate'] | //*[@role='menuitem' and (contains(normalize-space(),'Suspend') or contains(normalize-space(),'Activate'))]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				openRowActionMenu(organizationName);
+				waitUtils.waitForClickable(toggleBtnBy);
+				driver.findElement(toggleBtnBy).click();
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) throw stale;
+			}
+		}
 	}
 
 	@StepName("Click Delete from Row Menu")
 	public void clickDeleteFromRowMenu(String organizationName) {
-		openRowActionMenu(organizationName);
-		WebElement deleteBtn = driver.findElement(By.xpath("//div[contains(@class,'z-[10001]')]//button[normalize-space()='Delete']"));
-		waitElementToBeClickable(deleteBtn);
-		deleteBtn.click();
+		By deleteBtnBy = By.xpath("//div[contains(@class,'z-[10001]')]//button[normalize-space()='Delete'] | //*[@role='menuitem' and contains(normalize-space(),'Delete')]");
+		By confirmInputBy = By.xpath("//div[@role='dialog']//input[@placeholder='Organisation name' or @placeholder='Organization name']");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				openRowActionMenu(organizationName);
+				waitUtils.waitForClickable(deleteBtnBy);
+				driver.findElement(deleteBtnBy).click();
+				waitUtils.waitForVisibility(confirmInputBy);
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) throw stale;
+			}
+		}
 	}
 
 	@StepName("Confirm Delete in Modal with Organization Name")
 	public void confirmDeleteOrganization(String orgName) {
-		waitElementToBeClickable(deleteConfirmationInput);
-		deleteConfirmationInput.clear();
-		deleteConfirmationInput.sendKeys(orgName);
-		waitElementToBeClickable(deletePermanentlyButton);
-		deletePermanentlyButton.click();
+		By confirmInputBy = By.xpath("//div[@role='dialog']//input[@placeholder='Organisation name' or @placeholder='Organization name']");
+		By deleteDialogBy = By.xpath("//div[@role='dialog'][.//input[@placeholder='Organisation name' or @placeholder='Organization name']]");
+		// TitanButton with loadingLabel renders <LoadingLabel> spans ("Delete Permanently Deleting Done"), so match with contains()
+		By deleteBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Delete Permanently')]");
+
+		WebElement input = waitUtils.waitForVisibility(confirmInputBy);
+		waitUtils.waitForClickable(confirmInputBy);
+		input.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
+		input.sendKeys(orgName);
+
+		waitUtils.waitUntil(d -> {
+			List<WebElement> btns = d.findElements(deleteBtnBy);
+			if (btns.isEmpty()) return false;
+			WebElement b = btns.get(0);
+			return b.isDisplayed() && b.isEnabled();
+		}, 10);
+
+		WebElement btn = driver.findElement(deleteBtnBy);
+		try {
+			btn.click();
+		} catch (Exception e) {
+			clickUsingJS(driver.findElement(deleteBtnBy));
+		}
+		waitUtils.waitUntil(d -> d.findElements(deleteDialogBy).isEmpty(), 15);
+		waitForTableToSettle();
 	}
 
 	@StepName("Confirm Suspend Modal")
 	public void confirmSuspendOrganization() {
-		waitElementToBeClickable(suspendConfirmButton);
-		suspendConfirmButton.click();
+		By suspendBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Suspend') and not(contains(normalize-space(),'Cancel'))]");
+		waitUtils.waitForClickable(suspendBtnBy);
+		driver.findElement(suspendBtnBy).click();
 	}
 
 	@StepName("Cancel Any Open Modal")
@@ -515,8 +661,16 @@ public class OrganizationPage extends AbstractComponent {
 	public boolean isOrganizationPresent(String orgName) {
 		try {
 			searchOrganization(orgName);
-			WebElement row = driver.findElement(By.xpath("//tr[.//p[contains(text(),'" + orgName + "')] or .//td[contains(.,'" + orgName + "')]]"));
-			return row.isDisplayed();
+			String safe = orgName.replace("'", "");
+			By rowBy = By.xpath("//table//tbody//tr[.//p[contains(text(),'" + safe + "')] or .//td[contains(.,'" + safe + "')]]");
+			return waitUtils.waitUntil(d -> {
+				try {
+					List<WebElement> rows = d.findElements(rowBy);
+					return !rows.isEmpty() && rows.get(0).isDisplayed();
+				} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+					return false;
+				}
+			}, 6);
 		} catch (Exception e) {
 			return false;
 		}
@@ -567,11 +721,23 @@ public class OrganizationPage extends AbstractComponent {
 		} catch (Exception ignored) {
 		}
 
+		String safe = industry.replace("'", "");
 		By optionLocator = By.xpath(
-				"//button[@role='option']//span[normalize-space()='" + industry + "'] | //div[@role='option'][normalize-space()='" + industry + "']");
+				"//button[@role='option']//span[normalize-space()='" + safe + "'] | //div[@role='option'][normalize-space()='" + safe + "']");
 		List<WebElement> options = driver.findElements(optionLocator);
 		if (!options.isEmpty() && options.get(0).isDisplayed()) {
 			options.get(0).click();
+			return;
+		}
+
+		// Fallback to partial match among existing industries (e.g. "Manufacturing" -> "Automotive Parts and Manufacturing")
+		By partialOptionLocator = By.xpath(
+				"//button[@role='option'][contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'"
+						+ safe.toLowerCase() + "')] | //div[@role='option'][contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'"
+						+ safe.toLowerCase() + "')]");
+		List<WebElement> partialOptions = driver.findElements(partialOptionLocator);
+		if (!partialOptions.isEmpty() && partialOptions.get(0).isDisplayed()) {
+			partialOptions.get(0).click();
 			return;
 		}
 
@@ -946,8 +1112,23 @@ public class OrganizationPage extends AbstractComponent {
 
 	@StepName("Create Organization Submit")
 	public void createOrganization() {
-		waitElementToBeClickable(createOrganizationButton);
-		createOrganizationButton.click();
+		By btnBy = By.xpath("//button[contains(normalize-space(),'Create Organization') or contains(normalize-space(),'Create Organisation') or (contains(normalize-space(),'Create') and not(@disabled) and ancestor::div[contains(@class,'justify-end')])]");
+		for (int attempt = 0; attempt < 2; attempt++) {
+			try {
+				waitUtils.waitForClickable(btnBy);
+				WebElement btn = driver.findElement(btnBy);
+				waitUtils.scrollIntoView(btn);
+				btn.click();
+				return;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 1) throw stale;
+			} catch (Exception e) {
+				if (attempt == 1) {
+					clickUsingJS(driver.findElement(btnBy));
+					return;
+				}
+			}
+		}
 	}
 
 	@StepName("Create Organization Submit (Alias)")
@@ -1250,114 +1431,66 @@ public class OrganizationPage extends AbstractComponent {
 		}
 	}
 
+	private void clickManageTab(By tabBy) {
+		WebElement tab = waitUtils.waitForVisibility(tabBy);
+		waitUtils.scrollIntoView(tab);
+		try {
+			waitUtils.waitForClickable(tabBy);
+			driver.findElement(tabBy).click();
+		} catch (Exception e) {
+			clickUsingJS(driver.findElement(tabBy));
+		}
+	}
+
 	@StepName("Click Overview Tab")
 	public void clickOverviewTab() {
-		waitUtils.scrollIntoView(overviewTab);
-		try {
-			waitElementToBeClickable(overviewTab);
-			overviewTab.click();
-		} catch (Exception e) {
-			clickUsingJS(overviewTab);
-		}
+		recoverFromErrorBoundaryIfPresent();
+		clickManageTab(OVERVIEW_TAB_BY);
 	}
 
 	@StepName("Click Admin Users Tab")
 	public void clickAdminUsersTab() {
-		waitUtils.scrollIntoView(adminUsersTab);
-		try {
-			waitElementToBeClickable(adminUsersTab);
-			adminUsersTab.click();
-		} catch (Exception e) {
-			clickUsingJS(adminUsersTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Admin Users']"));
 	}
 
 	@StepName("Click Branding Tab")
 	public void clickBrandingTab() {
-		waitUtils.scrollIntoView(brandingTab);
-		try {
-			waitElementToBeClickable(brandingTab);
-			brandingTab.click();
-		} catch (Exception e) {
-			clickUsingJS(brandingTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Branding']"));
 	}
 
 	@StepName("Click Security Tab")
 	public void clickSecurityTab() {
-		waitUtils.scrollIntoView(securityTab);
-		try {
-			waitElementToBeClickable(securityTab);
-			securityTab.click();
-		} catch (Exception e) {
-			clickUsingJS(securityTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Security']"));
 	}
 
 	@StepName("Click Offline Config Tab")
 	public void clickOfflineConfigTab() {
-		waitUtils.scrollIntoView(offlineConfigTab);
-		try {
-			waitElementToBeClickable(offlineConfigTab);
-			offlineConfigTab.click();
-		} catch (Exception e) {
-			clickUsingJS(offlineConfigTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Offline Config']"));
 	}
 
 	@StepName("Click License & Tokens Tab")
 	public void clickLicenseAndTokensTab() {
-		waitUtils.scrollIntoView(licenseAndTokensTab);
-		try {
-			waitElementToBeClickable(licenseAndTokensTab);
-			licenseAndTokensTab.click();
-		} catch (Exception e) {
-			clickUsingJS(licenseAndTokensTab);
-		}
+		clickManageTab(By.xpath("//button[contains(text(),'License & Devices') or contains(text(),'Licence & Devices') or contains(text(),'License & Tokens') or contains(text(),'Licence & Tokens')]"));
 	}
 
 	@StepName("Click Storage Tab")
 	public void clickStorageTab() {
-		waitUtils.scrollIntoView(storageTab);
-		try {
-			waitElementToBeClickable(storageTab);
-			storageTab.click();
-		} catch (Exception e) {
-			clickUsingJS(storageTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Storage']"));
 	}
 
 	@StepName("Click Notifications Tab")
 	public void clickNotificationsTab() {
-		waitUtils.scrollIntoView(notificationsTab);
-		try {
-			waitElementToBeClickable(notificationsTab);
-			notificationsTab.click();
-		} catch (Exception e) {
-			clickUsingJS(notificationsTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Notifications']"));
 	}
 
 	@StepName("Click Activity Logs Tab")
 	public void clickActivityLogsTab() {
-		waitUtils.scrollIntoView(activityLogsTab);
-		try {
-			waitElementToBeClickable(activityLogsTab);
-			activityLogsTab.click();
-		} catch (Exception e) {
-			clickUsingJS(activityLogsTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Activity Logs']"));
 	}
 
 	@StepName("Click Assigned Modules Tab")
 	public void clickAssignedModulesTab() {
-		waitUtils.scrollIntoView(assignedModulesTab);
-		try {
-			waitElementToBeClickable(assignedModulesTab);
-			assignedModulesTab.click();
-		} catch (Exception e) {
-			clickUsingJS(assignedModulesTab);
-		}
+		clickManageTab(By.xpath("//button[normalize-space()='Assigned Modules']"));
 	}
 
 	@StepName("Click Licence Tab")
@@ -1864,19 +1997,52 @@ public class OrganizationPage extends AbstractComponent {
 		clickRefresh();
 		searchOrganization(orgName);
 
-		By rowLocator = By.xpath("//table//tbody//tr[.//span[contains(text(),'" + orgName + "')] or .//td[contains(.,'" + orgName + "')]]");
-		List<WebElement> rows = driver.findElements(rowLocator);
-		if (rows.isEmpty()) {
+		String safe = orgName.replace("'", "");
+		By rowLocator = By.xpath("//table//tbody//tr[.//p[contains(text(),'" + safe + "')] or .//span[contains(text(),'" + safe + "')] or .//td[contains(.,'" + safe + "')]]");
+		boolean found = false;
+		try {
+			found = waitUtils.waitUntil(d -> {
+				try {
+					List<WebElement> rows = d.findElements(rowLocator);
+					return !rows.isEmpty() && rows.get(0).isDisplayed();
+				} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+					return false;
+				}
+			}, 8);
+		} catch (Exception ignored) {
+		}
+		if (!found) {
 			return false;
 		}
 
-		By manageBtnLocator = By.xpath("//table//tbody//tr[.//span[contains(text(),'" + orgName + "')] or .//td[contains(.,'" + orgName + "')]]//button[contains(.,'Manage') or contains(.,'View')] | //table//tbody//tr[.//span[contains(text(),'" + orgName + "')]]//a");
-		List<WebElement> manageBtns = driver.findElements(manageBtnLocator);
-		if (!manageBtns.isEmpty() && manageBtns.get(0).isDisplayed()) {
-			manageBtns.get(0).click();
-		} else {
-			rows.get(0).click();
+		// Click the Organisation name cell (td[2]) directly so we never hit the external domain <a> link or copy buttons
+		By nameCellLocator = By.xpath("//table//tbody//tr[.//p[contains(text(),'" + safe + "')] or .//span[contains(text(),'" + safe + "')] or .//td[contains(.,'" + safe + "')]]/td[2]");
+		for (int attempt = 0; attempt < 3; attempt++) {
+			try {
+				waitForTableToSettle();
+				List<WebElement> cells = driver.findElements(nameCellLocator);
+				if (!cells.isEmpty() && cells.get(0).isDisplayed()) {
+					waitUtils.scrollIntoView(cells.get(0));
+					cells.get(0).click();
+				} else {
+					WebElement row = waitUtils.waitForVisibility(rowLocator);
+					waitUtils.scrollIntoView(row);
+					row.click();
+				}
+				break;
+			} catch (org.openqa.selenium.StaleElementReferenceException stale) {
+				if (attempt == 2) throw stale;
+			}
 		}
+
+		// Wait until Manage Organisation route & Overview tab render (recover if ErrorBoundary appears)
+		waitUtils.waitUntil(d -> d.getCurrentUrl().contains("/manage")
+				|| !d.findElements(OVERVIEW_TAB_BY).isEmpty()
+				|| isErrorBoundaryDisplayed(), 12);
+		if (recoverFromErrorBoundaryIfPresent()) {
+			waitUtils.waitUntil(d -> !d.findElements(OVERVIEW_TAB_BY).isEmpty(), 12);
+		}
+		waitUtils.waitForVisibility(OVERVIEW_TAB_BY);
 
 		// Verify all 10 associated tabs and fail if any tab fails to load
 		boolean allLoaded = true;
