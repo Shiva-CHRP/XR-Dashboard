@@ -903,6 +903,16 @@ public class DeveloperOrganisations extends AbstractComponent {
 		return toast;
 	}
 
+	@StepName("Check if Module has Pending Change Request: {0}")
+	public boolean hasPendingChangeRequest(String moduleName) {
+		searchOrgModules(moduleName);
+		String safe = moduleName.replace("'", "");
+		By pendingBy = By.xpath(
+				"//li[contains(normalize-space(),'" + safe + "')]//button[contains(normalize-space(),'Cancel request')] | "
+						+ "//li[contains(normalize-space(),'" + safe + "')]//*[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'pending review')]");
+		return !driver.findElements(pendingBy).isEmpty();
+	}
+
 	@StepName("Submit Module Edit Request for: {0}")
 	public ToastResponse submitModuleEditRequest(String moduleName, String updatedDescription, String reason) {
 		openModuleEditModal(moduleName);

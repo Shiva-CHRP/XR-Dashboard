@@ -1644,18 +1644,23 @@ public class OrganizationPage extends AbstractComponent {
 
 	// --- 12.1 Overview Tab / Direct Organization Edit ---
 
-	@StepName("Open Edit Organization Modal from Overview")
+	@StepName("Open Edit Organization from Overview")
 	public void openEditOrganizationFromOverview() {
-		By editBtnLocator = By.xpath("//button[contains(.,'Edit Organisation') or contains(.,'Edit Organization') or contains(.,'Edit Details') or contains(@title,'Edit Organisation') or contains(@title,'Edit Organization')]");
+		By editBtnLocator = By.xpath(
+				"//button[not(ancestor::table) and (normalize-space()='Edit' or contains(.,'Edit Organisation') or contains(.,'Edit Organization') or contains(.,'Edit Details') or contains(@title,'Edit Organisation') or contains(@title,'Edit Organization'))]");
 		waitUtils.waitForClickable(editBtnLocator);
 		WebElement editBtn = driver.findElement(editBtnLocator);
+		waitUtils.scrollIntoView(editBtn);
 		editBtn.click();
-		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
+		// OverviewTab toggles inline edit mode (Cancel/Save buttons) rather than opening a modal
+		By editStateLocator = By.xpath("//div[@role='dialog'] | //button[not(ancestor::table) and (normalize-space()='Cancel' or normalize-space()='Save')]");
+		waitUtils.waitForVisibility(editStateLocator);
 	}
 
-	@StepName("Is Edit Organization Modal Displayed")
+	@StepName("Is Edit Organization Mode or Modal Displayed")
 	public boolean isEditOrganizationModalDisplayed() {
-		return !driver.findElements(By.xpath("//div[@role='dialog']//h3[contains(text(),'Edit') or contains(text(),'Organisation') or contains(text(),'Organization')]")).isEmpty();
+		return !driver.findElements(By.xpath(
+				"//div[@role='dialog']//h3[contains(text(),'Edit') or contains(text(),'Organisation') or contains(text(),'Organization')] | //button[not(ancestor::table) and normalize-space()='Cancel']")).isEmpty();
 	}
 
 	@StepName("Edit Organization Details: Name={0}, Industry={1}")
@@ -1684,13 +1689,23 @@ public class OrganizationPage extends AbstractComponent {
 		waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
 	}
 
-	@StepName("Cancel Organization Edit Modal")
+	@StepName("Cancel Organization Edit")
 	public void cancelOrganizationEdit() {
 		try {
-			WebElement cancelBtn = driver.findElement(By.xpath("//div[@role='dialog']//button[normalize-space()='Cancel']"));
-			waitUtils.waitForClickable(cancelBtn);
-			cancelBtn.click();
-			waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
+			By modalCancelBy = By.xpath("//div[@role='dialog']//button[normalize-space()='Cancel']");
+			List<WebElement> modalCancel = driver.findElements(modalCancelBy);
+			if (!modalCancel.isEmpty() && modalCancel.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(modalCancelBy);
+				driver.findElement(modalCancelBy).click();
+				waitUtils.waitForInvisibility(By.xpath("//div[@role='dialog']"));
+				return;
+			}
+			By inlineCancelBy = By.xpath("//button[not(ancestor::table) and normalize-space()='Cancel']");
+			List<WebElement> inlineCancel = driver.findElements(inlineCancelBy);
+			if (!inlineCancel.isEmpty() && inlineCancel.get(0).isDisplayed()) {
+				waitUtils.waitForClickable(inlineCancelBy);
+				driver.findElement(inlineCancelBy).click();
+			}
 		} catch (Exception ignored) {}
 	}
 

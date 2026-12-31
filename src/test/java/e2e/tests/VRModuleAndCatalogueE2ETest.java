@@ -301,17 +301,23 @@ public class VRModuleAndCatalogueE2ETest extends BaseTest {
 		Assert.assertTrue(initialVersionCount >= 1, "Version History should show at least 1 version");
 		developerOrganisations.closeVersionHistoryModal();
 
-		// 3. Edit approved module details (handles both immediate apply and pending Edit Request)
-		String updatedDescription = "Updated automated E2E description for approved VR simulation module.";
-		ToastResponse editToast = developerOrganisations.submitModuleEditRequest(
-				dynamicModuleName,
-				updatedDescription,
-				"Automated E2E edit verification for approved module");
-		Assert.assertTrue(editToast != null && ("success".equalsIgnoreCase(editToast.getType()) || editToast.getMessage().toLowerCase().contains("updated") || editToast.getMessage().toLowerCase().contains("submitted")),
-				"Edit module toast should succeed: " + (editToast != null ? editToast.getMessage() : "null"));
+		// 3. Edit approved module details (handles immediate apply, pending Edit Request, and retries when request is already pending)
+		boolean needsEditApproval = false;
+		if (developerOrganisations.hasPendingChangeRequest(dynamicModuleName)) {
+			needsEditApproval = true;
+		} else {
+			String updatedDescription = "Updated automated E2E description for approved VR simulation module.";
+			ToastResponse editToast = developerOrganisations.submitModuleEditRequest(
+					dynamicModuleName,
+					updatedDescription,
+					"Automated E2E edit verification for approved module");
+			Assert.assertTrue(editToast != null && ("success".equalsIgnoreCase(editToast.getType()) || editToast.getMessage().toLowerCase().contains("updated") || editToast.getMessage().toLowerCase().contains("submitted")),
+					"Edit module toast should succeed: " + (editToast != null ? editToast.getMessage() : "null"));
 
-		String editMsg = editToast != null && editToast.getMessage() != null ? editToast.getMessage().toLowerCase() : "";
-		if (editMsg.contains("review") || editMsg.contains("approval") || editMsg.contains("pending")) {
+			String editMsg = editToast != null && editToast.getMessage() != null ? editToast.getMessage().toLowerCase() : "";
+			needsEditApproval = editMsg.contains("review") || editMsg.contains("approval") || editMsg.contains("pending");
+		}
+		if (needsEditApproval) {
 			loginPage.switchToSuperAdmin();
 			reviewQueue.clickReviewQueue();
 			reviewQueue.clickEditAndDeleteRequestsTab();

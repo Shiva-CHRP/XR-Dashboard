@@ -58,14 +58,23 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 					java.util.Arrays.asList("auto", "safety"),
 					false,
 					"");
-			curriculumCatalogue.searchCurriculum(currTitle);
+			// NOTE: Avoid server-side ?search= query until Staging backend bug is fixed
+			// (GET /api/super-admin/curricula?search=... returns HTTP 500 in CurriculumRepository.cs:51
+			// due to c.Tags.Any(t => t.ToLower().Contains(s)) EF Core translation failure).
+			curriculumCatalogue.waitForLoadingToComplete();
+			if (!curriculumCatalogue.isCurriculumPresent(currTitle)) {
+				curriculumCatalogue.clickRefresh();
+			}
 			Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(currTitle), "Created curriculum must appear in catalogue");
 
 			curriculumCatalogue.openCurriculumEdit(currTitle);
 			curriculumCatalogue.enterTitle(updatedCurrTitle);
 			curriculumCatalogue.submitForm();
 			activeCurrTitle = updatedCurrTitle;
-			curriculumCatalogue.searchCurriculum(updatedCurrTitle);
+			curriculumCatalogue.waitForLoadingToComplete();
+			if (!curriculumCatalogue.isCurriculumPresent(updatedCurrTitle)) {
+				curriculumCatalogue.clickRefresh();
+			}
 			Assert.assertTrue(curriculumCatalogue.isCurriculumPresent(updatedCurrTitle), "Updated curriculum must appear in catalogue");
 
 			curriculumCatalogue.triggerDeleteCurriculum(updatedCurrTitle);
@@ -74,14 +83,15 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 		} finally {
 			if (!deleted) {
 				try {
+					curriculumCatalogue.closeDialogIfOpen();
 					curriculumCatalogue.clickCurriculumCatalogue();
-					curriculumCatalogue.searchCurriculum(activeCurrTitle);
 					if (curriculumCatalogue.isCurriculumPresent(activeCurrTitle)) {
 						curriculumCatalogue.triggerDeleteCurriculum(activeCurrTitle);
 						curriculumCatalogue.confirmDeleteCurriculum();
 					}
 				} catch (Exception ignored) {}
 			}
+			curriculumCatalogue.closeDialogIfOpen();
 			curriculumCatalogue.clearAllFilters();
 		}
 	}
@@ -98,9 +108,10 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 		boolean deleted = false;
 
 		try {
-			// 1. Create Assessment
+			// 1. Create Assessment (at least 1 question is required in Staging 3)
 			assessments.clickCreateAssessment();
 			Assert.assertTrue(assessments.isFormPageLoaded(), "Create Assessment form should be loaded");
+			assessments.selectFirstAvailableQuestion();
 
 			ToastResponse createToast = assessments.createAssessmentWithToast(
 					dynamicAssessmentName,
@@ -146,6 +157,7 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 		} finally {
 			if (!deleted) {
 				try {
+					assessments.closeDialogIfOpen();
 					assessments.clickAssessments();
 					assessments.searchAssessments(activeAssessmentName);
 					assessments.triggerDeleteAssessment(activeAssessmentName);
@@ -153,6 +165,7 @@ public class CatalogueAndGovernanceTest extends BaseTest {
 				} catch (Exception ignored) {
 				}
 			}
+			assessments.closeDialogIfOpen();
 			assessments.clearAllFilters();
 		}
 	}

@@ -74,30 +74,30 @@ public class CurriculumCatalogue extends AbstractComponent {
 	private WebElement curriculumCountLabel;
 
 	// Grid Cards & Table Rows
-	@FindBy(xpath = "//div[contains(@class,'group relative flex flex-col rounded-2xl border bg-titan-card')]")
+	@FindBy(xpath = "//div[contains(@class,'cur-card')]")
 	private List<WebElement> curriculumCards;
 
 	@FindBy(xpath = "//table//tbody//tr")
 	private List<WebElement> curriculumTableRows;
 
 	// Delete Curriculum Modal
-	@FindBy(xpath = "//h3[contains(text(),'Delete Curriculum?')] | //div[contains(@class,'TitanModal')]//div[contains(text(),'Delete Curriculum?')]")
+	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Delete Curriculum?')] | //div[@role='dialog']//div[contains(text(),'Delete Curriculum?')]")
 	private WebElement deleteModalTitle;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(.,'Delete') and (contains(@class,'danger') or contains(@class,'bg-titan-danger'))]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(normalize-space(),'Delete') and (contains(@class,'danger') or contains(@class,'bg-titan-danger') or @data-variant='danger')]")
 	private WebElement confirmDeleteButton;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(text(),'Cancel')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Cancel']")
 	private WebElement cancelDeleteButton;
 
 	// =========================================================================
 	// 2. MANAGE ACCESS MODAL LOCATORS
 	// =========================================================================
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//h3[contains(text(),'Manage Access')] | //div[contains(@class,'TitanModal')]//div[contains(text(),'Manage Access')]")
+	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Manage Access')] | //div[@role='dialog']//div[contains(text(),'Manage Access')]")
 	private WebElement accessModalTitle;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//input[contains(@placeholder,'Search organisations')]")
+	@FindBy(xpath = "//div[@role='dialog']//input[contains(@placeholder,'Search organisations')]")
 	private WebElement accessSearchInput;
 
 	@FindBy(xpath = "//button[contains(.,'+ Add Organisation')]")
@@ -106,7 +106,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 	@FindBy(xpath = "//button[contains(.,'Save Access') or contains(.,'Saving')]")
 	private WebElement saveAccessButton;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(.,'Cancel')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(.,'Cancel')]")
 	private WebElement cancelAccessButton;
 
 	// =========================================================================
@@ -221,23 +221,23 @@ public class CurriculumCatalogue extends AbstractComponent {
 	private WebElement uploadAllLessonsButton;
 
 	// Version History Modal
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//h3[contains(text(),'Version history')] | //div[contains(@class,'TitanModal')]//div[contains(text(),'Version history')]")
+	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Version history')] | //div[@role='dialog']//div[contains(text(),'Version history')]")
 	private WebElement versionHistoryModalTitle;
 
 	@FindBy(xpath = "//input[contains(@placeholder,'Why are you reverting')]")
 	private WebElement revertReasonInput;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(.,'Revert to v')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(.,'Revert to v')]")
 	private WebElement confirmRevertButton;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(.,'Upload as v') or (contains(.,'Save') and contains(.,'v'))]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(.,'Upload as v') or (contains(.,'Save') and contains(.,'v'))]")
 	private WebElement uploadNewVersionButton;
 
 	@FindBy(xpath = "//textarea[contains(@placeholder,'Updated slide') or contains(@placeholder,'notes')]")
 	private WebElement versionNotesTextarea;
 
 	// Delete Lesson Modal
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(.,'Remove') and contains(@class,'danger')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(.,'Remove') and (contains(@class,'danger') or @data-variant='danger')]")
 	private WebElement confirmRemoveLessonButton;
 
 
@@ -391,8 +391,12 @@ public class CurriculumCatalogue extends AbstractComponent {
 
 	@StepName("Check if Curriculum '{0}' is Present")
 	public boolean isCurriculumPresent(String title) {
-		return getDisplayedCurriculumTitles().stream()
-				.anyMatch(t -> t.equalsIgnoreCase(title) || t.contains(title));
+		try {
+			return waitUtils.waitUntil(d -> getDisplayedCurriculumTitles().stream()
+					.anyMatch(t -> t.equalsIgnoreCase(title) || t.contains(title)), 10);
+		} catch (Exception e) {
+			return false;
+		}
 	}
 
 	public WebElement findCardByTitle(String title) {
@@ -448,7 +452,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 			clearAllFilters();
 			waitForLoadingToComplete();
 			if (isGridViewActive()) {
-				List<WebElement> cards = driver.findElements(By.xpath("//div[contains(@class,'group relative flex flex-col rounded-2xl border bg-titan-card')]"));
+				List<WebElement> cards = driver.findElements(By.xpath("//div[contains(@class,'cur-card')]"));
 				if (cards.isEmpty()) return false;
 				WebElement detailsBtn = cards.get(0).findElement(By.xpath(".//button[contains(.,'Details')]"));
 				waitUtils.waitForClickable(detailsBtn);
@@ -546,7 +550,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 				WebElement menuBtn = card.findElement(By.xpath(".//button[@aria-label='Curriculum actions']"));
 				waitUtils.waitForClickable(menuBtn);
 				menuBtn.click();
-				WebElement editOption = driver.findElement(By.xpath("//button[contains(.,'Edit')]"));
+				WebElement editOption = card.findElement(By.xpath(".//button[contains(.,'Edit')]"));
 				waitUtils.waitForClickable(editOption);
 				editOption.click();
 			} else {
@@ -573,7 +577,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 				WebElement menuBtn = card.findElement(By.xpath(".//button[@aria-label='Curriculum actions']"));
 				waitUtils.waitForClickable(menuBtn);
 				menuBtn.click();
-				WebElement deleteOption = driver.findElement(By.xpath("//button[contains(.,'Delete')]"));
+				WebElement deleteOption = card.findElement(By.xpath(".//button[contains(.,'Delete')]"));
 				waitUtils.waitForClickable(deleteOption);
 				deleteOption.click();
 			} else {
@@ -629,14 +633,14 @@ public class CurriculumCatalogue extends AbstractComponent {
 
 		searchOrgInAccessModal(orgName);
 
-		By addBtnLocator = By.xpath("//div[contains(@class,'TitanModal')]//div[contains(@class,'rounded-lg')][.//p[contains(text(),'" + orgName + "')]]//button[contains(.,'+ Add')]");
+		By addBtnLocator = By.xpath("//div[@role='dialog']//div[contains(@class,'rounded-lg')][.//p[contains(text(),'" + orgName + "')]]//button[contains(.,'+ Add')]");
 		waitUtils.waitForClickable(addBtnLocator);
 		driver.findElement(addBtnLocator).click();
 	}
 
 	@StepName("Remove organisation access in modal: {0}")
 	public void removeOrgAccess(String orgName) {
-		By removeBtnLocator = By.xpath("//div[contains(@class,'TitanModal')]//div[contains(@class,'rounded-lg')][.//p[contains(text(),'" + orgName + "')]]//button[contains(@class,'text-titan-muted')]");
+		By removeBtnLocator = By.xpath("//div[@role='dialog']//div[contains(@class,'rounded-lg')][.//p[contains(text(),'" + orgName + "')]]//button[contains(@class,'text-titan-muted')]");
 		waitUtils.waitForClickable(removeBtnLocator);
 		driver.findElement(removeBtnLocator).click();
 	}
@@ -839,7 +843,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 
 	@StepName("Select Content Type Pill: {0}")
 	public void selectContentTypePill(String type) {
-		By pill = By.xpath("//div[contains(@class,'TitanModal')]//button[contains(.,'" + type + "')]");
+		By pill = By.xpath("//div[@role='dialog']//button[contains(.,'" + type + "')]");
 		waitUtils.waitForClickable(pill);
 		driver.findElement(pill).click();
 	}
@@ -907,7 +911,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 
 	@StepName("Revert Lesson Version in Modal: version={0}, reason={1}")
 	public void revertLessonVersion(String version, String reason) {
-		By revertBtnLocator = By.xpath("//div[contains(@class,'TitanModal')]//div[contains(@class,'rounded-lg')][.//span[contains(text(),'v" + version + "')]]//button[contains(.,'Revert')]");
+		By revertBtnLocator = By.xpath("//div[@role='dialog']//div[contains(@class,'rounded-lg')][.//span[contains(text(),'v" + version + "')]]//button[contains(.,'Revert')]");
 		waitUtils.waitForClickable(revertBtnLocator);
 		driver.findElement(revertBtnLocator).click();
 
@@ -926,7 +930,7 @@ public class CurriculumCatalogue extends AbstractComponent {
 		fileUploadInput.sendKeys(filePath);
 
 		if (changeType != null) {
-			By typeBtn = By.xpath("//div[contains(@class,'TitanModal')]//button[contains(.,'" + changeType.toUpperCase() + "')]");
+			By typeBtn = By.xpath("//div[@role='dialog']//button[contains(.,'" + changeType.toUpperCase() + "')]");
 			waitUtils.waitForClickable(typeBtn);
 			driver.findElement(typeBtn).click();
 		}

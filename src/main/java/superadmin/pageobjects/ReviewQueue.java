@@ -79,7 +79,10 @@ public class ReviewQueue extends AbstractComponent {
 	@FindBy(xpath = "//h1")
 	private WebElement detailModuleTitle;
 
-	@FindBy(xpath = "//div[contains(@class,'flex')]//span[contains(@class,'rounded-full') and (contains(text(),'Pending') or contains(text(),'Approved') or contains(text(),'Rejected') or contains(text(),'Archived'))]")
+	private static final By DETAIL_STATUS_BADGE_BY = By.xpath(
+			"//h1/following-sibling::span[1] | //div[contains(@class,'flex')]//span[contains(@class,'rounded-full') and (contains(normalize-space(),'Pending') or contains(normalize-space(),'Approved') or contains(normalize-space(),'Rejected') or contains(normalize-space(),'Archived'))]");
+
+	@FindBy(xpath = "//h1/following-sibling::span[1] | //div[contains(@class,'flex')]//span[contains(@class,'rounded-full') and (contains(normalize-space(),'Pending') or contains(normalize-space(),'Approved') or contains(normalize-space(),'Rejected') or contains(normalize-space(),'Archived'))]")
 	private WebElement detailStatusBadge;
 
 	@FindBy(xpath = "//h2[contains(text(),'Module Overview')]/following-sibling::p")
@@ -332,14 +335,18 @@ public class ReviewQueue extends AbstractComponent {
 
 	@StepName("Get Detail Page Module Title")
 	public String getDetailModuleTitle() {
-		waitElementToBeClickable(detailModuleTitle);
-		return detailModuleTitle.getText().trim();
+		WebElement title = waitUtils.waitForVisibility(By.xpath("//h1"));
+		return title.getText().trim();
 	}
 
 	@StepName("Get Detail Page Status Badge Text")
 	public String getDetailStatus() {
-		waitElementToBeClickable(detailStatusBadge);
-		return detailStatusBadge.getText().trim();
+		WebElement badge = waitUtils.waitUntil(d -> {
+			List<WebElement> found = d.findElements(DETAIL_STATUS_BADGE_BY);
+			return (!found.isEmpty() && found.get(0).isDisplayed() && !found.get(0).getText().trim().isEmpty())
+					? found.get(0) : null;
+		}, 15);
+		return badge.getText().trim();
 	}
 
 	@StepName("Get Detail Page Version")
@@ -585,21 +592,53 @@ public class ReviewQueue extends AbstractComponent {
 		List<WebElement> searchInputs = driver.findElements(By.xpath("//input[contains(@placeholder,'Search module or developer')]"));
 		if (!searchInputs.isEmpty() && searchInputs.get(0).isDisplayed()) {
 			clearAndType(searchInputs.get(0), moduleName);
+			try {
+				searchInputs.get(0).sendKeys(org.openqa.selenium.Keys.ENTER);
+			} catch (Exception ignored) {}
 			waitForLoadingToComplete();
 		}
 		By approveBtnBy = isDelete
 				? By.xpath("//div[contains(@class,'rounded') and .//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'approve') and contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete')]")
 				: By.xpath("//div[contains(@class,'rounded') and .//*[contains(normalize-space(),'" + safe + "')]]//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'approve') and not(contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete'))]");
+		try {
+			waitUtils.waitUntil(d -> {
+				List<WebElement> found = d.findElements(approveBtnBy);
+				return !found.isEmpty() && found.get(0).isDisplayed();
+			}, 10);
+		} catch (Exception e) {
+			return null;
+		}
 		List<WebElement> btns = driver.findElements(approveBtnBy);
 		if (btns.isEmpty()) {
 			return null;
 		}
 		waitUtils.scrollIntoView(btns.get(0));
-		clickUsingJS(btns.get(0));
+		waitUtils.waitForClickable(btns.get(0));
+		try {
+			btns.get(0).click();
+		} catch (Exception e) {
+			clickUsingJS(btns.get(0));
+		}
 		By confirmBy = By.xpath("//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'approve') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'delete') or contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'confirm')]");
 		WebElement confirmBtn = waitUtils.waitForVisibility(confirmBy);
-		clickUsingJS(confirmBtn);
-		ToastResponse toast = toastUtils.captureToast();
+		waitUtils.waitForClickable(confirmBtn);
+		try {
+			confirmBtn.click();
+		} catch (Exception e) {
+			clickUsingJS(confirmBtn);
+		}
+		By modalErrorBy = By.xpath("//div[@role='dialog']//p[contains(@class,'danger')]");
+		waitUtils.waitUntil(d -> toastUtils.hasVisibleToast()
+				|| !d.findElements(modalErrorBy).isEmpty()
+				|| d.findElements(By.xpath("//div[@role='dialog']")).isEmpty(), 25);
+		List<WebElement> modalErrors = driver.findElements(modalErrorBy);
+		if (!modalErrors.isEmpty() && modalErrors.get(0).isDisplayed()) {
+			throw new IllegalStateException("Change request approval failed in modal: " + modalErrors.get(0).getText().trim());
+		}
+		if (!toastUtils.hasVisibleToast()) {
+			return null;
+		}
+		ToastResponse toast = toastUtils.captureToast(5);
 		toastUtils.waitForToastToDisappear();
 		return toast;
 	}

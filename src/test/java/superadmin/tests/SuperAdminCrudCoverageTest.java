@@ -149,7 +149,9 @@ public class SuperAdminCrudCoverageTest extends BaseTest {
 		Assert.assertTrue(serviceNotices.isPageLoaded(), "Service Notices page must load");
 
 		try {
-			ToastResponse createToast = serviceNotices.createNoticeTemplate(tplName, "Scheduled Maintenance " + suffix, "Platform maintenance notice verification");
+			// Pass a non-blank impact value to avoid Staging frontend bug in TemplatesTab.jsx:48-50
+			// (backend stores blank impact as null; Edit Save calls form.impact.trim() outside try/catch/finally, freezing Save button).
+			ToastResponse createToast = serviceNotices.createNoticeTemplate(tplName, "Scheduled Maintenance " + suffix, "Platform maintenance notice verification", null, null, "Client Portal & API");
 			Assert.assertEquals(createToast.getType(), "success", "Expected success toast creating notice template: " + createToast.getMessage());
 			Assert.assertTrue(serviceNotices.isTemplatePresent(tplName), "Notice template should appear in table");
 

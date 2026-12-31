@@ -83,20 +83,20 @@ public class Assessments extends AbstractComponent {
 	private List<WebElement> assessmentCards;
 
 	// Delete Assessment Modal
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//h3[contains(text(),'Delete Assessment?')] | //div[contains(@class,'TitanModal')]//div[contains(text(),'Delete Assessment?')]")
+	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Delete Assessment?')] | //div[@role='dialog']//h2[contains(text(),'Delete Assessment?')] | //div[@role='dialog']//div[contains(text(),'Delete Assessment?')]")
 	private WebElement deleteModalTitle;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(.,'Delete') and (contains(@class,'danger') or contains(@class,'bg-titan-danger'))]")
+	@FindBy(xpath = "//div[@role='dialog']//button[contains(normalize-space(),'Delete') and (contains(@class,'danger') or contains(@class,'bg-titan-danger') or @data-variant='danger')]")
 	private WebElement confirmDeleteButton;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(text(),'Cancel')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Cancel']")
 	private WebElement cancelDeleteButton;
 
 	// Assigned Curricula Modal
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//h3[contains(text(),'Assigned Curriculums')] | //div[contains(@class,'TitanModal')]//div[contains(text(),'Assigned Curriculums')]")
+	@FindBy(xpath = "//div[@role='dialog']//h3[contains(text(),'Assigned Curriculums')] | //div[@role='dialog']//h2[contains(text(),'Assigned Curriculums')] | //div[@role='dialog']//div[contains(text(),'Assigned Curriculums')]")
 	private WebElement assignedCurriculaModalTitle;
 
-	@FindBy(xpath = "//div[contains(@class,'TitanModal')]//button[contains(text(),'Close')]")
+	@FindBy(xpath = "//div[@role='dialog']//button[normalize-space()='Close']")
 	private WebElement closeAssignedCurriculaModalButton;
 
 	// =========================================================================
@@ -264,13 +264,17 @@ public class Assessments extends AbstractComponent {
 
 	@StepName("Clear All Filters")
 	public void clearAllFilters() {
+		closeDialogIfOpen();
 		try {
 			waitUtils.waitForClickable(clearFiltersButton);
 			clearFiltersButton.click();
 			waitForLoadingToComplete();
 		} catch (Exception e) {
-			searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE, org.openqa.selenium.Keys.ENTER);
-			waitForLoadingToComplete();
+			try {
+				waitUtils.waitForVisibility(searchInput);
+				searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE, org.openqa.selenium.Keys.ENTER);
+				waitForLoadingToComplete();
+			} catch (Exception ignored) {}
 		}
 	}
 
@@ -538,6 +542,20 @@ public class Assessments extends AbstractComponent {
 		WebElement row = waitUtils.waitForVisibility(qRow);
 		waitUtils.waitForClickable(row);
 		row.click();
+	}
+
+	@StepName("Select First Available Question")
+	public void selectFirstAvailableQuestion() {
+		switchQuestionTab("available");
+		By firstRowBy = By.xpath("(//div[contains(@class,'max-h-[420px]')]//div[@role='button'])[1]");
+		WebElement row = waitUtils.waitForVisibility(firstRowBy);
+		waitUtils.scrollIntoView(row);
+		waitUtils.waitForClickable(firstRowBy);
+		row.click();
+		waitUtils.waitUntil(d -> {
+			List<WebElement> selTabs = d.findElements(By.xpath("//button[contains(.,'Selected Questions') and not(contains(.,'Selected Questions 0'))]"));
+			return !selTabs.isEmpty();
+		}, 5);
 	}
 
 	@StepName("Remove Selected Question: {0}")

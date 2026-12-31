@@ -132,7 +132,16 @@ public class ServiceNotices extends AbstractComponent {
 		clickMenuTriggerAndSelect(menuBtnBy, "Edit");
 		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
 		clearAndType(waitUtils.waitForVisibility(By.id("tpl-title")), updatedTitle);
-		clickUsingJS(waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or normalize-space()='Save']")));
+		// Use native click on form submit button so React form onSubmit fires reliably
+		By saveBtnBy = By.xpath("//div[@role='dialog']//button[@type='submit' and contains(normalize-space(),'Save')]");
+		WebElement saveBtn = waitUtils.waitForVisibility(saveBtnBy);
+		waitUtils.scrollIntoView(saveBtn);
+		waitUtils.waitForClickable(saveBtnBy);
+		try {
+			driver.findElement(saveBtnBy).click();
+		} catch (Exception e) {
+			clickUsingJS(driver.findElement(saveBtnBy));
+		}
 		ToastResponse toast = toastUtils.captureToast(35);
 		toastUtils.waitForToastToDisappear();
 		return toast;
