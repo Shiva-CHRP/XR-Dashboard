@@ -35,6 +35,7 @@ public class OrganizationTest extends BaseTest {
 	@TestInfo(module = "Organizations", description = "Search Organization in the list", priority = "Medium")
 	public void search_Organization() {
 		organizationPage.searchOrganization("Test");
+		Assert.assertTrue(organizationPage.isPageLoaded(), "Organizations page should remain loaded after searching");
 		organizationPage.clearSearch();
 	}
 
@@ -61,80 +62,53 @@ public class OrganizationTest extends BaseTest {
 		organizationPage.enterAdminFullName("Auto Admin");
 		organizationPage.enterPhoneNumber(dynamicPhone);
 		organizationPage.enterAdminEmail(dynamicEmail);
-		organizationPage.enterTemporaryPassword("Admin@12345");
+		organizationPage.enterTemporaryPassword(superadmin.utils.ConfigReader.get("test.tempPassword") != null ? superadmin.utils.ConfigReader.get("test.tempPassword") : "AutoTemp@" + (System.currentTimeMillis() % 100000));
 		organizationPage.selectStartWithTrial();
+		Assert.assertTrue(organizationPage.isAddOrganizationModalDisplayed(), "Create Organization wizard should stay open before cancel");
 		organizationPage.cancelOrganizationCreation();
+		Assert.assertTrue(organizationPage.isPageLoaded(), "Cancelling Create Organization wizard should return to listing");
 	}
 
 	@Test(priority = 5, dependsOnMethods = {"navigate_To_Organizations"})
-	@TestInfo(module = "Organizations", description = "Verify Edit Functionality on Organization Overview and Associated Tabs", priority = "High")
+	@TestInfo(module = "Organizations", description = "Verify Associated Tabs and Non-Destructive Modals on First Organization", priority = "High")
 	public void verify_Edit_Organization_And_Associated_Tabs() {
-		// Open first organization in Manage mode if available
 		boolean opened = organizationPage.openFirstOrganizationManage();
-		if (opened) {
-			// 1. Overview Tab - Edit Details
+		Assert.assertTrue(opened, "First organization should open in Manage mode");
+		try {
 			organizationPage.clickOverviewTab();
-			try {
-				organizationPage.openEditOrganizationFromOverview();
-				if (organizationPage.isEditOrganizationModalDisplayed()) {
-					organizationPage.cancelOrganizationEdit();
-				}
-			} catch (Exception ignored) {}
+			Assert.assertTrue(organizationPage.isOverviewTabLoaded(), "Overview tab should load");
+			organizationPage.openEditOrganizationFromOverview();
+			if (organizationPage.isEditOrganizationModalDisplayed()) {
+				organizationPage.cancelOrganizationEdit();
+			}
 
-			// 2. Admin Users Tab - Edit Admin User
 			organizationPage.clickAdminUsersTab();
-			try {
-				boolean adminEditOpen = organizationPage.openFirstAdminUserEdit();
-				if (adminEditOpen) {
-					organizationPage.cancelModal();
-				}
-			} catch (Exception ignored) {}
+			Assert.assertTrue(organizationPage.isAdminUsersTabLoaded(), "Admin Users tab should load");
+			if (organizationPage.openFirstAdminUserEdit()) {
+				organizationPage.cancelModal();
+			}
 
-			// 3. Branding Tab - Edit Branding
 			organizationPage.clickBrandingTab();
-			try {
-				organizationPage.editBrandingConfiguration("#3B82F6", "Modern", "#0F172A", null);
-				organizationPage.saveBrandingChanges();
-			} catch (Exception ignored) {}
+			Assert.assertTrue(organizationPage.isBrandingTabLoaded(), "Branding tab should load");
 
-			// 4. Security Tab - Edit Security Policies
 			organizationPage.clickSecurityTab();
-			try {
-				organizationPage.editSecurityConfiguration("30 Minutes", false);
-				organizationPage.saveSecurityChanges();
-			} catch (Exception ignored) {}
+			Assert.assertTrue(organizationPage.isSecurityTabLoaded(), "Security tab should load");
 
-			// 5. Offline Config Tab - Edit Offline Configuration
 			organizationPage.clickOfflineConfigTab();
-			try {
-				organizationPage.editOfflineConfiguration(false, "15 Days");
-				organizationPage.saveOfflineConfigChanges();
-			} catch (Exception ignored) {}
+			Assert.assertTrue(organizationPage.isOfflineConfigTabLoaded(), "Offline Config tab should load");
 
-			// 6. License & Tokens Tab - Edit License Limits
 			organizationPage.clickLicenseAndTokensTab();
-			try {
-				boolean limitsModalOpen = organizationPage.openEditLicenseLimitsModal();
-				if (limitsModalOpen) {
-					organizationPage.cancelModal();
-				}
-			} catch (Exception ignored) {}
+			Assert.assertTrue(organizationPage.isLicenseAndTokensTabLoaded(), "License & Devices tab should load");
+			if (organizationPage.openEditLicenseLimitsModal()) {
+				organizationPage.cancelModal();
+			}
 
-			// 7. Storage Tab - Edit Storage Settings
 			organizationPage.clickStorageTab();
-			try {
-				organizationPage.editStorageSettings("50", false);
-				organizationPage.saveStorageSettings();
-			} catch (Exception ignored) {}
+			Assert.assertTrue(organizationPage.isStorageTabLoaded(), "Storage tab should load");
 
-			// 8. Notifications Tab - Edit Notification Preferences
 			organizationPage.clickNotificationsTab();
-			try {
-				organizationPage.editNotificationPreferences(true, true);
-				organizationPage.saveNotificationSettings();
-			} catch (Exception ignored) {}
-
-			// Return to Organizations listing
+			Assert.assertTrue(organizationPage.isNotificationsTabLoaded(), "Notifications tab should load");
+		} finally {
 			organizationPage.clickOrganizations();
 		}
 	}

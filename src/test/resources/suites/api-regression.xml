@@ -21,6 +21,7 @@
             <package name="api.client"/>
             <package name="api.learning"/>
             <package name="api.notification"/>
+            <package name="api.cloudsync"/>
             <package name="api.offline"/>
             <package name="api.e2e"/>
         </packages>

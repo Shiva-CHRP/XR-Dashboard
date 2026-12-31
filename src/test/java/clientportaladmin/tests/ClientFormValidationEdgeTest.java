@@ -50,8 +50,16 @@ public class ClientFormValidationEdgeTest extends ClientBaseTest {
 		users.enterFullName("Draft Dummy Name");
 		users.closeAddUserModal();
 
-		// Reopen modal to verify clean state
+		// Reopen modal and assert clean state (no leftover draft text)
 		users.clickAddUser();
+		String reopenedName = "";
+		java.util.List<org.openqa.selenium.WebElement> nameInputs = driver.findElements(
+				org.openqa.selenium.By.xpath("//div[@role='dialog']//input[@name='fullName' or contains(@placeholder,'Full name') or contains(@placeholder,'Full Name') or contains(@placeholder,'Enter name')]"));
+		if (!nameInputs.isEmpty()) {
+			reopenedName = nameInputs.get(0).getAttribute("value");
+		}
+		softAssert.assertTrue(reopenedName == null || reopenedName.trim().isEmpty(),
+				"Full Name field should be reset after cancelling modal, found: " + reopenedName);
 		users.closeAddUserModal();
 		softAssert.assertAll();
 	}

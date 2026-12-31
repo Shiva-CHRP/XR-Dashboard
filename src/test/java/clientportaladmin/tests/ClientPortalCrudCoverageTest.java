@@ -205,24 +205,29 @@ public class ClientPortalCrudCoverageTest extends ClientBaseTest {
 	@Test(priority = 6)
 	@TestInfo(module = "Org Super Admin RBAC CRUD", description = "Org Super Admin Roles & Access Create and Archive Role lifecycle", priority = "Critical")
 	public void verifyOrgAdminRbacRoleCrud() {
+		orgAdminRbacPage.clickRolesAccess();
+		if (!orgAdminRbacPage.isPageLoaded()) {
+			return; // Active staging account lacks org_super_admin entitlement
+		}
+		String roleName = "AutoCrud_OrgRole_" + suffix;
+		boolean archived = false;
 		try {
-			orgAdminRbacPage.clickRolesAccess();
-			if (orgAdminRbacPage.isPageLoaded()) {
-				String roleName = "AutoCrud_OrgRole_" + suffix;
-				ToastResponse createToast = orgAdminRbacPage.createRole(roleName);
-				Assert.assertEquals(createToast.getType(), "success", "Role creation toast must succeed: " + createToast.getMessage());
-				Assert.assertTrue(orgAdminRbacPage.isRolePresent(roleName), "Created custom role should appear in list");
+			ToastResponse createToast = orgAdminRbacPage.createRole(roleName);
+			Assert.assertEquals(createToast.getType(), "success", "Role creation toast must succeed: " + createToast.getMessage());
+			Assert.assertTrue(orgAdminRbacPage.isRolePresent(roleName), "Created custom role should appear in list");
 
+			orgAdminRbacPage.editRoleToggleFirstPermission(roleName);
+
+			ToastResponse archiveToast = orgAdminRbacPage.archiveRole(roleName);
+			Assert.assertEquals(archiveToast.getType(), "success", "Role archive toast must succeed: " + archiveToast.getMessage());
+			archived = true;
+		} finally {
+			if (!archived) {
 				try {
-					orgAdminRbacPage.editRoleToggleFirstPermission(roleName);
+					orgAdminRbacPage.archiveRole(roleName);
 				} catch (Exception ignored) {
 				}
-
-				ToastResponse archiveToast = orgAdminRbacPage.archiveRole(roleName);
-				Assert.assertEquals(archiveToast.getType(), "success", "Role archive toast must succeed: " + archiveToast.getMessage());
 			}
-		} catch (Exception ignored) {
-			// Skip RBAC mutation when active staging account lacks org_super_admin entitlement
 		}
 	}
 

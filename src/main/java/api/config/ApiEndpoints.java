@@ -12,12 +12,15 @@ public final class ApiEndpoints {
     public static final String GATEWAY_MAINTENANCE_ENABLE = "/api/admin/maintenance/enable";
     public static final String GATEWAY_MAINTENANCE_DISABLE = "/api/admin/maintenance/disable";
 
-    // Identity Service (:5001)
+    // Identity Service
     public static final String AUTH_LOGIN = "/api/auth/login";
     public static final String AUTH_REFRESH = "/api/auth/refresh";
     public static final String AUTH_ME = "/api/auth/me";
+    public static final String AUTH_ME_AVATAR = "/api/auth/me/avatar";
     public static final String AUTH_LOGOUT = "/api/auth/logout";
     public static final String AUTH_FORCE_LOGOUT_AND_LOGIN = "/api/auth/sessions/force-logout-and-login";
+    public static final String AUTH_SESSIONS = "/api/auth/sessions";
+    public static final String AUTH_MFA_SETUP = "/api/auth/mfa/setup";
 
     // User Service (Staging HTTPS)
     public static final String USERS = "/api/users";
@@ -40,11 +43,14 @@ public final class ApiEndpoints {
     public static final String SA_DATA_RETENTION = "/api/super-admin/data-retention";
     public static final String SA_PRODUCT_TEMPLATES = "/api/super-admin/product/templates";
     public static final String SA_ORG_RBAC_OVERVIEW = "/api/super-admin/organizations/{orgId}/rbac/overview";
+    public static final String SA_AUDIT_RECORD_EXPORT = "/api/super-admin/audit-logs/record-export";
+    public static final String SA_RECOVERY = "/api/super-admin/recovery";
     public static final String USERS_ME_PRIVACY = "/api/users/me/privacy";
     public static final String DEVICES_AUDIT_LOGS = "/api/v1/devices/audit-logs";
 
     // License Service (Staging HTTPS)
     public static final String LICENSES = "/api/super-admin/internal/licence";
+    public static final String LICENSES_GENERATE = "/api/super-admin/internal/licence/generate";
     public static final String LICENSES_ID = "/api/super-admin/internal/licence/{id}";
     public static final String LICENSES_BY_ORG = "/api/super-admin/internal/licence/organization/{orgId}";
     public static final String LICENSES_OVERVIEW_BY_ORG = "/api/super-admin/internal/licence/organization/{orgId}/overview";
@@ -56,6 +62,11 @@ public final class ApiEndpoints {
     public static final String INVOICES_BY_ORG = "/api/super-admin/invoices/organization/{orgId}";
 
     // Client Service (Staging HTTPS)
+    public static final String CLIENT_AUTH_LOGIN = "/api/client/auth/login";
+    public static final String CLIENT_EXPORTS_RECORD = "/api/client/exports/record";
+    public static final String CLIENT_RECOVERY = "/api/client/recovery";
+    public static final String CLIENT_PUBLIC_CERT_VERIFY = "/api/client/certificates/verify/{certificateId}";
+    public static final String CLIENT_ORG_MICROSOFT_SSO = "/api/client/super-admin/organizations/{orgId}/microsoft-sso";
     public static final String CLIENTS = "/api/client/admin/employees";
     public static final String CLIENTS_ID = "/api/client/admin/employees/{id}";
     public static final String CLIENT_ADMIN_DASHBOARD_COUNTS = "/api/client/admin/dashboard/counts";
@@ -73,32 +84,43 @@ public final class ApiEndpoints {
     public static final String CLIENT_ADMIN_RBAC_OVERVIEW = "/api/client/admin/rbac/overview";
     public static final String CLIENT_ADMIN_CERT_VALIDITY = "/api/client/admin/certificate-validity";
     public static final String CLIENT_ADMIN_DOCUMENTS = "/api/client/admin/documents";
-    public static final String CLIENT_MEDIA = "/api/client/media";
+    public static final String CLIENT_MEDIA = "/api/client/media/images";
+    public static final String CLIENT_MEDIA_IMAGES = "/api/client/media/images";
+    public static final String CLIENT_MEDIA_VIDEOS = "/api/client/media/videos";
     public static final String CLIENT_ADMIN_TRAINING_RECORD = "/api/client/admin/training-record";
 
-    // Learning Service (:5005)
+    // Learning Service
     public static final String LEARNING_CATALOG = "/api/learning/catalog";
     public static final String LEARNING_PACKAGES = "/api/learning/packages";
     public static final String LEARNING_LRS_INFO = "/api/learning/lrs/info";
     public static final String LEARNING_LRS_STATEMENTS = "/api/learning/lrs/statements";
 
-    // Notification Service (:5006)
+    // Notification Service
     public static final String NOTIFICATIONS_SEND = "/api/notifications/send";
+    public static final String NOTIFICATIONS_INTERNAL_SEND = "/api/internal/notifications/send";
     public static final String NOTIFICATIONS_HISTORY = "/api/notifications";
     public static final String SERVICE_NOTICES = "/api/service-notices";
     public static final String SERVICE_NOTICE_TEMPLATES = "/api/service-notice-templates";
 
-    // CloudSync Service (:5007)
-    public static final String CLOUDSYNC_TRIGGER = "/api/sync/trigger";
-    public static final String CLOUDSYNC_STATUS = "/api/sync/status";
+    // CloudSync Service (Staging HTTPS)
+    public static final String CLOUDSYNC_OVERVIEW = "/api/admin/sync/overview";
+    public static final String CLOUDSYNC_HEALTH = "/api/admin/sync/health";
+    public static final String CLOUDSYNC_HEALTH_BY_ORG = "/api/admin/sync/health/{orgId}";
+    public static final String CLOUDSYNC_RESYNC_BY_ORG = "/api/admin/sync/resync/{orgId}";
+    public static final String CLOUDSYNC_NETWORK_STATUS = "/api/network/status";
+    public static final String CLOUDSYNC_DEVICE_NAME = "/api/sync/mdm/devices/name";
+    public static final String CLOUDSYNC_DEVICE_RECOVERY_KEYS = "/api/sync/device/recovery-keys/current";
+    public static final String CLOUDSYNC_ADMIN_RECOVERY_KEYS_BY_ORG = "/api/admin/sync/organizations/{orgId}/device-recovery-keys";
+    public static final String CLOUDSYNC_TRIGGER = CLOUDSYNC_RESYNC_BY_ORG;
+    public static final String CLOUDSYNC_STATUS = CLOUDSYNC_HEALTH;
 
-    // Offline Service (:5008)
+    // Offline Service (:5008 - pending public HTTPS URL)
     public static final String OFFLINE_SYNC_TRIGGER = "/api/sync/trigger";
-    public static final String OFFLINE_DEVICE_REGISTER = "/api/device-registration";
-    public static final String OFFLINE_DEVICE_STATUS = "/api/device-gate/status";
+    public static final String OFFLINE_DEVICE_REGISTER = "/api/device/register";
+    public static final String OFFLINE_DEVICE_STATUS = "/api/device/status";
     public static final String OFFLINE_DEVLAB_UNLOCK = "/api/dev-lab/auth/unlock";
     public static final String OFFLINE_DEVLAB_MODULES = "/api/dev-lab/modules";
     public static final String OFFLINE_TRAINING_EXE_MODULES = "/api/training/exe/modules";
     public static final String OFFLINE_TRAINING_APK_MODULES = "/api/training/apk/modules";
-    public static final String OFFLINE_DEVICE_RECOVERY_KEYS = "/api/sync/device/recovery-keys";
+    public static final String OFFLINE_DEVICE_RECOVERY_KEYS = CLOUDSYNC_DEVICE_RECOVERY_KEYS;
 }

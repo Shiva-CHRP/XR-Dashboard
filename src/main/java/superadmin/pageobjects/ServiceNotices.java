@@ -54,17 +54,74 @@ public class ServiceNotices extends AbstractComponent {
 
 	@StepName("Create Notice Template: {0}")
 	public ToastResponse createNoticeTemplate(String templateName, String title, String message) {
+		return createNoticeTemplate(templateName, title, message, null, null, null);
+	}
+
+	@StepName("Create Notice Template: {0} (type={3}, severity={4})")
+	public ToastResponse createNoticeTemplate(String templateName, String title, String message, String type, String severity, String impact) {
 		selectTab("Templates");
 		clickActionButton("Create", "Create");
 		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
 		clearAndType(waitUtils.waitForVisibility(By.id("tpl-name")), templateName);
+		if (type != null && !type.isBlank()) {
+			selectFieldById("tpl-type", type);
+		}
+		if (severity != null && !severity.isBlank()) {
+			selectFieldById("tpl-severity", severity);
+		}
 		clearAndType(waitUtils.waitForVisibility(By.id("tpl-title")), title);
 		clearAndType(waitUtils.waitForVisibility(By.id("tpl-message")), message);
+		if (impact != null && !impact.isBlank()) {
+			List<WebElement> impactEls = driver.findElements(By.id("tpl-impact"));
+			if (!impactEls.isEmpty()) clearAndType(impactEls.get(0), impact);
+		}
 		WebElement submitBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or normalize-space()='Create']"));
 		clickUsingJS(submitBtn);
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;
+	}
+
+	@StepName("Compose Service Notice Draft: {0}")
+	public void fillComposeNotice(String templateLabel, String message, String impact) {
+		selectTab("Compose");
+		if (templateLabel != null && !templateLabel.isBlank()) {
+			selectFieldById("sn-template", templateLabel);
+		}
+		if (message != null && !message.isBlank()) {
+			clearAndType(waitUtils.waitForVisibility(By.id("sn-message")), message);
+		}
+		if (impact != null && !impact.isBlank()) {
+			List<WebElement> impactEls = driver.findElements(By.id("sn-impact"));
+			if (!impactEls.isEmpty()) clearAndType(impactEls.get(0), impact);
+		}
+	}
+
+	@StepName("Filter Service Notices History by Date Range: {0} to {1}")
+	public void filterHistoryByDateRange(String fromDate, String toDate) {
+		selectTab("History");
+		List<WebElement> dates = driver.findElements(By.xpath("//input[@type='date']"));
+		if (dates.size() >= 1 && fromDate != null && !fromDate.isBlank()) {
+			clearAndType(dates.get(0), fromDate);
+		}
+		if (dates.size() >= 2 && toDate != null && !toDate.isBlank()) {
+			clearAndType(dates.get(1), toDate);
+		}
+	}
+
+	private void selectFieldById(String id, String visibleText) {
+		List<WebElement> els = driver.findElements(By.id(id));
+		if (els.isEmpty()) return;
+		WebElement el = els.get(0);
+		if ("select".equalsIgnoreCase(el.getTagName())) {
+			new org.openqa.selenium.support.ui.Select(el).selectByVisibleText(visibleText);
+		} else {
+			clickUsingJS(el);
+			By optBy = By.xpath("//*[@role='option' and contains(normalize-space(),'" + visibleText.replace("'", "") + "')]");
+			if (!driver.findElements(optBy).isEmpty()) {
+				clickUsingJS(driver.findElements(optBy).get(0));
+			}
+		}
 	}
 
 	@StepName("Edit Notice Template: {0} -> {1}")

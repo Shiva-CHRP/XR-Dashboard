@@ -29,6 +29,11 @@ public class SecurityAndIsolationE2ETest extends BaseTest {
 		// Initialization handled by BaseTest
 	}
 
+	private String stripLoginPath(String url) {
+		if (url == null) return "";
+		return url.replaceAll("/login/?$", "").replaceAll("/+$", "");
+	}
+
 	@Test(priority = 1)
 	@TestInfo(module = "RBAC Security", description = "Verify Trainer role is blocked from accessing administrative settings and master configuration routes", priority = "Critical")
 	public void verify_RBAC_Trainer_Restricted_From_Administrative_Settings() {
@@ -36,7 +41,7 @@ public class SecurityAndIsolationE2ETest extends BaseTest {
 		Assert.assertTrue(trainerOverview.isTrainerOverviewPageLoaded(), "Trainer should be authenticated on Trainer dashboard");
 
 		// Attempt unauthorized navigation to administrative settings
-		driver.get(ConfigReader.getClientUrl() + "/admin/settings");
+		driver.get(stripLoginPath(ConfigReader.getClientUrl()) + "/admin/settings");
 		boolean onUnauthorizedOrRedirected = waitUtils.waitForUrlContains("dashboard", 3)
 				|| waitUtils.waitForUrlContains("unauthorized", 3)
 				|| waitUtils.waitForUrlContains("login", 3)
@@ -51,13 +56,13 @@ public class SecurityAndIsolationE2ETest extends BaseTest {
 		loginAsClientManager();
 		Assert.assertTrue(managerOverview.isManagerOverviewPageLoaded(), "Manager should be authenticated on Manager dashboard");
 
-		// Attempt unauthorized navigation to Super Admin licence route
-		driver.get(ConfigReader.getUrl() + "/super-admin/licence");
+		// Attempt unauthorized navigation to Super Admin license route
+		driver.get(stripLoginPath(ConfigReader.getUrl()) + "/super-admin/license");
 		boolean onSuperAdminLoginOrBlocked = waitUtils.waitForUrlContains("login", 4)
 				|| waitUtils.waitForUrlContains("unauthorized", 4)
-				|| !driver.getCurrentUrl().contains("/super-admin/licence");
+				|| !driver.getCurrentUrl().contains("/super-admin/license");
 
-		Assert.assertTrue(onSuperAdminLoginOrBlocked, "Client Manager must not have access to Super Admin licence routes");
+		Assert.assertTrue(onSuperAdminLoginOrBlocked, "Client Manager must not have access to Super Admin license routes");
 	}
 
 	@Test(priority = 3)
@@ -119,7 +124,7 @@ public class SecurityAndIsolationE2ETest extends BaseTest {
 	@TestInfo(module = "RBAC Security", description = "Verify Client Admin cannot access Super Admin organization governance routes", priority = "Critical")
 	public void verify_RBAC_ClientAdmin_Restricted_From_SuperAdmin_Routes() {
 		loginAsClientAdmin();
-		driver.get(ConfigReader.getUrl() + "/super-admin/organizations");
+		driver.get(stripLoginPath(ConfigReader.getUrl()) + "/super-admin/organizations");
 		boolean blocked = waitUtils.waitForUrlContains("login", 4)
 				|| waitUtils.waitForUrlContains("unauthorized", 4)
 				|| !driver.getCurrentUrl().contains("/super-admin/organizations");
@@ -130,13 +135,14 @@ public class SecurityAndIsolationE2ETest extends BaseTest {
 	@TestInfo(module = "RBAC Security", description = "Verify Client Manager cannot access Admin Settings or Org Super Admin RBAC routes", priority = "High")
 	public void verify_RBAC_Manager_Restricted_From_Admin_And_OrgAdmin_Routes() {
 		loginAsClientManager();
-		driver.get(ConfigReader.getClientUrl() + "/admin/settings");
+		String clientBase = stripLoginPath(ConfigReader.getClientUrl());
+		driver.get(clientBase + "/admin/settings");
 		boolean blockedAdmin = waitUtils.waitForUrlContains("manager", 3)
 				|| waitUtils.waitForUrlContains("unauthorized", 3)
 				|| !driver.getCurrentUrl().contains("/admin/settings");
 		Assert.assertTrue(blockedAdmin, "Manager must be blocked from /admin/settings");
 
-		driver.get(ConfigReader.getClientUrl() + "/org-admin/roles-access");
+		driver.get(clientBase + "/org-admin/roles-access");
 		boolean blockedRbac = waitUtils.waitForUrlContains("manager", 3)
 				|| waitUtils.waitForUrlContains("unauthorized", 3)
 				|| !driver.getCurrentUrl().contains("/org-admin/roles-access");
@@ -150,13 +156,14 @@ public class SecurityAndIsolationE2ETest extends BaseTest {
 		if (clientLogin.isDeviceRegistrationModalDisplayed()) {
 			return;
 		}
-		driver.get(ConfigReader.getClientUrl() + "/manager/assign-modules");
+		String clientBase = stripLoginPath(ConfigReader.getClientUrl());
+		driver.get(clientBase + "/manager/assign-modules");
 		boolean blockedManager = waitUtils.waitForUrlContains("trainer", 3)
 				|| waitUtils.waitForUrlContains("unauthorized", 3)
 				|| !driver.getCurrentUrl().contains("/manager/assign-modules");
 		Assert.assertTrue(blockedManager, "Trainer must be blocked from /manager/assign-modules");
 
-		driver.get(ConfigReader.getClientUrl() + "/org-admin/roles-access");
+		driver.get(clientBase + "/org-admin/roles-access");
 		boolean blockedRbac = waitUtils.waitForUrlContains("trainer", 3)
 				|| waitUtils.waitForUrlContains("unauthorized", 3)
 				|| !driver.getCurrentUrl().contains("/org-admin/roles-access");
@@ -167,7 +174,7 @@ public class SecurityAndIsolationE2ETest extends BaseTest {
 	@TestInfo(module = "RBAC Security", description = "Verify Unauthenticated Access to Org Super Admin RBAC Route Redirects to Login", priority = "High")
 	public void verify_Unauthenticated_OrgAdmin_Rbac_Redirects_To_Login() {
 		prepareClientPortalLogin();
-		driver.get(ConfigReader.getClientUrl().replaceAll("/login$", "") + "/org-admin/roles-access");
+		driver.get(stripLoginPath(ConfigReader.getClientUrl()) + "/org-admin/roles-access");
 		boolean redirected = waitUtils.waitForUrlContains("/login", 5)
 				|| waitUtils.waitForUrlContains("unauthorized", 2);
 		Assert.assertTrue(redirected, "Unauthenticated access to /org-admin/roles-access must redirect to /login");

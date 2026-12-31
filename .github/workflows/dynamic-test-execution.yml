@@ -36,6 +36,7 @@ on:
           - Sanity
           - E2E
           - Regression
+          - Negative-Edge
       ui_portal:
         description: '[UI] Select Portal Scope'
         required: false
@@ -72,6 +73,10 @@ on:
           - User
           - License
           - Client
+          - Learning
+          - Notification
+          - CloudSync
+          - Offline
           - Gateway
       api_base_url:
         description: '[API] Base URL override (optional, e.g. http://13.127.17.90)'
@@ -269,7 +274,7 @@ jobs:
 
           MVN_API_ARGS="-DsuiteXmlFile=$API_SUITE_FILE -Denv=$ENV"
           if [ -n "$API_OVERRIDE" ]; then
-            MVN_API_ARGS="$MVN_API_ARGS -Dapi.gateway.url=$API_OVERRIDE:5000 -Dapi.identity.url=$API_OVERRIDE:5001 -Dapi.user.url=$API_OVERRIDE:5002 -Dapi.license.url=$API_OVERRIDE:5003 -Dapi.client.url=$API_OVERRIDE:5004 -Dapi.notification.url=$API_OVERRIDE:5006 -Dapi.cloudsync.url=$API_OVERRIDE:5007 -Dapi.offline.url=$API_OVERRIDE:5008"
+            MVN_API_ARGS="$MVN_API_ARGS -Dapi.gateway.url=$API_OVERRIDE:5000 -Dapi.identity.url=$API_OVERRIDE:5001 -Dapi.user.url=$API_OVERRIDE:5002 -Dapi.license.url=$API_OVERRIDE:5003 -Dapi.client.url=$API_OVERRIDE:5004 -Dapi.learning.url=$API_OVERRIDE:5005 -Dapi.notification.url=$API_OVERRIDE:5006 -Dapi.cloudsync.url=$API_OVERRIDE:5007 -Dapi.offline.url=$API_OVERRIDE:5008"
           fi
 
           echo "=========================================================================="

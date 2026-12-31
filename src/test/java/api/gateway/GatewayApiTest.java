@@ -20,7 +20,7 @@ public class GatewayApiTest extends ApiBaseTest {
 
     @Test(priority = 2, groups = {"API", "Smoke", "Gateway"}, description = "Gateway rejects expired/invalid JWT with 401")
     public void testGatewayRejectsInvalidJwt() {
-        Response response = gatewayClient.callWithCustomToken(ApiEndpoints.USERS, "invalid_jwt_token_payload");
+        Response response = gatewayClient.callWithCustomToken(ApiEndpoints.ORGANIZATIONS, "invalid_jwt_token_payload");
         response.then()
                 .statusCode(401);
     }
@@ -28,7 +28,7 @@ public class GatewayApiTest extends ApiBaseTest {
     @Test(priority = 3, groups = {"API", "Regression", "Gateway"}, description = "Gateway validates CORS headers for allowed origin")
     public void testGatewayCorsForAllowedOrigin() {
         String allowedOrigin = ApiConfig.getAllowedOrigin();
-        Response response = gatewayClient.getCorsOptions(ApiEndpoints.USERS, allowedOrigin);
+        Response response = gatewayClient.getCorsOptions(ApiEndpoints.ORGANIZATIONS, allowedOrigin);
         // If gateway CORS is active, Access-Control-Allow-Origin header is returned
         if (response.getStatusCode() == 200) {
             String originHeader = response.getHeader("Access-Control-Allow-Origin");
@@ -41,7 +41,7 @@ public class GatewayApiTest extends ApiBaseTest {
 
     @Test(priority = 4, groups = {"API", "Regression", "Gateway"}, description = "Gateway blocks unregistered origins from CORS header")
     public void testGatewayCorsBlocksUnknownOrigin() {
-        Response response = gatewayClient.getCorsOptions(ApiEndpoints.USERS, "http://unauthorized.attacker.com");
+        Response response = gatewayClient.getCorsOptions(ApiEndpoints.ORGANIZATIONS, "http://unauthorized.attacker.com");
         String originHeader = response.getHeader("Access-Control-Allow-Origin");
         if (originHeader != null) {
             Assert.assertNotEquals(originHeader, "http://unauthorized.attacker.com",

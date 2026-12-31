@@ -30,6 +30,11 @@ public class IdentityServiceApiTest extends ApiBaseTest {
         try {
             Assert.assertNotNull(token, "JWT token (body or access_token cookie) should not be null on successful login");
             Assert.assertFalse(token.isBlank(), "JWT token should not be empty");
+            String delivery = response.jsonPath().getString("tokenDelivery");
+            if (delivery != null) {
+                Assert.assertTrue("body".equalsIgnoreCase(delivery) || "cookie".equalsIgnoreCase(delivery),
+                        "tokenDelivery should be 'body' or 'cookie', got: " + delivery);
+            }
         } finally {
             AuthHelper.logoutToken(token);
         }

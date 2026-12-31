@@ -44,6 +44,9 @@ public class DashboardBuilder {
         html.append(row("Regression"));
         html.append(row("Sanity"));
         html.append(row("Critical"));
+        html.append(row("E2E"));
+        html.append(row("API"));
+        html.append(row("Negative"));
 
         html.append("</table>");
 

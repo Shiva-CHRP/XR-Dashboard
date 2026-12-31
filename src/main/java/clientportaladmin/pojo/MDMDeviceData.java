@@ -30,6 +30,21 @@ public class MDMDeviceData {
 	@JsonProperty("status")
 	private String status;
 
+	@JsonProperty("deviceType")
+	private String deviceType;
+
+	@JsonProperty("platform")
+	private String platform;
+
+	@JsonProperty("assignedLocation")
+	private String assignedLocation;
+
+	@JsonProperty("activateNow")
+	private Boolean activateNow;
+
+	@JsonProperty("registrationNotes")
+	private String registrationNotes;
+
 	public MDMDeviceData() {
 	}
 
@@ -88,4 +103,15 @@ public class MDMDeviceData {
 	public void setStatus(String status) {
 		this.status = status;
 	}
+
+	public String getDeviceType() { return deviceType; }
+	public void setDeviceType(String deviceType) { this.deviceType = deviceType; }
+	public String getPlatform() { return platform; }
+	public void setPlatform(String platform) { this.platform = platform; }
+	public String getAssignedLocation() { return assignedLocation; }
+	public void setAssignedLocation(String assignedLocation) { this.assignedLocation = assignedLocation; }
+	public Boolean getActivateNow() { return activateNow; }
+	public void setActivateNow(Boolean activateNow) { this.activateNow = activateNow; }
+	public String getRegistrationNotes() { return registrationNotes; }
+	public void setRegistrationNotes(String registrationNotes) { this.registrationNotes = registrationNotes; }
 }

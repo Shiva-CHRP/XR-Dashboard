@@ -439,13 +439,27 @@ public class Users extends AbstractComponent {
 
 	@StepName("Complete 4-Step Mapped CSV User Import: {0}")
 	public ToastResponse importMappedCsvUsers(String absoluteFilePath) {
+		return importMappedCsvUsers(absoluteFilePath, "Internal");
+	}
+
+	@StepName("Complete 4-Step Mapped CSV User Import ({1}): {0}")
+	public ToastResponse importMappedCsvUsers(String absoluteFilePath, String employeeType) {
 		openMappedImportDialog();
+		if (employeeType != null && !employeeType.isBlank()) {
+			List<WebElement> typeChips = driver.findElements(By.xpath(
+					"//div[@role='dialog']//button[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'"
+							+ employeeType.trim().toLowerCase() + "')]"));
+			if (!typeChips.isEmpty()) {
+				clickUsingJS(typeChips.get(0));
+			}
+		}
 		uploadMappedCsvFile(absoluteFilePath);
 		for (int step = 0; step < 3; step++) {
-			List<WebElement> nextBtns = driver.findElements(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Next') or contains(normalize-space(),'Continue') or contains(normalize-space(),'Import') or normalize-space()='Upload']"));
-			if (!nextBtns.isEmpty()) {
-				waitUtils.waitForClickable(nextBtns.get(0));
-				clickUsingJS(nextBtns.get(0));
+			By nextBy = By.xpath("//div[@role='dialog']//button[not(@disabled) and (contains(normalize-space(),'Next') or contains(normalize-space(),'Continue') or contains(normalize-space(),'Import') or normalize-space()='Upload')]");
+			if (waitUtils.waitUntil(d -> !d.findElements(nextBy).isEmpty(), 5)) {
+				clickUsingJS(driver.findElements(nextBy).get(0));
+			} else {
+				break;
 			}
 		}
 		ToastResponse toast = toastUtils.captureToast();

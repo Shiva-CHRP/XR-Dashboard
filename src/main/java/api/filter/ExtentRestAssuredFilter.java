@@ -21,6 +21,8 @@ public class ExtentRestAssuredFilter implements Filter {
 
     private static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
     private static final int MAX_BODY_LENGTH = 15000;
+    private static final java.util.regex.Pattern SENSITIVE_JSON_FIELD = java.util.regex.Pattern.compile(
+            "(?i)(\"(?:password|temporaryPassword|currentPassword|newPassword|token|access_token|refreshToken|mfaChallengeToken|sessionSelectionToken|secret|clientSecret|webhookSecret|apiKey|licenseKey|licenceKey|authorization|x-admin-key)\"\\s*:\\s*\")(?:\\\\.|[^\"\\\\])*(\")");
 
     @Override
     public Response filter(FilterableRequestSpecification requestSpec,
@@ -57,27 +59,29 @@ public class ExtentRestAssuredFilter implements Filter {
                 method, uri, statusCode, statusLine, duration);
         test.info(MarkupHelper.createLabel(labelText, badgeColor));
 
-        // 2. Request Details (Headers & Payload)
+        // 2. Request Details (Headers & Payload — redacted)
         Object requestBody = requestSpec.getBody();
         if (requestBody != null) {
-            String formattedReqBody = formatPayload(requestBody);
+            String formattedReqBody = redactSensitive(formatPayload(requestBody));
             if (formattedReqBody != null && !formattedReqBody.trim().isEmpty()) {
                 test.info("<span style='font-weight:600; font-size:12px; color:#94a3b8;'>REQUEST BODY (" + method + "):</span>");
                 test.info(MarkupHelper.createCodeBlock(formattedReqBody, CodeLanguage.JSON));
             }
         }
 
-        // 3. Response Details
+        // 3. Response Details (redacted and truncated)
         String responseBody = response.getBody() != null ? response.getBody().asString() : "";
         if (responseBody != null && !responseBody.trim().isEmpty()) {
-            String trimmedBody = responseBody.length() > MAX_BODY_LENGTH
-                    ? responseBody.substring(0, MAX_BODY_LENGTH) + "\n... [Response truncated - exceeds " + MAX_BODY_LENGTH + " chars]"
-                    : responseBody;
+            String redactedBody = redactSensitive(responseBody);
+            boolean wasTruncated = redactedBody.length() > MAX_BODY_LENGTH;
+            String trimmedBody = wasTruncated
+                    ? redactedBody.substring(0, MAX_BODY_LENGTH) + "\n... [Response truncated - exceeds " + MAX_BODY_LENGTH + " chars]"
+                    : redactedBody;
 
             test.info("<span style='font-weight:600; font-size:12px; color:#94a3b8;'>RESPONSE BODY (HTTP " + statusCode + "):</span>");
-            if (isJson(trimmedBody)) {
+            if (!wasTruncated && isJson(trimmedBody)) {
                 try {
-                    String prettyJson = response.getBody().asPrettyString();
+                    String prettyJson = redactSensitive(formatPayload(trimmedBody));
                     test.info(MarkupHelper.createCodeBlock(prettyJson, CodeLanguage.JSON));
                 } catch (Exception ex) {
                     test.info(MarkupHelper.createCodeBlock(trimmedBody));
@@ -88,6 +92,13 @@ public class ExtentRestAssuredFilter implements Filter {
         } else {
             test.info("<span style='color:#64748b; font-style:italic;'>No Response Body Returned</span>");
         }
+    }
+
+    private String redactSensitive(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return raw;
+        }
+        return SENSITIVE_JSON_FIELD.matcher(raw).replaceAll("$1[REDACTED]$2");
     }
 
     private ExtentColor resolveBadgeColor(int statusCode) {

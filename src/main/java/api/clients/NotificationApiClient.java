@@ -21,15 +21,29 @@ public class NotificationApiClient {
                 .baseUri(baseUrl)
                 .body(request)
             .when()
+                .post(ApiEndpoints.NOTIFICATIONS_INTERNAL_SEND);
+    }
+
+    public Response sendNotificationAsAdmin(SendNotificationRequest request) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .body(request)
+            .when()
                 .post(ApiEndpoints.NOTIFICATIONS_SEND);
     }
 
-    public Response getNotificationHistory(String userId) {
+    public Response getNotificationHistory(int page, int pageSize) {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
-                .queryParam("userId", userId)
+                .queryParam("page", page)
+                .queryParam("pageSize", pageSize)
             .when()
                 .get(ApiEndpoints.NOTIFICATIONS_HISTORY);
+    }
+
+    /** Backwards-compatible overload: backend scopes notifications by JWT claims. */
+    public Response getNotificationHistory(String ignoredUserId) {
+        return getNotificationHistory(1, 10);
     }
 
     public Response getServiceNotices() {

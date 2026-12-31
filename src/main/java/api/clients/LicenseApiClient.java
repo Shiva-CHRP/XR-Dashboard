@@ -21,7 +21,7 @@ public class LicenseApiClient {
                 .baseUri(baseUrl)
                 .body(request)
             .when()
-                .post(ApiEndpoints.LICENSES);
+                .post(ApiEndpoints.LICENSES_GENERATE);
     }
 
     public Response getLicenseById(String licenseId) {
@@ -33,9 +33,19 @@ public class LicenseApiClient {
     }
 
     public Response revokeLicense(String licenseId) {
+        return revokeLicense(licenseId, "Revoked by automation test suite", "REVOKED");
+    }
+
+    public Response revokeLicense(String licenseId, String reason, String targetStatus) {
+        java.util.Map<String, String> body = new java.util.HashMap<>();
+        body.put("reason", reason);
+        if (targetStatus != null && !targetStatus.isBlank()) {
+            body.put("targetStatus", targetStatus);
+        }
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
                 .pathParam("id", licenseId)
+                .body(body)
             .when()
                 .put(ApiEndpoints.LICENSES_REVOKE);
     }

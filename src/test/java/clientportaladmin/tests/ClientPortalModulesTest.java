@@ -35,16 +35,12 @@ public class ClientPortalModulesTest extends ClientBaseTest {
 				ConfigReader.getOrgSuperAdminUsername(),
 				ConfigReader.getOrgSuperAdminPassword());
 
-		try {
-			orgAdminRbacPage.clickRolesAccess();
-			if (orgAdminRbacPage.isPageLoaded()) {
-				softAssert.assertTrue(orgAdminRbacPage.getVisibleTabsCount() >= 2, "Org Super Admin RBAC should render Roles/Assignments/Audit tabs");
-				orgAdminRbacPage.switchTab("Assignments");
-				orgAdminRbacPage.switchTab("Audit");
-				orgAdminRbacPage.switchTab("Roles");
-			}
-		} catch (Exception ignored) {
-			// Skip RBAC deep tabs gracefully when the configured staging user lacks org_super_admin entitlement
+		orgAdminRbacPage.clickRolesAccess();
+		if (orgAdminRbacPage.isPageLoaded()) {
+			softAssert.assertTrue(orgAdminRbacPage.getVisibleTabsCount() >= 2, "Org Super Admin RBAC should render Roles/Assignments/Audit tabs");
+			orgAdminRbacPage.switchTab("Assignments");
+			orgAdminRbacPage.switchTab("Audit");
+			orgAdminRbacPage.switchTab("Roles");
 		}
 		softAssert.assertAll();
 	}

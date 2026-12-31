@@ -50,6 +50,12 @@ public class AuthHelper {
 
             int status = rawRes.getStatusCode();
             if (status == 409) {
+                boolean allowEviction = !"false".equalsIgnoreCase(System.getProperty("api.allowSessionEviction", "true"));
+                if (!allowEviction) {
+                    String msg = "Session limit reached (HTTP 409) and api.allowSessionEviction=false — aborting without evicting any active session.";
+                    lastAuthFailureMessage = msg;
+                    throw new IllegalStateException(msg);
+                }
                 rawRes = forceLogoutOldestAndLogin(rawRes);
                 status = rawRes.getStatusCode();
             }
@@ -77,8 +83,7 @@ public class AuthHelper {
             }
             cachedToken = token;
             lastAuthFailureMessage = null;
-            // Cache token for 1400 minutes (TTL is 1440 min)
-            tokenExpiryMillis = System.currentTimeMillis() + (1400L * 60L * 1000L);
+            tokenExpiryMillis = resolveTokenExpiryMillis(rawRes, token);
             return cachedToken;
         } catch (Exception e) {
             if (lastAuthFailureMessage == null) {
@@ -124,6 +129,29 @@ public class AuthHelper {
         } catch (Exception ignored) {
             // Best-effort cleanup
         }
+    }
+
+    private static long resolveTokenExpiryMillis(io.restassured.response.Response rawRes, String jwt) {
+        long safetyBufferMs = 2L * 60L * 1000L;
+        long fallbackExpiryMs = System.currentTimeMillis() + (450L * 60L * 1000L); // ~7.5h (backend max hard expiry is 8h)
+        try {
+            String expiryIso = rawRes.jsonPath().getString("tokenExpiry");
+            if (expiryIso != null && !expiryIso.isBlank()) {
+                return java.time.Instant.parse(expiryIso).toEpochMilli() - safetyBufferMs;
+            }
+        } catch (Exception ignored) {}
+        try {
+            String[] parts = jwt.split("\\.");
+            if (parts.length >= 2) {
+                byte[] decoded = java.util.Base64.getUrlDecoder().decode(parts[1]);
+                String payload = new String(decoded, java.nio.charset.StandardCharsets.UTF_8);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"exp\"\\s*:\\s*(\\d+)").matcher(payload);
+                if (m.find()) {
+                    return Long.parseLong(m.group(1)) * 1000L - safetyBufferMs;
+                }
+            }
+        } catch (Exception ignored) {}
+        return fallbackExpiryMs;
     }
 
     private static io.restassured.response.Response forceLogoutOldestAndLogin(io.restassured.response.Response conflictRes) {

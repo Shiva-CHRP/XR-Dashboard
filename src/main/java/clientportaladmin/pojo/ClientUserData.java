@@ -33,6 +33,39 @@ public class ClientUserData {
 	@JsonProperty("status")
 	private String status;
 
+	@JsonProperty("phone")
+	private String phone;
+
+	@JsonProperty("gender")
+	private String gender;
+
+	@JsonProperty("emailResults")
+	private Boolean emailResults;
+
+	@JsonProperty("plant")
+	private String plant;
+
+	@JsonProperty("area")
+	private String area;
+
+	@JsonProperty("division")
+	private String division;
+
+	@JsonProperty("category")
+	private String category;
+
+	@JsonProperty("village")
+	private String village;
+
+	@JsonProperty("taluka")
+	private String taluka;
+
+	@JsonProperty("district")
+	private String district;
+
+	@JsonProperty("state")
+	private String state;
+
 	public ClientUserData() {
 	}
 
@@ -107,6 +140,29 @@ public class ClientUserData {
 	public void setStatus(String status) {
 		this.status = status;
 	}
+
+	public String getPhone() { return phone; }
+	public void setPhone(String phone) { this.phone = phone; }
+	public String getGender() { return gender; }
+	public void setGender(String gender) { this.gender = gender; }
+	public Boolean getEmailResults() { return emailResults; }
+	public void setEmailResults(Boolean emailResults) { this.emailResults = emailResults; }
+	public String getPlant() { return plant; }
+	public void setPlant(String plant) { this.plant = plant; }
+	public String getArea() { return area; }
+	public void setArea(String area) { this.area = area; }
+	public String getDivision() { return division; }
+	public void setDivision(String division) { this.division = division; }
+	public String getCategory() { return category; }
+	public void setCategory(String category) { this.category = category; }
+	public String getVillage() { return village; }
+	public void setVillage(String village) { this.village = village; }
+	public String getTaluka() { return taluka; }
+	public void setTaluka(String taluka) { this.taluka = taluka; }
+	public String getDistrict() { return district; }
+	public void setDistrict(String district) { this.district = district; }
+	public String getState() { return state; }
+	public void setState(String state) { this.state = state; }
 
 	@Override
 	public String toString() {

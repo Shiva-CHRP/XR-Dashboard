@@ -132,7 +132,8 @@ public class ClientAuthNegativeTest extends ClientBaseTest {
 	@Test(priority = 6)
 	@TestInfo(module = "Client Auth Negative", description = "Verify Unauthorized Direct Route Access redirects to /login", priority = "High")
 	public void verify_Unauthorized_Direct_Route_Access() {
-		driver.get(ConfigReader.getClientUrl() + "/admin/dashboard");
+		String clientBase = ConfigReader.getClientUrl().replaceAll("/login/?$", "").replaceAll("/+$", "");
+		driver.get(clientBase + "/admin/dashboard");
 		boolean onLogin = waitUtils.waitForUrlContains("login", 5);
 
 		softAssert.assertTrue(onLogin || driver.getCurrentUrl().contains("/login"), "Direct unauthenticated access to /admin/dashboard must redirect to login");

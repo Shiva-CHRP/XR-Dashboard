@@ -9,6 +9,18 @@ public class ApiErrorResponse {
     @JsonProperty("statusCode")
     private Integer statusCode;
 
+    @JsonProperty("error")
+    private String error;
+
+    @JsonProperty("code")
+    private String code;
+
+    @JsonProperty("requestId")
+    private String requestId;
+
+    @JsonProperty("success")
+    private Boolean success;
+
     @JsonProperty("message")
     private String message;
 
@@ -51,4 +63,13 @@ public class ApiErrorResponse {
     public void setTimestamp(String timestamp) {
         this.timestamp = timestamp;
     }
+
+    public String getError() { return error; }
+    public void setError(String error) { this.error = error; }
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
+    public Boolean getSuccess() { return success; }
+    public void setSuccess(Boolean success) { this.success = success; }
 }

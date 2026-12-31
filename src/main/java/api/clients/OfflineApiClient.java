@@ -16,16 +16,22 @@ public class OfflineApiClient {
     }
 
     public Response triggerSync() {
-        return given(RequestSpecFactory.adminKeySpec())
+        return triggerSync("FULL");
+    }
+
+    public Response triggerSync(String syncType) {
+        java.util.Map<String, String> body = java.util.Collections.singletonMap("syncType", syncType);
+        return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
+                .body(body)
             .when()
                 .post(ApiEndpoints.OFFLINE_SYNC_TRIGGER);
     }
 
-    public Response getDeviceStatus(String deviceId) {
+    public Response getDeviceStatus(String hardwareId) {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
-                .queryParam("deviceId", deviceId)
+                .queryParam("hardwareId", hardwareId)
             .when()
                 .get(ApiEndpoints.OFFLINE_DEVICE_STATUS);
     }

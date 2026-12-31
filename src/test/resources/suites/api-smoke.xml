@@ -20,6 +20,7 @@
             <package name="api.client"/>
             <package name="api.learning"/>
             <package name="api.notification"/>
+            <package name="api.cloudsync"/>
             <package name="api.offline"/>
         </packages>
     </test>

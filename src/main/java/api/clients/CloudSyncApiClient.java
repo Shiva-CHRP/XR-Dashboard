@@ -15,17 +15,74 @@ public class CloudSyncApiClient {
         this.baseUrl = ApiConfig.getCloudSyncUrl();
     }
 
-    public Response triggerSync() {
-        return given(RequestSpecFactory.adminKeySpec())
-                .baseUri(baseUrl)
-            .when()
-                .post(ApiEndpoints.CLOUDSYNC_TRIGGER);
-    }
-
-    public Response getSyncStatus() {
+    public Response getSyncOverview() {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
             .when()
-                .get(ApiEndpoints.CLOUDSYNC_STATUS);
+                .get(ApiEndpoints.CLOUDSYNC_OVERVIEW);
+    }
+
+    public Response getSyncStatus() {
+        return getSyncStatus((String) null);
+    }
+
+    public Response getSyncStatus(String orgIdsCsv) {
+        io.restassured.specification.RequestSpecification spec = given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl);
+        if (orgIdsCsv != null && !orgIdsCsv.isBlank()) {
+            spec = spec.queryParam("orgIds", orgIdsCsv);
+        }
+        return spec.when()
+                .get(ApiEndpoints.CLOUDSYNC_HEALTH);
+    }
+
+    public Response getSyncHealthByOrg(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.CLOUDSYNC_HEALTH_BY_ORG);
+    }
+
+    public Response triggerSync(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .post(ApiEndpoints.CLOUDSYNC_RESYNC_BY_ORG);
+    }
+
+    public Response getNetworkStatus() {
+        return given(RequestSpecFactory.unauthenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLOUDSYNC_NETWORK_STATUS);
+    }
+
+    public Response getAdminRecoveryKeysByOrg(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.CLOUDSYNC_ADMIN_RECOVERY_KEYS_BY_ORG);
+    }
+
+    public Response getCurrentDeviceRecoveryKeys() {
+        return getCurrentDeviceRecoveryKeys("automation-check");
+    }
+
+    public Response getCurrentDeviceRecoveryKeys(String windowsUser) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .queryParam("windowsUser", windowsUser)
+            .when()
+                .get(ApiEndpoints.CLOUDSYNC_DEVICE_RECOVERY_KEYS);
+    }
+
+    public Response getDeviceName() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLOUDSYNC_DEVICE_NAME);
     }
 }

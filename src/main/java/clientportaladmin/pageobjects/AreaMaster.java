@@ -67,7 +67,41 @@ public class AreaMaster extends AbstractComponent {
 
 	@StepName("Create Area Master Record")
 	public ToastResponse createArea(String name, String description) {
-		return performCreateMaster(name, description);
+		return createAreaWithPlant(null, name, description);
+	}
+
+	@StepName("Create Area Master Record under Plant: {0}")
+	public ToastResponse createAreaWithPlant(String plantName, String name, String description) {
+		clickActionButton("Add", "Create");
+		waitUtils.waitForVisibility(org.openqa.selenium.By.xpath("//div[@role='dialog']"));
+		// Select mandatory Plant/Area parent picker when present (Mining template plantScoped master)
+		List<WebElement> plantTriggers = driver.findElements(org.openqa.selenium.By.xpath(
+				"//div[@role='dialog']//button[@role='combobox' or @aria-haspopup='listbox']"));
+		if (!plantTriggers.isEmpty() && plantTriggers.get(0).isDisplayed()) {
+			clickUsingJS(plantTriggers.get(0));
+			org.openqa.selenium.By optionBy = (plantName != null && !plantName.isBlank())
+					? org.openqa.selenium.By.xpath("//*[@role='option' and contains(normalize-space(),'" + plantName.replace("'", "") + "')]")
+					: org.openqa.selenium.By.xpath("(//*[@role='option'])[1]");
+			List<WebElement> opts = driver.findElements(optionBy);
+			if (!opts.isEmpty()) {
+				clickUsingJS(opts.get(0));
+			}
+		}
+		List<WebElement> nameInputs = driver.findElements(org.openqa.selenium.By.xpath("//div[@role='dialog']//input[@type='text' or not(@type)]"));
+		if (!nameInputs.isEmpty()) {
+			clearAndType(nameInputs.get(0), name);
+		}
+		if (description != null && !description.isEmpty()) {
+			List<WebElement> textareas = driver.findElements(org.openqa.selenium.By.xpath("//div[@role='dialog']//textarea"));
+			if (!textareas.isEmpty()) {
+				clearAndType(textareas.get(0), description);
+			}
+		}
+		WebElement submitBtn = waitUtils.waitForVisibility(org.openqa.selenium.By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Create') or normalize-space()='Save']"));
+		clickUsingJS(submitBtn);
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 
 	@StepName("Create Master Record (Generic)")

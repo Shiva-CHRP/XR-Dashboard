@@ -30,6 +30,18 @@ public class ClientEventData {
 	@JsonProperty("status")
 	private String status;
 
+	@JsonProperty("expiryDate")
+	private String expiryDate;
+
+	@JsonProperty("notes")
+	private String notes;
+
+	@JsonProperty("trainerId")
+	private String trainerId;
+
+	@JsonProperty("employeeIds")
+	private java.util.List<String> employeeIds;
+
 	public ClientEventData() {
 	}
 
@@ -96,6 +108,15 @@ public class ClientEventData {
 	public void setStatus(String status) {
 		this.status = status;
 	}
+
+	public String getExpiryDate() { return expiryDate; }
+	public void setExpiryDate(String expiryDate) { this.expiryDate = expiryDate; }
+	public String getNotes() { return notes; }
+	public void setNotes(String notes) { this.notes = notes; }
+	public String getTrainerId() { return trainerId; }
+	public void setTrainerId(String trainerId) { this.trainerId = trainerId; }
+	public java.util.List<String> getEmployeeIds() { return employeeIds; }
+	public void setEmployeeIds(java.util.List<String> employeeIds) { this.employeeIds = employeeIds; }
 
 	@Override
 	public String toString() {

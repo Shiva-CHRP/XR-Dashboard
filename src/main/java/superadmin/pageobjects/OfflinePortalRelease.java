@@ -177,35 +177,35 @@ public class OfflinePortalRelease extends AbstractComponent {
 		return releaseTableRows.get(rowIndex - 1);
 		}
 
-	@StepName("Get Release Version of Row {0	}")
+	@StepName("Get Release Version of Row {0}")
 	public String getReleaseVersion(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement versionEl = row.findElement(By.xpath("./td[1]//span[contains(@class,'font-mono')] | ./td[1]"));
 		return versionEl.getText().trim();
 		}
 
-	@StepName("Get Release Description of Row {0	}")
+	@StepName("Get Release Description of Row {0}")
 	public String getReleaseDescription(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement descEl = row.findElement(By.xpath("./td[2]"));
 		return descEl.getText().trim();
 		}
 
-	@StepName("Get Release Status of Row {0	}")
+	@StepName("Get Release Status of Row {0}")
 	public String getReleaseStatus(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement statusEl = row.findElement(By.xpath("./td[3]//span[contains(@class,'rounded-full') or text()]"));
 		return statusEl.getText().trim();
 		}
 
-	@StepName("Get Release File Size of Row {0	}")
+	@StepName("Get Release File Size of Row {0}")
 	public String getReleaseFileSize(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement sizeEl = row.findElement(By.xpath("./td[4]"));
 		return sizeEl.getText().trim();
 		}
 
-	@StepName("Get Release Upload Date of Row {0	}")
+	@StepName("Get Release Upload Date of Row {0}")
 	public String getReleaseUploadDate(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement dateEl = row.findElement(By.xpath("./td[5]"));
@@ -217,7 +217,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 	// 7. ACTION METHODS: Row Actions (Activate, Download, Delete, Notes)
 	// =========================================================================
 
-	@StepName("Activate Release at Row {0	}")
+	@StepName("Activate Release at Row {0}")
 	public void activateRelease(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement activateBtn = row.findElement(By.xpath(".//button[contains(.,'Activate')]"));
@@ -225,13 +225,13 @@ public class OfflinePortalRelease extends AbstractComponent {
 		activateBtn.click();
 		}
 
-	@StepName("Activate Release at Row {0	} with Toast Verification")
+	@StepName("Activate Release at Row {0} with Toast Verification")
 	public ToastResponse activateReleaseWithToast(int rowIndex) {
 		activateRelease(rowIndex);
 		return toastUtils.captureToast();
 		}
 
-	@StepName("Download Release at Row {0	}")
+	@StepName("Download Release at Row {0}")
 	public void downloadRelease(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement downloadBtn = row.findElement(By.xpath(".//button[.//svg[contains(@class,'lucide-download')]]"));
@@ -239,7 +239,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 		downloadBtn.click();
 		}
 
-	@StepName("Delete Release at Row {0	}")
+	@StepName("Delete Release at Row {0}")
 	public void deleteRelease(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement deleteBtn = row.findElement(By.xpath(".//button[.//svg[contains(@class,'lucide-trash-2')]]"));
@@ -252,13 +252,13 @@ public class OfflinePortalRelease extends AbstractComponent {
 			}
 		}
 
-	@StepName("Delete Release at Row {0	} with Toast Verification")
+	@StepName("Delete Release at Row {0} with Toast Verification")
 	public ToastResponse deleteReleaseWithToast(int rowIndex) {
 		deleteRelease(rowIndex);
 		return toastUtils.captureToast();
 		}
 
-	@StepName("Open Full Description for Row {0	}")
+	@StepName("Open Full Description for Row {0}")
 	public void openFullDescription(int rowIndex) {
 		WebElement row = getRow(rowIndex);
 		WebElement viewBtn = row.findElement(By.xpath(".//button[contains(.,'View full description')]"));
@@ -302,21 +302,21 @@ public class OfflinePortalRelease extends AbstractComponent {
 		waitUtils.waitForVisibility(uploadModalTitle);
 	}
 
-	@StepName("Enter Release Version: {0	}")
+	@StepName("Enter Release Version: {0}")
 	public void enterVersion(String version) {
 		waitUtils.waitForVisibility(versionInput);
 		versionInput.clear();
 		versionInput.sendKeys(version);
 		}
 
-	@StepName("Enter Release Description: {0	}")
+	@StepName("Enter Release Description: {0}")
 	public void enterDescription(String description) {
 		waitUtils.waitForVisibility(descriptionTextarea);
 		descriptionTextarea.clear();
 		descriptionTextarea.sendKeys(description);
 		}
 
-	@StepName("Upload Exe File: {0	}")
+	@StepName("Upload Exe File: {0}")
 	public void uploadExeFile(String absoluteFilePath) {
 		fileInput.sendKeys(absoluteFilePath);
 		}
@@ -327,7 +327,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 		modalUploadButton.click();
 		}
 
-	@StepName("Upload Offline Portal Release with Version: {0	}, Description: {1	}, File: {2	}")
+	@StepName("Upload Offline Portal Release with Version: {0}, Description: {1}, File: {2}")
 	public void uploadRelease(String version, String description, String absoluteFilePath) {
 		openUploadReleaseModal();
 		enterVersion(version);
@@ -338,7 +338,7 @@ public class OfflinePortalRelease extends AbstractComponent {
 		clickModalUpload();
 		}
 
-	@StepName("Upload Offline Portal Release with Toast Verification: Version={0	}")
+	@StepName("Upload Offline Portal Release with Toast Verification: Version={0}")
 	public ToastResponse uploadReleaseWithToast(String version, String description, String absoluteFilePath) {
 		uploadRelease(version, description, absoluteFilePath);
 		return toastUtils.captureToast();

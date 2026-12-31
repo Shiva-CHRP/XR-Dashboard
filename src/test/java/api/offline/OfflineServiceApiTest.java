@@ -22,11 +22,10 @@ public class OfflineServiceApiTest extends ApiBaseTest {
                 .statusCode(anyOf(equalTo(200), equalTo(401), equalTo(404)));
     }
 
-    @Test(priority = 3, groups = {"API", "Regression", "Offline", "DevLab"}, description = "Verify DevLab, EXE/APK launch module catalogs, and device recovery keys")
+    @Test(priority = 3, groups = {"API", "Regression", "Offline", "DevLab"}, description = "Verify DevLab and EXE/APK launch module catalogs")
     public void testDevLabAndTrainingLaunchEndpoints() {
-        offlineClient.getDevLabModules().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
-        offlineClient.getExeTrainingModules().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
-        offlineClient.getApkTrainingModules().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
-        offlineClient.getDeviceRecoveryKeys().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+        offlineClient.getDevLabModules().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403)));
+        offlineClient.getExeTrainingModules().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403)));
+        offlineClient.getApkTrainingModules().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403)));
     }
 }

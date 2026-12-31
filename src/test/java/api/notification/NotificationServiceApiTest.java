@@ -22,16 +22,16 @@ public class NotificationServiceApiTest extends ApiBaseTest {
                 .statusCode(anyOf(equalTo(200), equalTo(202), equalTo(401), equalTo(404)));
     }
 
-    @Test(priority = 2, groups = {"API", "Regression", "Notification"}, description = "Get notification history for user")
+    @Test(priority = 2, groups = {"API", "Regression", "Notification"}, description = "Get notification history for authenticated user (no 404)")
     public void testGetNotificationHistory() {
-        Response response = notificationClient.getNotificationHistory("sample-user-id");
+        Response response = notificationClient.getNotificationHistory(1, 10);
         response.then()
-                .statusCode(anyOf(equalTo(200), equalTo(401), equalTo(404)));
+                .statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403)));
     }
 
-    @Test(priority = 3, groups = {"API", "Regression", "Notification", "ServiceNotices"}, description = "Verify service notices and notice templates endpoints")
+    @Test(priority = 3, groups = {"API", "Regression", "Notification", "ServiceNotices"}, description = "Verify service notices and notice templates endpoints (no 404)")
     public void testServiceNoticesEndpoints() {
-        notificationClient.getServiceNotices().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
-        notificationClient.getServiceNoticeTemplates().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403), equalTo(404)));
+        notificationClient.getServiceNotices().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403)));
+        notificationClient.getServiceNoticeTemplates().then().statusCode(anyOf(equalTo(200), equalTo(401), equalTo(403)));
     }
 }

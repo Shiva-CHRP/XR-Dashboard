@@ -156,7 +156,7 @@ public class QuestionBank extends AbstractComponent {
 	// ACTION METHODS: Search & Filters
 	// =========================================================================
 
-	@StepName("Search Questions: {0	}")
+	@StepName("Search Questions: {0}")
 	public void searchQuestions(String query) {
 		waitUtils.waitForVisibility(searchInput);
 		searchInput.sendKeys(org.openqa.selenium.Keys.chord(org.openqa.selenium.Keys.CONTROL, "a"), org.openqa.selenium.Keys.BACK_SPACE);
@@ -166,7 +166,7 @@ public class QuestionBank extends AbstractComponent {
 		waitForLoadingToComplete();
 		}
 
-	@StepName("Filter Questions by Topic: {0	}")
+	@StepName("Filter Questions by Topic: {0}")
 	public void filterByTopic(String topicName) {
 		selectDropdownOption(topicFilterSelect, topicName);
 		waitForLoadingToComplete();
@@ -221,7 +221,7 @@ public class QuestionBank extends AbstractComponent {
 		return texts;
 		}
 
-	@StepName("Check if Question with Text is Present: {0	}")
+	@StepName("Check if Question with Text is Present: {0}")
 	public boolean isQuestionPresent(String questionText) {
 		return getDisplayedQuestionTexts().stream()
 				.anyMatch(t -> t.equalsIgnoreCase(questionText) || t.contains(questionText));
@@ -232,7 +232,7 @@ public class QuestionBank extends AbstractComponent {
 		return waitUtils.waitForVisibility(cardLocator);
 		}
 
-	@StepName("Expand / Collapse Question Card: {0	}")
+	@StepName("Expand / Collapse Question Card: {0}")
 	public void toggleQuestionCard(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement clickArea = card.findElement(By.xpath(".//div[@role='button']"));
@@ -240,14 +240,14 @@ public class QuestionBank extends AbstractComponent {
 		clickArea.click();
 		}
 
-	@StepName("Get Correct Answer Pill for Question: {0	}")
+	@StepName("Get Correct Answer Pill for Question: {0}")
 	public String getCorrectAnswerBadge(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement badge = card.findElement(By.xpath(".//span[contains(@title,'Correct answer')]"));
 		return badge.getText().trim();
 		}
 
-	@StepName("Click Edit Question: {0	}")
+	@StepName("Click Edit Question: {0}")
 	public void clickEditQuestion(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement editBtn = card.findElement(By.xpath(".//button[@aria-label='Edit' or @title='Edit']"));
@@ -303,7 +303,7 @@ public class QuestionBank extends AbstractComponent {
 			}
 		}
 
-	@StepName("Trigger Delete Question: {0	}")
+	@StepName("Trigger Delete Question: {0}")
 	public void triggerDeleteQuestion(String questionText) {
 		WebElement card = findQuestionCard(questionText);
 		WebElement deleteBtn = card.findElement(By.xpath(".//button[@aria-label='Delete' or @title='Delete']"));
@@ -366,14 +366,14 @@ public class QuestionBank extends AbstractComponent {
 		waitUtils.waitForVisibility(pageTitle);
 		}
 
-	@StepName("Enter Question Text: {0	}")
+	@StepName("Enter Question Text: {0}")
 	public void enterQuestionText(String text) {
 		waitUtils.waitForVisibility(questionTextInput);
 		questionTextInput.clear();
 		questionTextInput.sendKeys(text);
 		}
 
-	@StepName("Select Topic in Form: {0	}")
+	@StepName("Select Topic in Form: {0}")
 	public void selectTopic(String topicName) {
 		waitUtils.scrollIntoView(formTopicSelect);
 		waitUtils.waitForClickable(formTopicSelect);
@@ -419,7 +419,7 @@ public class QuestionBank extends AbstractComponent {
 		waitUtils.waitUntil(d -> !formTopicSelect.getText().contains("Select a topic"), 8);
 	}
 
-	@StepName("Set Option {0	} Text: {1	}")
+	@StepName("Set Option {0} Text: {1}")
 	public void setOptionText(String label, String optionText) {
 		By inputLocator = By.xpath("//input[contains(@placeholder,'Option " + label + " text')]");
 		WebElement input = waitUtils.waitForVisibility(inputLocator);
@@ -427,7 +427,7 @@ public class QuestionBank extends AbstractComponent {
 		input.sendKeys(optionText);
 		}
 
-	@StepName("Select Correct Answer Radio: {0	}")
+	@StepName("Select Correct Answer Radio: {0}")
 	public void selectCorrectAnswer(String label) {
 		By radioLocator = By.xpath("//input[@type='radio' and @value='" + label + "']");
 		WebElement radio = driver.findElement(radioLocator);
@@ -440,7 +440,7 @@ public class QuestionBank extends AbstractComponent {
 			}
 		}
 
-	@StepName("Enter Explanation: {0	}")
+	@StepName("Enter Explanation: {0}")
 	public void enterExplanation(String explanation) {
 		if (explanation != null) {
 			waitUtils.waitForVisibility(explanationTextInput);
@@ -563,5 +563,17 @@ public class QuestionBank extends AbstractComponent {
 		By fileInputBy = By.xpath("//div[@role='dialog']//input[@type='file']");
 		WebElement input = waitUtils.waitForVisibility(fileInputBy);
 		input.sendKeys(absoluteFilePath);
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Upload') or contains(normalize-space(),'Import')]")).isEmpty()
+				|| !d.findElements(By.xpath("//div[@role='dialog']//*[contains(normalize-space(),'question') or contains(normalize-space(),'row') or contains(normalize-space(),'error')]")).isEmpty(), 6);
+	}
+
+	@StepName("Submit Question Bank Bulk Upload")
+	public ToastResponse submitBulkUpload() {
+		By submitBy = By.xpath("//div[@role='dialog']//button[not(@disabled) and (contains(normalize-space(),'Upload') or contains(normalize-space(),'Import'))]");
+		waitUtils.waitForClickable(submitBy);
+		clickUsingJS(driver.findElement(submitBy));
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 }

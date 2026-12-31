@@ -22,13 +22,11 @@ public class ConfigReader {
 	}
 
 	static {
-
-		try {
-			prop.load(new FileInputStream("src/main/resources/testdata/config.properties"));
-
+		String cfgPath = System.getProperty("user.dir") + "/src/main/resources/testdata/config.properties";
+		try (FileInputStream fis = new FileInputStream(cfgPath)) {
+			prop.load(fis);
 		} catch (Exception e) {
-
-			e.printStackTrace();
+			System.err.println("Notice: Could not load optional config file: " + cfgPath + " (" + e.getMessage() + ")");
 		}
 	}
 
@@ -124,6 +122,10 @@ public class ConfigReader {
 		String env = System.getProperty("env");
 		if (env != null && !env.trim().isEmpty()) {
 			return env.trim().toLowerCase();
+		}
+		String envVar = System.getenv("ENV");
+		if (envVar != null && !envVar.trim().isEmpty()) {
+			return envVar.trim().toLowerCase();
 		}
 		String propEnv = prop.getProperty("env");
 		if (propEnv != null && !propEnv.trim().isEmpty()) {
@@ -363,12 +365,18 @@ public class ConfigReader {
 		if (sys != null && !sys.trim().isEmpty()) return sys.trim();
 		String env = getEnv();
 		if ("stage".equalsIgnoreCase(env) || "staging".equalsIgnoreCase(env)) {
+			String envUser = System.getenv("STAGE_ORG_SUPER_ADMIN_USERNAME");
+			if (envUser != null && !envUser.trim().isEmpty()) return envUser.trim();
 			String stageUser = prop.getProperty("stage.orgSuperAdminUsername");
 			if (stageUser != null && !stageUser.trim().isEmpty()) return stageUser.trim();
 		} else if ("prod".equalsIgnoreCase(env) || "production".equalsIgnoreCase(env)) {
+			String envUser = System.getenv("PROD_ORG_SUPER_ADMIN_USERNAME");
+			if (envUser != null && !envUser.trim().isEmpty()) return envUser.trim();
 			String prodUser = prop.getProperty("prod.orgSuperAdminUsername");
 			if (prodUser != null && !prodUser.trim().isEmpty()) return prodUser.trim();
 		}
+		String envGeneral = System.getenv("ORG_SUPER_ADMIN_USERNAME");
+		if (envGeneral != null && !envGeneral.trim().isEmpty()) return envGeneral.trim();
 		String val = get("orgSuperAdminUsername");
 		return (val != null && !val.trim().isEmpty()) ? val.trim() : getClientUsername();
 	}
@@ -378,12 +386,18 @@ public class ConfigReader {
 		if (sys != null && !sys.trim().isEmpty()) return sys.trim();
 		String env = getEnv();
 		if ("stage".equalsIgnoreCase(env) || "staging".equalsIgnoreCase(env)) {
+			String envPass = System.getenv("STAGE_ORG_SUPER_ADMIN_PASSWORD");
+			if (envPass != null && !envPass.trim().isEmpty()) return envPass.trim();
 			String stagePass = prop.getProperty("stage.orgSuperAdminPassword");
 			if (stagePass != null && !stagePass.trim().isEmpty()) return stagePass.trim();
 		} else if ("prod".equalsIgnoreCase(env) || "production".equalsIgnoreCase(env)) {
+			String envPass = System.getenv("PROD_ORG_SUPER_ADMIN_PASSWORD");
+			if (envPass != null && !envPass.trim().isEmpty()) return envPass.trim();
 			String prodPass = prop.getProperty("prod.orgSuperAdminPassword");
 			if (prodPass != null && !prodPass.trim().isEmpty()) return prodPass.trim();
 		}
+		String envGeneral = System.getenv("ORG_SUPER_ADMIN_PASSWORD");
+		if (envGeneral != null && !envGeneral.trim().isEmpty()) return envGeneral.trim();
 		String val = get("orgSuperAdminPassword");
 		return (val != null && !val.trim().isEmpty()) ? val.trim() : getClientPassword();
 	}

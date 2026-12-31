@@ -24,11 +24,11 @@ public class ClientApiClient {
                 .post(ApiEndpoints.CLIENTS);
     }
 
-    public Response getClients(int page, int size) {
+    public Response getClients(int page, int limit) {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
                 .queryParam("page", page)
-                .queryParam("size", size)
+                .queryParam("limit", limit)
             .when()
                 .get(ApiEndpoints.CLIENTS);
     }
@@ -102,7 +102,30 @@ public class ClientApiClient {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
             .when()
-                .get(ApiEndpoints.CLIENT_MEDIA);
+                .get(ApiEndpoints.CLIENT_MEDIA_IMAGES);
+    }
+
+    public Response getMediaVideos() {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+            .when()
+                .get(ApiEndpoints.CLIENT_MEDIA_VIDEOS);
+    }
+
+    public Response getPublicCertificateVerify(String certificateId) {
+        return given(RequestSpecFactory.unauthenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("certificateId", certificateId)
+            .when()
+                .get(ApiEndpoints.CLIENT_PUBLIC_CERT_VERIFY);
+    }
+
+    public Response getOrgMicrosoftSso(String orgId) {
+        return given(RequestSpecFactory.authenticatedSpec())
+                .baseUri(baseUrl)
+                .pathParam("orgId", orgId)
+            .when()
+                .get(ApiEndpoints.CLIENT_ORG_MICROSOFT_SSO);
     }
 
     public Response getTrainingRecord() {

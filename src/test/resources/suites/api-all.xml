@@ -48,6 +48,12 @@
         </classes>
     </test>
 
+    <test name="CloudSync Service API Tests" preserve-order="true" group-by-instances="true">
+        <classes>
+            <class name="api.cloudsync.CloudSyncServiceApiTest"/>
+        </classes>
+    </test>
+
     <test name="Offline Service API Tests" preserve-order="true" group-by-instances="true">
         <classes>
             <class name="api.offline.OfflineServiceApiTest"/>

@@ -61,6 +61,11 @@ public class IntegrationHub extends AbstractComponent {
 
 	@StepName("Create Webhook in Integration Hub: {0}")
 	public ToastResponse createWebhook(String name, String destinationUrl) {
+		return createWebhook(name, destinationUrl, null, true);
+	}
+
+	@StepName("Create Webhook in Integration Hub: {0} (enabled={3})")
+	public ToastResponse createWebhook(String name, String destinationUrl, String secret, boolean enabled) {
 		selectHubTab("Webhooks");
 		clickActionButton("Create", "Create");
 		By dialogBy = By.xpath("//div[@role='dialog']");
@@ -96,9 +101,20 @@ public class IntegrationHub extends AbstractComponent {
 			}
 		}
 
+		List<WebElement> enabledSwitches = driver.findElements(By.id("ih-hook-enabled"));
+		if (!enabledSwitches.isEmpty()) {
+			boolean current = "true".equalsIgnoreCase(enabledSwitches.get(0).getAttribute("aria-checked"));
+			if (current != enabled) {
+				clickUsingJS(enabledSwitches.get(0));
+			}
+		}
+
 		List<WebElement> secretInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@type='password']"));
 		if (!secretInputs.isEmpty()) {
-			clearAndType(secretInputs.get(0), "autocrud_secret_12345");
+			String effectiveSecret = (secret != null && !secret.isBlank())
+					? secret
+					: "whsec_" + System.currentTimeMillis();
+			clearAndType(secretInputs.get(0), effectiveSecret);
 		}
 
 		WebElement submitBtn = waitUtils.waitForVisibility(By.xpath(
@@ -204,5 +220,25 @@ public class IntegrationHub extends AbstractComponent {
 	public int getErrorQueueRowsCount() {
 		selectHubTab("Error Queue");
 		return driver.findElements(By.xpath("//table//tbody//tr")).size();
+	}
+
+	@StepName("Retry First Error Queue Item")
+	public ToastResponse retryFirstErrorQueueItem() {
+		selectHubTab("Error Queue");
+		By menuBtnBy = By.xpath("(//table//tbody//tr[count(td) > 1]//button[@aria-haspopup='menu'])[1]");
+		clickMenuTriggerAndSelect(menuBtnBy, "Retry");
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
+	}
+
+	@StepName("Dismiss First Error Queue Item")
+	public ToastResponse dismissFirstErrorQueueItem() {
+		selectHubTab("Error Queue");
+		By menuBtnBy = By.xpath("(//table//tbody//tr[count(td) > 1]//button[@aria-haspopup='menu'])[1]");
+		clickMenuTriggerAndSelect(menuBtnBy, "Dismiss");
+		ToastResponse toast = toastUtils.captureToast();
+		toastUtils.waitForToastToDisappear();
+		return toast;
 	}
 }

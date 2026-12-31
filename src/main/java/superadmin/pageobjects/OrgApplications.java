@@ -153,7 +153,9 @@ public class OrgApplications extends AbstractComponent {
 		}
 		waitUtils.waitForClickable(targetTab);
 		targetTab.click();
-		pause(500);
+		waitUtils.waitUntil(d -> "true".equals(targetTab.getAttribute("aria-selected"))
+				|| "active".equals(targetTab.getAttribute("data-state"))
+				|| !d.findElements(By.xpath("//table")).isEmpty(), 4);
 	}
 
 	@StepName("Search Applications")
@@ -161,7 +163,7 @@ public class OrgApplications extends AbstractComponent {
 		waitUtils.waitForVisibility(searchInput);
 		searchInput.clear();
 		searchInput.sendKeys(query);
-		pause(500);
+		waitUtils.waitUntil(d -> query.equals(searchInput.getAttribute("value")), 4);
 	}
 
 	@StepName("Clear Search Input")
@@ -170,21 +172,21 @@ public class OrgApplications extends AbstractComponent {
 			if (clearSearchButton.isDisplayed()) {
 				waitUtils.waitForClickable(clearSearchButton);
 				clearSearchButton.click();
-				pause(400);
+				waitUtils.waitUntil(d -> searchInput.getAttribute("value") == null || searchInput.getAttribute("value").isEmpty(), 4);
 				return;
 			}
 		} catch (Exception ignored) {
 		}
 		waitUtils.waitForVisibility(searchInput);
 		searchInput.clear();
-		pause(400);
+		waitUtils.waitUntil(d -> searchInput.getAttribute("value") == null || searchInput.getAttribute("value").isEmpty(), 4);
 	}
 
 	@StepName("Click Refresh Button")
 	public void clickRefresh() {
 		waitUtils.waitForClickable(refreshButton);
 		refreshButton.click();
-		pause(500);
+		waitUtils.waitUntil(d -> !d.findElements(By.xpath("//table")).isEmpty(), 5);
 	}
 
 	@StepName("Get Applications Table Row Count")
@@ -358,19 +360,16 @@ public class OrgApplications extends AbstractComponent {
 
 	@StepName("Reject Application in Modal with Reason: {0}")
 	public void rejectApplicationInModal(String reason) {
-		By rejectBtnLocator = By.xpath("//div[@role='dialog']//button[contains(.,'Reject')]");
+		By rejectBtnLocator = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Reject')]");
 		waitUtils.waitForClickable(rejectBtnLocator);
-		WebElement rejectBtn = driver.findElement(rejectBtnLocator);
-		rejectBtn.click();
-		try {
-			By reasonInput = By.xpath("//div[@role='dialog']//textarea | //div[contains(@class,'fixed')]//textarea");
-			WebElement textarea = waitUtils.waitForVisibility(reasonInput);
-			textarea.sendKeys(reason);
-			By confirmBtnLocator = By.xpath("//div[contains(@class,'fixed')]//button[contains(.,'Confirm')]");
-			waitUtils.waitForClickable(confirmBtnLocator);
-			WebElement confirmBtn = driver.findElement(confirmBtnLocator);
-			confirmBtn.click();
-		} catch (Exception ignored) {}
+		driver.findElement(rejectBtnLocator).click();
+		By reasonInput = By.xpath("//div[@role='dialog']//textarea[@id='reject-reason'] | //div[@role='dialog']//textarea");
+		WebElement textarea = waitUtils.waitForVisibility(reasonInput);
+		textarea.clear();
+		textarea.sendKeys(reason);
+		By confirmBtnLocator = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Reject') or contains(normalize-space(),'Confirm')]");
+		waitUtils.waitForClickable(confirmBtnLocator);
+		driver.findElement(confirmBtnLocator).click();
 	}
 
 	@StepName("Review First Application if Available")
@@ -398,13 +397,6 @@ public class OrgApplications extends AbstractComponent {
 				waitUtils.waitForInvisibility(modalContainer);
 			}
 		} catch (Exception ignored) {
-		}
-	}
-
-	private void pause(long millis) {
-		try {
-			Thread.sleep(millis);
-		} catch (InterruptedException ignored) {
 		}
 	}
 }

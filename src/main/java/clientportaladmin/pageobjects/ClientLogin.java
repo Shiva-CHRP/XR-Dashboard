@@ -150,6 +150,7 @@ public class ClientLogin extends AbstractComponent {
 				return false;
 			}
 			return path.contains("/dashboard") || path.contains("/admin")
+					|| path.contains("/org-admin")
 					|| path.contains("/manager") || path.contains("/trainer");
 		} catch (Exception e) {
 			return false;

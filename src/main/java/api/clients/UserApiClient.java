@@ -41,11 +41,11 @@ public class UserApiClient {
                 .get(ApiEndpoints.ORGANIZATIONS_FORM_TEMPLATES);
     }
 
-    public Response getDevelopers(int page, int pageSize) {
+    public Response getDevelopers(int pageNo, int limit) {
         return given(RequestSpecFactory.authenticatedSpec())
                 .baseUri(baseUrl)
-                .queryParam("page", page)
-                .queryParam("pageSize", pageSize)
+                .queryParam("pageNo", pageNo)
+                .queryParam("limit", limit)
             .when()
                 .get(ApiEndpoints.DEVELOPERS);
     }

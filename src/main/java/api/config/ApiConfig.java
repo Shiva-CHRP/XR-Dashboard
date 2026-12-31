@@ -114,4 +114,41 @@ public class ApiConfig {
     public static String getAllowedOrigin() {
         return get("api.allowed.origin", "https://superadmin-ui-staging.xrdashboard.com");
     }
+
+    // Multi-role Client Portal credential delegates (backed by GlobalData.properties via ConfigReader)
+    public static String getClientOrgCode() {
+        return superadmin.utils.ConfigReader.getClientOrgCode();
+    }
+
+    public static String getClientAdminEmail() {
+        return superadmin.utils.ConfigReader.getClientUsername();
+    }
+
+    public static String getClientAdminPassword() {
+        return superadmin.utils.ConfigReader.getClientPassword();
+    }
+
+    public static String getClientManagerEmail() {
+        return superadmin.utils.ConfigReader.getClientManagerUsername();
+    }
+
+    public static String getClientManagerPassword() {
+        return superadmin.utils.ConfigReader.getClientManagerPassword();
+    }
+
+    public static String getClientTrainerEmail() {
+        return superadmin.utils.ConfigReader.getClientTrainerUsername();
+    }
+
+    public static String getClientTrainerPassword() {
+        return superadmin.utils.ConfigReader.getClientTrainerPassword();
+    }
+
+    public static String getOrgSuperAdminEmail() {
+        return superadmin.utils.ConfigReader.getOrgSuperAdminUsername();
+    }
+
+    public static String getOrgSuperAdminPassword() {
+        return superadmin.utils.ConfigReader.getOrgSuperAdminPassword();
+    }
 }

@@ -232,7 +232,7 @@ public class MDMDevices extends AbstractComponent {
 	// ACTION METHODS: Filters & Search
 	// =========================================================================
 
-	@StepName("Search Devices: {0	}")
+	@StepName("Search Devices: {0}")
 	public void searchDevices(String query) {
 		waitUtils.waitForVisibility(searchInput);
 		searchInput.clear();
@@ -240,13 +240,13 @@ public class MDMDevices extends AbstractComponent {
 		waitForLoadingToComplete();
 		}
 
-	@StepName("Filter Devices by Status: {0	}")
+	@StepName("Filter Devices by Status: {0}")
 	public void filterByStatus(String status) {
 		selectDropdownOption(statusFilterSelect, status);
 		waitForLoadingToComplete();
 		}
 
-	@StepName("Filter Devices by Platform: {0	}")
+	@StepName("Filter Devices by Platform: {0}")
 	public void filterByPlatform(String platform) {
 		selectDropdownOption(platformFilterSelect, platform);
 		waitForLoadingToComplete();
@@ -279,7 +279,7 @@ public class MDMDevices extends AbstractComponent {
 		return names;
 		}
 
-	@StepName("Check if Device is Present: {0	}")
+	@StepName("Check if Device is Present: {0}")
 	public boolean isDevicePresent(String deviceName) {
 		return getDisplayedDeviceNames().stream()
 				.anyMatch(n -> n.equalsIgnoreCase(deviceName) || n.contains(deviceName));
@@ -308,7 +308,7 @@ public class MDMDevices extends AbstractComponent {
 			}
 		}
 
-	@StepName("Trigger Deactivate Device: {0	}")
+	@StepName("Trigger Deactivate Device: {0}")
 	public void triggerDeactivateDevice(String deviceName) {
 		openDeviceActionMenu(deviceName);
 		WebElement deactivateOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'z-50') or contains(@class,'portal') or contains(@role,'menu')]//button[contains(.,'Deactivate')] | //button[contains(.,'Deactivate')]"));
@@ -317,7 +317,7 @@ public class MDMDevices extends AbstractComponent {
 		waitUtils.waitForVisibility(deactivateModalTitle);
 		}
 
-	@StepName("Trigger Delete Device: {0	}")
+	@StepName("Trigger Delete Device: {0}")
 	public void triggerDeleteDevice(String deviceName) {
 		openDeviceActionMenu(deviceName);
 		WebElement deleteOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'z-50') or contains(@class,'portal') or contains(@role,'menu')]//button[contains(.,'Delete')] | //button[contains(.,'Delete')]"));
@@ -326,7 +326,7 @@ public class MDMDevices extends AbstractComponent {
 		waitUtils.waitForVisibility(deleteModalTitle);
 		}
 
-	@StepName("Open Activity Log for Device: {0	}")
+	@StepName("Open Activity Log for Device: {0}")
 	public void openActivityLog(String deviceName) {
 		openDeviceActionMenu(deviceName);
 		WebElement logOption = waitUtils.waitForVisibility(By.xpath("//div[contains(@class,'z-50') or contains(@class,'portal') or contains(@role,'menu')]//button[contains(.,'Activity Log')] | //button[contains(.,'Activity Log')]"));
@@ -405,7 +405,7 @@ public class MDMDevices extends AbstractComponent {
 			}
 		}
 
-	@StepName("Switch Primary Admin Requests Sub-Tab: {0	}")
+	@StepName("Switch Primary Admin Requests Sub-Tab: {0}")
 	public void clickAdminRequestsSubTab(String subTabLabel) {
 		By subTabBy = By.xpath("//button[contains(normalize-space(),'" + subTabLabel + "')]");
 		WebElement el = waitUtils.waitForVisibility(subTabBy);

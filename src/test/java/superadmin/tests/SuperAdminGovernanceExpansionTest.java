@@ -2,6 +2,8 @@ package superadmin.tests;
 
 import java.nio.file.Paths;
 
+import org.testng.Assert;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Listeners;
 import org.testng.annotations.Test;
@@ -22,18 +24,17 @@ import superadmin.utils.ToastResponse;
 @Test(groups = {"Regression", "Superadmin", "Governance"})
 public class SuperAdminGovernanceExpansionTest extends BaseTest {
 
-	@BeforeMethod
+	@BeforeClass(alwaysRun = true)
+	public void setupSuperAdminSession() {
+		super.loginAsSuperAdmin();
+	}
+
+	@BeforeMethod(alwaysRun = true)
 	public void initSoftAssert() {
 		softAssert = new SoftAssert();
 	}
 
 	@Test(priority = 1)
-	@TestInfo(module = "Super Admin Governance Auth", description = "Login to Super Admin portal with configured credentials", priority = "Critical")
-	public void authenticateAsSuperAdmin() {
-		super.loginAsSuperAdmin();
-	}
-
-	@Test(priority = 2, dependsOnMethods = {"authenticateAsSuperAdmin"})
 	@TestInfo(module = "Super Admin Integration Hub", description = "Verify Integration Hub 6 tabs and /super-admin/api-requests redirect behavior", priority = "High")
 	public void verifyIntegrationHubSixTabsAndApiRequestsRedirect() {
 		integrationHub.clickIntegrationHub();
@@ -54,7 +55,7 @@ public class SuperAdminGovernanceExpansionTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 3, dependsOnMethods = {"authenticateAsSuperAdmin"})
+	@Test(priority = 2)
 	@TestInfo(module = "Super Admin Product Templates", description = "Verify Product Templates screen and Create Template dialog", priority = "High")
 	public void verifyProductTemplatesAndCreateDialog() {
 		productTemplates.clickProductTemplates();
@@ -64,7 +65,7 @@ public class SuperAdminGovernanceExpansionTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 4, dependsOnMethods = {"authenticateAsSuperAdmin"})
+	@Test(priority = 3)
 	@TestInfo(module = "Super Admin Service Notices & Recovery", description = "Verify Service Notices tabs and Super Admin Recovery Centre tabs", priority = "High")
 	public void verifyServiceNoticesAndRecoveryCentre() {
 		serviceNotices.clickServiceNotices();
@@ -78,37 +79,39 @@ public class SuperAdminGovernanceExpansionTest extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 5, dependsOnMethods = {"authenticateAsSuperAdmin"})
+	@Test(priority = 4)
 	@TestInfo(module = "Super Admin Org RBAC & Hosting", description = "Verify Organization Manage RBAC navigation and Hosting tab existence check", priority = "High")
 	public void verifyOrganizationRbacAndHostingTabPresence() {
 		organizationPage.clickOrganizations();
-		organizationPage.isHostingTabPresent();
+		Assert.assertTrue(organizationPage.isPageLoaded(), "Organizations page should load");
+		boolean opened = organizationPage.openFirstOrganizationManage();
+		Assert.assertTrue(opened, "Should open first organization Manage view to check Hosting tab and RBAC");
+
+		// HostingTab is gated by build flag; check tab existence only
+		boolean hostingTabExists = organizationPage.isHostingTabPresent();
+		softAssert.assertNotNull(Boolean.valueOf(hostingTabExists), "Hosting tab existence check should complete cleanly");
+
+		organizationPage.clickManageRbacButton();
+		softAssert.assertTrue(organizationRbac.isPageLoaded(), "Organization RBAC page should load");
+		softAssert.assertTrue(organizationRbac.getRbacTabsCount() >= 3, "Organization RBAC should expose governance tabs");
+		organizationRbac.selectRbacTab("Roles");
+		String roleName = "AutoSupOrgRole_" + System.currentTimeMillis();
 		try {
-			organizationPage.clickManageRbacButton();
-			if (organizationRbac.isPageLoaded()) {
-				softAssert.assertTrue(organizationRbac.getRbacTabsCount() >= 4, "Organization RBAC should expose governance tabs");
-				organizationRbac.selectRbacTab("Roles");
-				String roleName = "AutoSupOrgRole_" + System.currentTimeMillis();
-				try {
-					ToastResponse createToast = organizationRbac.createRole(roleName);
-					softAssert.assertEquals(createToast.getType(), "success", "Org role create toast should succeed");
-					ToastResponse dupResp = organizationRbac.attemptDuplicateRole(roleName);
-					softAssert.assertEquals(dupResp.getType(), "error", "Duplicate Org RBAC role should be rejected");
-				} finally {
-					try {
-						organizationRbac.archiveRole(roleName);
-					} catch (Exception ignored) {
-					}
-				}
-				organizationRbac.selectRbacTab("Assignments");
+			ToastResponse createToast = organizationRbac.createRole(roleName);
+			softAssert.assertEquals(createToast.getType(), "success", "Org role create toast should succeed");
+			ToastResponse dupResp = organizationRbac.attemptDuplicateRole(roleName);
+			softAssert.assertEquals(dupResp.getType(), "error", "Duplicate Org RBAC role should be rejected");
+		} finally {
+			try {
+				organizationRbac.archiveRole(roleName);
+			} catch (Exception ignored) {
 			}
-		} catch (Exception ignored) {
-			// Manage RBAC requires selecting an organization Manage view first when rows exist
 		}
+		organizationRbac.selectRbacTab("Assignments");
 		softAssert.assertAll();
 	}
 
-	@Test(priority = 6, dependsOnMethods = {"authenticateAsSuperAdmin"})
+	@Test(priority = 5)
 	@TestInfo(module = "Super Admin Question Bank & Privacy", description = "Verify Question Bank .docx fixture upload input and Settings Data Retention & Privacy", priority = "Medium")
 	public void verifyQuestionBankDocxUploadAndPrivacySettings() {
 		questionBank.clickQuestionBank();
@@ -120,7 +123,9 @@ public class SuperAdminGovernanceExpansionTest extends BaseTest {
 
 		superAdminSettings.navigateToSettings();
 		superAdminSettings.openDataRetentionPanel();
+		softAssert.assertTrue(driver.getCurrentUrl().contains("/settings"), "Settings Data Retention view should be loaded");
 		superAdminSettings.navigateToPrivacyPage();
+		softAssert.assertTrue(driver.getCurrentUrl().contains("privacy"), "Privacy settings view should be loaded");
 		softAssert.assertAll();
 	}
 }

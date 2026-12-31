@@ -32,10 +32,10 @@ import superadmin.reports.StudioDashboardData.SuiteInventoryItem;
  */
 public final class SuiteCatalogScanner {
 
-	private static final Pattern TEST_ANNOT = Pattern.compile("@Test(?:\\s*\\(([^)]*)\\))?");
+	private static final Pattern TEST_ANNOT_START = Pattern.compile("@Test\\b");
 	private static final Pattern GROUPS_ATTR = Pattern.compile("groups\\s*=\\s*\\{?([^}\\)]+)");
 	private static final Pattern QUOTED_STR = Pattern.compile("\"([^\"]+)\"");
-	private static final Pattern TESTINFO_MOD = Pattern.compile("@TestInfo\\([^)]*module\\s*=\\s*\"([^\"]+)\"");
+	private static final Pattern TESTINFO_MOD = Pattern.compile("@TestInfo\\((?:[^()\"]|\"[^\"]*\")*module\\s*=\\s*\"([^\"]+)\"");
 
 	private SuiteCatalogScanner() {
 	}
@@ -75,10 +75,6 @@ public final class SuiteCatalogScanner {
 	}
 
 	private static void collectSuiteXmls(Path root, List<Path> out) {
-		for (String rootFile : List.of("testng.xml", "testng-client-sanity.xml")) {
-			Path p = root.resolve(rootFile);
-			if (Files.isRegularFile(p)) out.add(p);
-		}
 		Path testRes = root.resolve("src/test/resources");
 		if (Files.isDirectory(testRes)) {
 			try (var walk = Files.walk(testRes, 3)) {
@@ -87,6 +83,27 @@ public final class SuiteCatalogScanner {
 						.forEach(out::add);
 			} catch (Exception ignored) {}
 		}
+	}
+
+	private static String extractAnnotationArgs(String src, int endOfName) {
+		int idx = endOfName;
+		while (idx < src.length() && Character.isWhitespace(src.charAt(idx))) idx++;
+		if (idx >= src.length() || src.charAt(idx) != '(') return null;
+		int depth = 0;
+		boolean inQuote = false;
+		for (int i = idx; i < src.length(); i++) {
+			char c = src.charAt(i);
+			if (c == '"' && (i == 0 || src.charAt(i - 1) != '\\')) {
+				inQuote = !inQuote;
+			} else if (!inQuote) {
+				if (c == '(') depth++;
+				else if (c == ')') {
+					depth--;
+					if (depth == 0) return src.substring(idx + 1, i);
+				}
+			}
+		}
+		return null;
 	}
 
 	private static Map<String, TestClassMeta> scanTestClasses(Path testJavaRoot) {
@@ -106,10 +123,10 @@ public final class SuiteCatalogScanner {
 							TestClassMeta meta = new TestClassMeta();
 							meta.className = fqn;
 
-							Matcher tm = TEST_ANNOT.matcher(src);
+							Matcher tm = TEST_ANNOT_START.matcher(src);
 							while (tm.find()) {
 								MethodMeta mm = new MethodMeta();
-								String inside = tm.group(1);
+								String inside = extractAnnotationArgs(src, tm.end());
 								if (inside != null) {
 									Matcher gm = GROUPS_ATTR.matcher(inside);
 									if (gm.find()) {
@@ -200,7 +217,8 @@ public final class SuiteCatalogScanner {
 				boolean wildcard = pkg.endsWith(".*");
 				String prefix = wildcard ? pkg.substring(0, pkg.length() - 2) : pkg.trim();
 				for (String fqn : classMetaByFqn.keySet()) {
-					if (wildcard ? fqn.startsWith(prefix + ".") : fqn.startsWith(prefix + ".")) {
+					String pkgOfClass = fqn.contains(".") ? fqn.substring(0, fqn.lastIndexOf('.')) : "";
+					if (wildcard ? fqn.startsWith(prefix + ".") : pkgOfClass.equals(prefix)) {
 						candidateClasses.add(fqn);
 					}
 				}

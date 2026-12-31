@@ -21,6 +21,15 @@ public class ClientSupportTicketData {
 	@JsonProperty("status")
 	private String status;
 
+	@JsonProperty("type")
+	private String type;
+
+	@JsonProperty("subCategory")
+	private String subCategory;
+
+	@JsonProperty("attachmentPath")
+	private String attachmentPath;
+
 	public ClientSupportTicketData() {
 	}
 
@@ -63,6 +72,13 @@ public class ClientSupportTicketData {
 	public void setStatus(String status) {
 		this.status = status;
 	}
+
+	public String getType() { return type; }
+	public void setType(String type) { this.type = type; }
+	public String getSubCategory() { return subCategory; }
+	public void setSubCategory(String subCategory) { this.subCategory = subCategory; }
+	public String getAttachmentPath() { return attachmentPath; }
+	public void setAttachmentPath(String attachmentPath) { this.attachmentPath = attachmentPath; }
 
 	@Override
 	public String toString() {

@@ -736,12 +736,11 @@ public class DeveloperOrganisations extends AbstractComponent {
 		}
 		uploadFileInput.sendKeys(file.getAbsolutePath());
 
-		// Wait for upload indicator / ready state
+		// Wait for upload indicator / ready state (no Thread.sleep)
 		try {
 			waitUtils.waitForVisibility(fileAttachedIndicator);
 		} catch (Exception e) {
-			// Fallback: wait briefly for client-side SHA256 computation to complete
-			try { Thread.sleep(2000); } catch (InterruptedException ignored) {}
+			waitUtils.waitUntil(d -> !d.findElements(By.xpath("//button[not(@disabled) and (contains(normalize-space(),'Continue') or contains(normalize-space(),'Next') or contains(normalize-space(),'Submit'))]")).isEmpty(), 5);
 		}
 	}
 

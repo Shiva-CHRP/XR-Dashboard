@@ -53,11 +53,37 @@ public class OrgAdminRbacPage extends AbstractComponent {
 
 	@StepName("Create Org Role: {0}")
 	public ToastResponse createRole(String roleName) {
+		return createRole(roleName, null, null);
+	}
+
+	@StepName("Create Org Role: {0} (desc/clone)")
+	public ToastResponse createRole(String roleName, String description, String cloneFromRoleName) {
 		switchTab("Roles");
 		clickActionButton("Create", "Create");
 		waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']"));
 		WebElement nameInput = waitUtils.waitForVisibility(By.xpath("(//div[@role='dialog']//input[@type='text' or not(@type)])[1]"));
 		clearAndType(nameInput, roleName);
+		if (description != null && !description.isBlank()) {
+			List<WebElement> descFields = driver.findElements(By.xpath("//div[@role='dialog']//textarea"));
+			if (!descFields.isEmpty()) {
+				clearAndType(descFields.get(0), description);
+			}
+		}
+		if (cloneFromRoleName != null && !cloneFromRoleName.isBlank()) {
+			List<WebElement> cloneSelects = driver.findElements(By.xpath("//div[@role='dialog']//select | //div[@role='dialog']//button[@role='combobox' or @aria-haspopup='listbox']"));
+			if (!cloneSelects.isEmpty()) {
+				WebElement sel = cloneSelects.get(0);
+				if ("select".equalsIgnoreCase(sel.getTagName())) {
+					new org.openqa.selenium.support.ui.Select(sel).selectByVisibleText(cloneFromRoleName);
+				} else {
+					clickUsingJS(sel);
+					By opt = By.xpath("//*[@role='option' and contains(normalize-space(),'" + cloneFromRoleName.replace("'", "") + "')]");
+					if (!driver.findElements(opt).isEmpty()) {
+						clickUsingJS(driver.findElements(opt).get(0));
+					}
+				}
+			}
+		}
 		WebElement submitBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Create') or normalize-space()='Save']"));
 		clickUsingJS(submitBtn);
 		ToastResponse toast = toastUtils.captureToast();
@@ -116,6 +142,17 @@ public class OrgAdminRbacPage extends AbstractComponent {
 		if (!checkboxes.isEmpty()) {
 			clickUsingJS(checkboxes.get(0));
 		}
+		// Stage 4 uses 2-step "Review and save" -> ReviewChanges dialog -> "Confirm and save"
+		List<WebElement> reviewBtns = driver.findElements(By.xpath("//button[contains(normalize-space(),'Review and save') or contains(normalize-space(),'Review & save')]"));
+		if (!reviewBtns.isEmpty()) {
+			clickUsingJS(reviewBtns.get(0));
+			By confirmBtnBy = By.xpath("//div[@role='dialog']//button[contains(normalize-space(),'Confirm and save') or contains(normalize-space(),'Confirm')]");
+			waitUtils.waitForClickable(confirmBtnBy);
+			clickUsingJS(driver.findElement(confirmBtnBy));
+			ToastResponse toast = toastUtils.captureToast();
+			toastUtils.waitForToastToDisappear();
+			return toast;
+		}
 		List<WebElement> saveBtns = driver.findElements(By.xpath("//button[@type='submit' or contains(normalize-space(),'Save Changes') or normalize-space()='Save']"));
 		if (!saveBtns.isEmpty()) {
 			clickUsingJS(saveBtns.get(0));
@@ -124,5 +161,15 @@ public class OrgAdminRbacPage extends AbstractComponent {
 			return toast;
 		}
 		return null;
+	}
+
+	@StepName("Open RBAC Assignments Panel")
+	public void openAssignmentsPanel() {
+		switchTab("Assignments");
+	}
+
+	@StepName("Open RBAC Audit Panel")
+	public void openAuditPanel() {
+		switchTab("Audit");
 	}
 }

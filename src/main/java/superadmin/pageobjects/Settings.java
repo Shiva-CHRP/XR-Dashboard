@@ -204,10 +204,22 @@ public class Settings extends AbstractComponent {
 
 	@StepName("Save Data Retention Settings")
 	public void saveDataRetentionSettings() {
+		// DataRetentionPanel auto-saves immediately on dropdown change (no separate Save button).
 		openDataRetentionPanel();
-		List<WebElement> saveBtns = driver.findElements(By.xpath("//button[contains(normalize-space(),'Save') or contains(@aria-label,'Save')]"));
-		if (!saveBtns.isEmpty()) {
-			clickUsingJS(saveBtns.get(0));
-		}
+	}
+
+	@StepName("Select Data Retention Option for {0}: {1}")
+	public void setDataRetentionOption(String retentionKey, String optionLabel) {
+		openDataRetentionPanel();
+		By selectBy = By.id("retention-" + retentionKey);
+		WebElement el = waitUtils.waitForVisibility(selectBy);
+		new org.openqa.selenium.support.ui.Select(el).selectByVisibleText(optionLabel);
+	}
+
+	@StepName("Toggle Global MFA Requirement")
+	public void toggleGlobalMfa() {
+		By toggleBy = By.xpath("//*[contains(normalize-space(),'MFA') or contains(normalize-space(),'Multi-Factor')]/ancestor::div[contains(@class,'flex')][1]//button[@role='switch']");
+		waitUtils.waitForClickable(toggleBy);
+		driver.findElement(toggleBy).click();
 	}
 }

@@ -84,8 +84,11 @@ public class Listener implements ITestListener, ISuiteListener, IAnnotationTrans
 		WebDriver driver = WebDriverFactory.getDriver();
 		long end = System.currentTimeMillis();
 		long testStart = start.get();
-		ExtentTestManager.getTest().info("Execution Time : " + (end - testStart) / 1000.0 + " sec");
-		ExtentTestManager.getTest().pass("Test Passed");
+		ExtentTest test = ExtentTestManager.getTest();
+		if (test != null) {
+			test.info("Execution Time : " + (end - testStart) / 1000.0 + " sec");
+			test.pass("Test Passed");
+		}
 		Method method = result.getMethod().getConstructorOrMethod().getMethod();
 		TestInfo info = method.getAnnotation(TestInfo.class);
 
@@ -94,11 +97,11 @@ public class Listener implements ITestListener, ISuiteListener, IAnnotationTrans
 		}
 		String testName = result.getMethod().getMethodName();
 
-		if (driver != null) {
+		if (driver != null && test != null) {
 			ScreenshotUtils.getScreenshot(driver, testName);
 			String base64 = ScreenshotUtils.getBase64Screenshot(driver);
 			if (base64 != null && !base64.isEmpty()) {
-				ExtentTestManager.getTest().addScreenCaptureFromBase64String(base64, testName);
+				test.addScreenCaptureFromBase64String(base64, testName);
 			}
 		}
 		String[] groups = getSuite(result);
@@ -112,49 +115,63 @@ public class Listener implements ITestListener, ISuiteListener, IAnnotationTrans
 	@Override
 	public void onTestFailure(ITestResult result) {
 		WebDriver driver = WebDriverFactory.getDriver();
-		ExtentTestManager.getTest().fail(result.getThrowable());
-		if (driver != null) {
+		ExtentTest test = ExtentTestManager.getTest();
+		if (test != null) {
+			test.fail(result.getThrowable());
+		}
+		if (driver != null && test != null) {
 			String testName = result.getMethod().getMethodName();
 			ScreenshotUtils.getScreenshot(driver, testName);
 			String base64 = ScreenshotUtils.getBase64Screenshot(driver);
 			if (base64 != null && !base64.isEmpty()) {
-				ExtentTestManager.getTest().addScreenCaptureFromBase64String(base64, testName);
+				test.addScreenCaptureFromBase64String(base64, testName);
 			}
 			try {
 				LogEntries logs = driver.manage().logs().get(LogType.BROWSER);
 				if (logs != null) {
-					ExtentTestManager.getTest().info("Current URL : " + driver.getCurrentUrl());
+					test.info("Current URL : " + driver.getCurrentUrl());
 				}
 				Capabilities cap = DriverUtils.getCapabilities(driver);
 				if (cap != null) {
-					ExtentTestManager.getTest().info("Browser : " + cap.getBrowserName());
-					ExtentTestManager.getTest().info("Version : " + cap.getBrowserVersion());
+					test.info("Browser : " + cap.getBrowserName());
+					test.info("Version : " + cap.getBrowserVersion());
 				}
 			} catch (Exception ignored) {}
-		} else {
-			ExtentTestManager.getTest().info("<span style='color:#94a3b8; font-style:italic;'>Headless API Test - No browser session active</span>");
+		} else if (test != null) {
+			test.info("<span style='color:#94a3b8; font-style:italic;'>Headless API Test - No browser session active</span>");
 		}
-		String[] groups = getSuite(result);
+		if (!result.wasRetried()) {
+			String[] groups = getSuite(result);
+			DashboardBuilder.markFailed(groups);
+			DashboardBuilder.addTags(groups);
 
-		DashboardBuilder.markFailed(groups);
-
-		DashboardBuilder.addTags(groups);
-
-		Method method = result.getMethod().getConstructorOrMethod().getMethod();
-	    TestInfo info = method.getAnnotation(TestInfo.class);
-
-	    if (info != null) {
-	        ModuleDashboard.markFailed(info.module());
-	    }
-	    String errMsg = result.getThrowable() != null ? result.getThrowable().getMessage() : "";
-	    recordStudioScenario(result, "FAILED", DriverUtils.getCapabilities(driver), errMsg);
+			Method method = result.getMethod().getConstructorOrMethod().getMethod();
+			TestInfo info = method.getAnnotation(TestInfo.class);
+			if (info != null) {
+				ModuleDashboard.markFailed(info.module());
+			}
+		}
+		String errMsg = result.getThrowable() != null ? result.getThrowable().getMessage() : "";
+		recordStudioScenario(result, "FAILED", DriverUtils.getCapabilities(driver), errMsg);
 	}
 
 	@Override
 	public void onTestSkipped(ITestResult result) {
-		ExtentTestManager.getTest().skip("Test Skipped");
-		String errMsg = result.getThrowable() != null ? result.getThrowable().getMessage() : "";
-		recordStudioScenario(result, "SKIPPED", null, errMsg);
+		ExtentTest test = ExtentTestManager.getTest();
+		if (test == null) {
+			Method method = result.getMethod().getConstructorOrMethod().getMethod();
+			TestInfo info = method.getAnnotation(TestInfo.class);
+			String label = (info != null && !info.description().isEmpty())
+					? info.description()
+					: result.getMethod().getMethodName();
+			test = extent.createTest(label);
+			ExtentTestManager.setTest(test);
+		}
+		test.skip(result.getThrowable() != null ? result.getThrowable().getMessage() : "Test Skipped");
+		if (!result.wasRetried()) {
+			String errMsg = result.getThrowable() != null ? result.getThrowable().getMessage() : "";
+			recordStudioScenario(result, "SKIPPED", null, errMsg);
+		}
 	}
 
 	@Override
@@ -169,7 +186,6 @@ public class Listener implements ITestListener, ISuiteListener, IAnnotationTrans
 			dashboardHtml += "<p style='margin-top:8px'><a href='../reports/StudioDashboard.html' target='_blank'>Open Studio Dashboard &#8599;</a></p>";
 		}
 		ExtentReportNG.getInstance().createTest("Execution Dashboard").info(dashboardHtml);
-		ModuleDashboard.generateDashboard();
 		ExtentReportNG.getInstance().createTest("Execution Module Dashboard").info(ModuleDashboard.generateDashboard());
 		extent.flush();
 

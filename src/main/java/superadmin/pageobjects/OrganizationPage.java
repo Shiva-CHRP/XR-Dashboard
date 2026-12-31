@@ -1,6 +1,5 @@
 package superadmin.pageobjects;
 
-import java.time.Duration;
 import java.util.List;
 
 import org.openqa.selenium.By;
@@ -9,8 +8,6 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
 import superadmin.abstractcomponent.AbstractComponent;
 import superadmin.annotations.StepName;
@@ -1223,7 +1220,9 @@ public class OrganizationPage extends AbstractComponent {
 					clickUsingJS(firstRow);
 				} catch (Exception jsErr) {
 					WebElement actionMenu = firstRow.findElement(By.xpath(".//button[.//svg[contains(@class,'lucide-more-horizontal')]] | .//td[last()]//button"));
-					By manageBy = By.xpath("//div[contains(@class,'fixed')]//button[normalize-space()='Manage']");
+					waitUtils.waitForClickable(actionMenu);
+					actionMenu.click();
+					By manageBy = By.xpath("//div[contains(@class,'fixed')]//button[normalize-space()='Manage'] | //*[@role='menuitem' and contains(normalize-space(),'Manage')]");
 					waitUtils.waitForClickable(manageBy);
 					driver.findElement(manageBy).click();
 				}
@@ -1879,36 +1878,37 @@ public class OrganizationPage extends AbstractComponent {
 			rows.get(0).click();
 		}
 
-		// Verify all 10 associated tabs
+		// Verify all 10 associated tabs and fail if any tab fails to load
+		boolean allLoaded = true;
 		clickOverviewTab();
-		isOverviewTabLoaded();
+		allLoaded &= isOverviewTabLoaded();
 
 		clickAdminUsersTab();
-		isAdminUsersTabLoaded();
+		allLoaded &= isAdminUsersTabLoaded();
 
 		clickBrandingTab();
-		isBrandingTabLoaded();
+		allLoaded &= isBrandingTabLoaded();
 
 		clickSecurityTab();
-		isSecurityTabLoaded();
+		allLoaded &= isSecurityTabLoaded();
 
 		clickOfflineConfigTab();
-		isOfflineConfigTabLoaded();
+		allLoaded &= isOfflineConfigTabLoaded();
 
 		clickLicenseAndTokensTab();
-		isLicenseAndTokensTabLoaded();
+		allLoaded &= isLicenseAndTokensTabLoaded();
 
 		clickStorageTab();
-		isStorageTabLoaded();
+		allLoaded &= isStorageTabLoaded();
 
 		clickNotificationsTab();
-		isNotificationsTabLoaded();
+		allLoaded &= isNotificationsTabLoaded();
 
 		clickActivityLogsTab();
-		isActivityLogsTabLoaded();
+		allLoaded &= isActivityLogsTabLoaded();
 
 		clickAssignedModulesTab();
-		isAssignedModulesTabLoaded();
+		allLoaded &= isAssignedModulesTabLoaded();
 
 		try {
 			if (backToOrganizationsButton != null && backToOrganizationsButton.isDisplayed()) {
@@ -1917,7 +1917,7 @@ public class OrganizationPage extends AbstractComponent {
 			}
 		} catch (Exception ignored) {}
 
-		return true;
+		return allLoaded;
 	}
 
 	@StepName("Check if Organizations Page is Loaded")
@@ -1951,16 +1951,51 @@ public class OrganizationPage extends AbstractComponent {
 	public ToastResponse createAdminUser(String fullName, String email, String phone, String password) {
 		clickAdminUsersTab();
 		openCreateAdminModal();
-		List<WebElement> inputs = driver.findElements(By.xpath("//div[@role='dialog']//input[not(@type='checkbox') and not(@type='radio')]"));
-		if (inputs.size() >= 1) clearAndType(inputs.get(0), fullName);
-		if (inputs.size() >= 2 && phone != null) clearAndType(inputs.get(1), phone);
-		if (inputs.size() >= 3) clearAndType(inputs.get(2), email);
-		if (inputs.size() >= 4 && password != null) clearAndType(inputs.get(3), password);
+		WebElement nameInput = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//input[@placeholder='Full name' or @name='fullName' or contains(@placeholder,'name')]"));
+		clearAndType(nameInput, fullName);
+		if (phone != null && !phone.isBlank()) {
+			List<WebElement> phoneInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@type='tel' or @name='phone']"));
+			if (!phoneInputs.isEmpty()) clearAndType(phoneInputs.get(0), phone);
+		}
+		WebElement emailInput = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//input[@type='email' or @name='email']"));
+		clearAndType(emailInput, email);
+		if (password != null && !password.isBlank()) {
+			List<WebElement> pwdInputs = driver.findElements(By.xpath("//div[@role='dialog']//input[@type='password' or @name='password']"));
+			if (!pwdInputs.isEmpty()) clearAndType(pwdInputs.get(0), password);
+		}
 		WebElement submitBtn = waitUtils.waitForVisibility(By.xpath("//div[@role='dialog']//button[@type='submit' or contains(normalize-space(),'Create') or normalize-space()='Save' or contains(normalize-space(),'Add')]"));
 		clickUsingJS(submitBtn);
 		ToastResponse toast = toastUtils.captureToast();
 		toastUtils.waitForToastToDisappear();
 		return toast;
+	}
+
+	@StepName("Toggle Offline Download Switch: {0}")
+	public void setOfflineDownloadSwitch(String labelText, boolean enable) {
+		clickOfflineConfigTab();
+		String safe = labelText.replace("'", "");
+		By switchBy = By.xpath("//*[contains(normalize-space(),'" + safe + "')]/ancestor::div[contains(@class,'flex') or contains(@class,'justify-between')][1]//button[@role='switch']");
+		WebElement sw = waitUtils.waitForVisibility(switchBy);
+		boolean current = "true".equalsIgnoreCase(sw.getAttribute("aria-checked"));
+		if (current != enable) {
+			clickUsingJS(sw);
+		}
+	}
+
+	@StepName("Toggle Offline Master Visibility: {0}")
+	public void setOfflineMasterVisibility(String masterLabel, boolean visible) {
+		setOfflineDownloadSwitch(masterLabel, visible);
+	}
+
+	@StepName("Toggle Profile Photos Policy on Security Tab")
+	public void setProfilePhotosAllowed(boolean allow) {
+		clickSecurityTab();
+		By switchBy = By.xpath("//*[contains(normalize-space(),'Profile photo') or contains(normalize-space(),'Profile Photo')]/ancestor::div[contains(@class,'flex') or contains(@class,'justify-between')][1]//button[@role='switch']");
+		WebElement sw = waitUtils.waitForVisibility(switchBy);
+		boolean current = "true".equalsIgnoreCase(sw.getAttribute("aria-checked"));
+		if (current != allow) {
+			clickUsingJS(sw);
+		}
 	}
 
 	@StepName("Delete Organization Admin User: {0}")
